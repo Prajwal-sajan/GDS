@@ -10,6 +10,10 @@ public sealed class Tenant
     public long OperatorId { get; set; }
     public string TimeZone { get; set; } = "Asia/Kolkata";
     public decimal GstPercent { get; set; } = 5m;
+    /// <summary>H-13: when set, every admin API, OTA inbound call, login and invite activation for the tenant is refused.</summary>
+    public DateTime? SuspendedAt { get; set; }
+    public string? SuspendedReason { get; set; }
+    public DateTime? CreatedAt { get; set; }
 }
 
 public interface ITenantOwned { long TenantId { get; set; } }

@@ -74,6 +74,7 @@ builder.Services.AddScoped<JourneyOS.Api.Reports.ReportsService>();
 builder.Services.AddScoped<JourneyOS.Api.Reports.ReportSuiteService>();
 builder.Services.AddScoped<JourneyOS.Api.Sarathi.SarathiService>();
 builder.Services.AddScoped<IamService>();
+builder.Services.AddScoped<TenantAdminService>();
 builder.Services.AddSingleton<JourneyOS.Api.Realtime.ITripEvents, JourneyOS.Api.Realtime.SignalRTripEvents>();
 var signalR = builder.Services.AddSignalR();
 // Multi-node: fan realtime events out through Redis. Off by default (single node); events are refetch hints only,
@@ -116,11 +117,30 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 // ---------- CLI: migrations / legacy import ----------
-if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user")
+if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" or "tenant-create" or "tenant-suspend" or "tenant-resume")
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<GdsDbContext>();
     await db.Database.MigrateAsync();
+    var tenants = scope.ServiceProvider.GetRequiredService<TenantAdminService>();
+    var cliActor = "cli:" + Environment.UserName;
+    if (args[0] == "tenant-create")
+    {
+        if (args.Length < 6) throw new ArgumentException("usage: tenant-create <code> <name> <operatorId> <ownerPhone> <ownerName>");
+        var c = await tenants.CreateAsync(args[1], args[2], long.Parse(args[3]), args[4], args[5], cliActor);
+        Console.WriteLine($"Tenant {c.Code} (id {c.TenantId}) created. Owner invite code: {c.InviteCode} (expires {c.InviteExpiresAt:u}).");
+    }
+    if (args[0] == "tenant-suspend")
+    {
+        if (args.Length < 3) throw new ArgumentException("usage: tenant-suspend <code> <reason>");
+        Console.WriteLine($"Suspended {args[1]}; {await tenants.SuspendAsync(args[1], string.Join(' ', args[2..]), cliActor)} session(s) revoked.");
+    }
+    if (args[0] == "tenant-resume")
+    {
+        if (args.Length < 2) throw new ArgumentException("usage: tenant-resume <code>");
+        await tenants.ResumeAsync(args[1], cliActor);
+        Console.WriteLine($"Resumed {args[1]}.");
+    }
     if (args[0] == "invite-user")
     {
         // Break-glass / first-owner bootstrap: prints a one-time code to the operator console. Requires server access.
@@ -184,9 +204,10 @@ app.Use(async (ctx, next) =>
     if (code is not null)
     {
         var db = ctx.RequestServices.GetRequiredService<GdsDbContext>();
-        var id = await db.Tenants.Where(t => t.Code == code).Select(t => (long?)t.Id).FirstOrDefaultAsync();
-        if (id is null) { ctx.Response.StatusCode = 503; await ctx.Response.WriteAsJsonAsync(new RbError("FAILED", "TENANT_NOT_CONFIGURED", "Tenant not configured")); return; }
-        ctx.RequestServices.GetRequiredService<TenantContext>().TenantId = id.Value;
+        var t = await db.Tenants.Where(t => t.Code == code).Select(t => new { t.Id, t.SuspendedAt }).FirstOrDefaultAsync();
+        if (t is null) { ctx.Response.StatusCode = 503; await ctx.Response.WriteAsJsonAsync(new RbError("FAILED", "TENANT_NOT_CONFIGURED", "Tenant not configured")); return; }
+        if (t.SuspendedAt is not null) { ctx.Response.StatusCode = 403; await ctx.Response.WriteAsJsonAsync(new RbError("FAILED", "TENANT_SUSPENDED", "Operator account is suspended")); return; }
+        ctx.RequestServices.GetRequiredService<TenantContext>().TenantId = t.Id;
     }
     await next();
 });

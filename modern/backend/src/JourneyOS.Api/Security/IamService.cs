@@ -51,7 +51,7 @@ public sealed class IamService(GdsDbContext db, TimeProvider clock, IConfigurati
     public async Task<(string Token, AppUser User, DateTime ExpiresAt)> LoginAsync(LoginInput i)
     {
         var fail = new GdsException("INVALID_CREDENTIALS", "Invalid phone or password", 401);
-        var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Code == i.Tenant) ?? throw fail;
+        var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Code == i.Tenant && t.SuspendedAt == null) ?? throw fail;
         var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.TenantId == tenant.Id && u.Phone == i.Phone);
         if (user is null) { VerifyPassword(i.Password ?? "", HashPassword("timing-equaliser")); throw fail; }
         if (user.LockedUntil is { } lu && lu > Now) throw new GdsException("ACCOUNT_LOCKED", "Too many failed attempts; try again later", 423);
@@ -166,7 +166,7 @@ public sealed class IamService(GdsDbContext db, TimeProvider clock, IConfigurati
     {
         var fail = new GdsException("INVALID_INVITE", "Invalid or expired invite code", 401);
         ValidatePassword(i.Password);
-        var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Code == i.Tenant) ?? throw fail;
+        var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Code == i.Tenant && t.SuspendedAt == null) ?? throw fail;
         var u = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.TenantId == tenant.Id && x.Phone == i.Phone) ?? throw fail;
         if (u.LockedUntil is { } lu && lu > Now) throw new GdsException("ACCOUNT_LOCKED", "Too many failed attempts; try again later", 423);
         var ok = u.Status == "ACTIVE" && u.InviteCodeSha256 is not null && u.InviteExpiresAt > Now &&
