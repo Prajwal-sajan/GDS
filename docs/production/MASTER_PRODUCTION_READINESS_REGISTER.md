@@ -38,7 +38,7 @@ Severity: P0–P4.
 | 11 | Trip cancellation controlled | VERIFIED | `Bus_cancellation_refunds_all_and_enqueues_documented_callbacks`, `Operator_cancel_refunds_in_full…` |
 | 12 | Integration failure ≠ internal corruption | VERIFIED | transactional outbox; `Disabled_provider_never_sends…`, `Ambiguous_bus_cancellation_is_blocked_and_5xx_is_retried`, `Ack_body_marks_acknowledged…` |
 | 13 | Redis failure ≠ inventory corruption | VERIFIED | `Redis_outage_degrades_to_postgres_without_errors`; Postgres is sole seat authority |
-| 14 | Unauthorized users can't change fares/payments/refunds | PARTIAL | policy-based authz; `Admin_cannot_escalate_to_owner…`; full role×endpoint matrix test missing → H-04 |
+| 14 | Unauthorized users can't change fares/payments/refunds | **VERIFIED** | `AuthorizationMatrixTests` (all mutating admin endpoints, viewer + agent), `Admin_cannot_escalate_to_owner…`, ledger visible only to own agent |
 | 15 | Migrations don't discard data | IMPLEMENTED-UNVERIFIED | EF migrations; upgrade-from-previous-schema test missing → H-12 |
 | 16 | Restart ≠ duplicate transactions | VERIFIED (confirm, outbox) | `FOR UPDATE SKIP LOCKED` dispatcher, unique hold id |
 | 17 | Notification failure ≠ booking failure | VERIFIED | notifications recorded as `delivery_verified=false` records outside booking txn (`Calls_chats_and_rating_replies_are_records_not_deliveries`) |
@@ -80,7 +80,8 @@ Severity: P0–P4.
 | H-01 | RedBus projections/cutoffs use effective per-trip timetable; UPDATE_SERVICE on delay/stop edits | **DONE** `d2465aa` + test `Delay_and_stop_override_reach_redbus_times_and_enqueue_update_service` |
 | H-02 | Correlation id + OWASP secure headers | **DONE** `d1c4f75` + test `Responses_carry_correlation_id_and_security_headers` |
 | H-03 | Two-tenant adversarial isolation suite | **DONE** — `TenantIsolationTests`: other-tenant OWNER key against 30 demo GET routes + 30 mutating routes by id/PNR/phone → no data returned, no write accepted, demo rows byte-identical after; cross-tenant login refused (with control). Static review: all 15 non-`ITenantOwned` child tables are only reached via tenant-filtered parents; raw SQL carries `tenant_id`; cache keys `t:{tenant}:…`. **Finding F-02 (P3, fixed):** CRM notes accepted for any phone (orphan/foreign) — now 404 unless the phone is a customer of the tenant. |
-| H-04 | Role × mutating-endpoint authorization matrix test | TODO |
+| H-04 | Role × mutating-endpoint authorization matrix | **DONE** — `AuthorizationMatrixTests` discovers every registered POST/PUT/PATCH/DELETE under `/api/admin` at runtime (new endpoints are covered automatically); viewer and agent sessions get 401/403 on all of them except a documented self-service allow-list; owner control proves the harness reaches handlers. **Finding F-03 (P2, functional):** agents cannot self-sell via `/bookings/counter` (staff book on their behalf); legacy agent self-booking portal not ported → H-20. |
+| H-20 | Agent self-service booking (agent may sell only as itself, agent_credit only, own ledger) | TODO |
 | H-05 | Audit-coverage check for all mutating endpoints | TODO |
 | H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
 | H-07 | Property tests: fare rounding, refund ≤ paid, segment overlap | TODO |
@@ -112,3 +113,4 @@ Severity: P0–P4.
 - 2026-11-30 — Baseline established; H-01, H-02 implemented and tested. Register created.
 - 2026-11-30 — H-06: agent credit limit enforced atomically (was stored but never checked — P1). Backend 77/77.
 - 2026-11-30 — H-03: tenant isolation suite + CRM note guard. Backend 80/80.
+- 2026-11-30 — H-04: runtime-discovered authorization matrix. Backend 83/83.
