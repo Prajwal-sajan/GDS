@@ -125,6 +125,7 @@ if (cfg.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<GdsDbContext>().Database.MigrateAsync();
 }
 
+app.UseMiddleware<JourneyOS.Api.Security.RequestHardeningMiddleware>();
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
     var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;

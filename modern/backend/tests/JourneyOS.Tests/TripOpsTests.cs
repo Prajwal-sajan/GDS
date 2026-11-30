@@ -68,6 +68,55 @@ public sealed class TripOpsTests(GdsFixture fx)
     }
 
     [Fact]
+    public async Task Delay_and_stop_override_reach_redbus_times_and_enqueue_update_service()
+    {
+        var f = await FindTrip(Rb, 1);
+        var trip = await TripOf(f.InventoryId);
+        JsonNode Svc(JsonNode s) => s["availableTrips"]!.AsArray().First(t => (long)t!["id"]! == f.InventoryId)!;
+        var url = $"/redbus/search?source={f.Source}&destination={f.Destination}&doj={f.Doj}";
+        var b0 = Svc(await Rb.GetJson(url));
+        var bp0 = b0["boardingTimes"]![0]!;
+        try
+        {
+            var (s, r) = await Admin.Post($"/api/admin/trips/{trip}/delay", new { minutes = 45, reason = "Traffic" });
+            Assert.True(s == HttpStatusCode.OK, r?.ToJsonString());
+            Assert.True((int)r!["adjusted_stops"]! > 0);
+            var b1 = Svc(await Rb.GetJson(url));
+            Assert.Equal(DateTime.Parse((string)b0["departureTime"]!).AddMinutes(45), DateTime.Parse((string)b1["departureTime"]!));
+            Assert.Equal(DateTime.Parse((string)bp0["time"]!).AddMinutes(45), DateTime.Parse((string)b1["boardingTimes"]![0]!["time"]!));
+            Assert.True(await fx.Sql(db => db.Outbox.AnyAsync(o => o.ActionType == "UPDATE_SERVICE" && o.PayloadJson.Contains(f.Doj))));
+
+            // Stop correction on top of the delay: renaming a boarding point is what RedBus shows.
+            var (so, ro) = await Put(Admin, $"/api/admin/schedules/{trip}/stage-overrides", new { overrides = new Dictionary<string, object> { [bp0["bpId"]!.ToString()] = new { name = "Corrected Point" } } });
+            Assert.True(so == HttpStatusCode.OK, ro?.ToJsonString());
+            Assert.Equal("Corrected Point", (string)Svc(await Rb.GetJson(url))["boardingTimes"]![0]!["location"]!);
+        }
+        finally
+        {
+            await Admin.Post($"/api/admin/trips/{trip}/delay", new { minutes = 0, reason = "" });
+            await Put(Admin, $"/api/admin/schedules/{trip}/stage-overrides", new { reset = new[] { bp0["bpId"]!.ToString() } });
+        }
+        var back = Svc(await Rb.GetJson(url));
+        Assert.Equal((string)b0["departureTime"]!, (string)back["departureTime"]!);
+        Assert.Equal((string)bp0["time"]!, (string)back["boardingTimes"]![0]!["time"]!);
+    }
+
+    [Fact]
+    public async Task Responses_carry_correlation_id_and_security_headers()
+    {
+        var req = new HttpRequestMessage(HttpMethod.Get, "/redbus/cities");
+        req.Headers.Add("X-Correlation-Id", "abc-123");
+        var r = await Rb.SendAsync(req);
+        Assert.Equal("abc-123", r.Headers.GetValues("X-Correlation-Id").Single());
+        Assert.Equal("nosniff", r.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", r.Headers.GetValues("X-Frame-Options").Single());
+        var bad = new HttpRequestMessage(HttpMethod.Get, "/redbus/cities");
+        bad.Headers.TryAddWithoutValidation("X-Correlation-Id", "evil\"value with spaces");
+        var r2 = await Rb.SendAsync(bad);
+        Assert.Matches("^[0-9a-f]{32}$", r2.Headers.GetValues("X-Correlation-Id").Single()); // unsafe ids are replaced
+    }
+
+    [Fact]
     public async Task Notify_validates_template_and_records_per_pnr()
     {
         var f = await FindTrip(Rb, 1);
