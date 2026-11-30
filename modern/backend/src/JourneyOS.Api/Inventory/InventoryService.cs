@@ -118,7 +118,7 @@ public sealed class InventoryService(GdsDbContext db, IGdsCache cache, RedBusNot
                  ?? throw new GdsException("INVALID_BOARDING_POINT", "Boarding point is not valid for this source");
         var dp = route.Stages.FirstOrDefault(s => s.Id == input.DroppingPointId && s.Kind == "drop" && s.StopSequence == inv.ToSeq)
                  ?? throw new GdsException("INVALID_DROPPING_POINT", "Dropping point is not valid for this destination");
-        if (TripClock.ToUtc(TripClock.Local(trip.TravelDate, bp.Day, bp.Time), tenant.TimeZone) <= UtcNow)
+        if (new TripTimetable(trip).StageUtc(bp, tenant.TimeZone) <= UtcNow)
             throw new GdsException("BOARDING_TIME_PASSED", "Boarding time has passed");
 
         if (input.Items.Count > route.MaxSeatsPerTicket)
@@ -319,7 +319,7 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
 
         var bp = route.Stages.First(s => s.Id == booking.BoardingStageId);
         var now = UtcNow;
-        var boardUtc = TripClock.ToUtc(TripClock.Local(trip.TravelDate, bp.Day, bp.Time), tenant.TimeZone);
+        var boardUtc = new TripTimetable(trip).StageUtc(bp, tenant.TimeZone);
         if (!fullRefund && boardUtc <= now) throw new GdsException("DEPARTED", "Cannot cancel after boarding time", 409);
         var pct = fullRefund ? 0m : CancellationPolicy.ChargePercent(booking.CancellationPolicy, (boardUtc - now).TotalHours);
 
@@ -359,7 +359,7 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
         var route = await LoadRouteAsync(trip.RouteId);
         var tenant = await TenantAsync();
         var bp = route.Stages.First(s => s.Id == booking.BoardingStageId);
-        var cutoff = TripClock.ToUtc(TripClock.Local(trip.TravelDate, bp.Day, bp.Time), tenant.TimeZone).AddMinutes(-route.UpdateCutoffMinutes);
+        var cutoff = new TripTimetable(trip).StageUtc(bp, tenant.TimeZone).AddMinutes(-route.UpdateCutoffMinutes);
         if (UtcNow >= cutoff) throw new GdsException("UPDATE_CUTOFF", "Update cutoff has passed", 409);
 
         if (!string.IsNullOrWhiteSpace(mobile))
@@ -493,7 +493,10 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
         await SaveGuardedAsync();
 
         var cities = await db.Cities.Where(c => c.Id == oCity || c.Id == dCity).ToDictionaryAsync(c => c.Id);
-        string Fmt(int day, TimeOnly t) => TripClock.Fmt(TripClock.Local(newTrip.TravelDate, day, t));
+        var ntt = new TripTimetable(newTrip);
+        var nbpE = ntt.Stage(nbp); var ndpE = ntt.Stage(ndp);
+        string BpAt() => TripClock.Fmt(ntt.StageLocal(nbp));
+        string DpAt() => TripClock.Fmt(ntt.StageLocal(ndp));
         var provider = await db.OtaProviders.FirstOrDefaultAsync(p => p.Provider == "REDBUS");
         if (booking.Channel == "redbus" && provider is not null)
             await notifier.ShiftedAsync(new
@@ -505,11 +508,11 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
                 operatorcode = provider.OperatorCode,
                 schedule = new { code = newTrip.Id.ToString(), serviceNumber = newRoute.ServiceNumber },
                 busType = newRoute.CoachTemplate.Name,
-                cancellationReferenceTime = Fmt(nbp.Day, nbp.Time),
+                cancellationReferenceTime = BpAt(),
                 sourceCode = oCity.ToString(), sourceName = cities[oCity].Name,
                 destinationCode = dCity.ToString(), destinationName = cities[dCity].Name,
-                boardingPoint = new { code = nbp.Id.ToString(), name = nbp.Name, number = nbp.ContactNumber ?? "", dateTime = Fmt(nbp.Day, nbp.Time) },
-                droppingPoint = new { code = ndp.Id.ToString(), name = ndp.Name, number = ndp.ContactNumber ?? "", dateTime = Fmt(ndp.Day, ndp.Time) },
+                boardingPoint = new { code = nbp.Id.ToString(), name = nbpE.Name, number = nbpE.ContactNumber ?? "", dateTime = BpAt() },
+                droppingPoint = new { code = ndp.Id.ToString(), name = ndpE.Name, number = ndpE.ContactNumber ?? "", dateTime = DpAt() },
                 oldSeatNumbers = oldSeats,
                 newSeatNumbers = pax.Select(p => p.SeatCode).ToArray(),
                 operator_pnr_number = booking.Pnr,

@@ -283,6 +283,7 @@ public static class ScheduleEndpoints
             var before = t.StageOverridesJson;
             t.StageOverridesJson = clean.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(clean.ToDictionary(x => x.Key.ToString(), x => x.Value), OverrideJson);
             db.AuditLogs.Add(new AuditLog { TenantId = db.CurrentTenantId, Actor = h.User.Identity?.Name ?? "system", Action = "stops", Entity = "schedule", EntityId = id.ToString(), DataJson = System.Text.Json.JsonSerializer.Serialize(new { before, after = t.StageOverridesJson }), At = DateTime.UtcNow });
+            if (before != t.StageOverridesJson) await h.RequestServices.GetRequiredService<JourneyOS.Api.Outbox.RedBusNotifier>().ServiceChangedAsync(t, 0, int.MaxValue);
             await db.SaveChangesAsync();
             await inv.InvalidateTripAsync(id);
             return Results.Ok(new { success = true, overridden = clean.Count });
@@ -334,7 +335,7 @@ public static class ScheduleEndpoints
     }
 
     public sealed record StageOverride(string? Name, string? Time, int? Day, string? Landmark, string? ContactNumber, decimal? Lat, decimal? Lng);
-    static readonly System.Text.Json.JsonSerializerOptions OverrideJson = new(System.Text.Json.JsonSerializerDefaults.Web)
+    internal static readonly System.Text.Json.JsonSerializerOptions OverrideJson = new(System.Text.Json.JsonSerializerDefaults.Web)
     { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.SnakeCaseLower, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
     public static Dictionary<long, StageOverride> StageOverrides(Trip t) =>

@@ -58,7 +58,8 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
                 var bps = route.Stages.Where(s => s.Kind == "pickup" && s.StopSequence == src.Sequence).ToList();
                 var dps = route.Stages.Where(s => s.Kind == "drop" && s.StopSequence == dst.Sequence).ToList();
                 if (bps.Count == 0 || dps.Count == 0) continue;
-                var firstBoardUtc = bps.Min(b => TripClock.ToUtc(TripClock.Local(trip.TravelDate, b.Day, b.Time), tenant.TimeZone));
+                var tt = new TripTimetable(trip);
+                var firstBoardUtc = bps.Min(b => tt.StageUtc(b, tenant.TimeZone));
                 if (firstBoardUtc <= clock.GetUtcNow().UtcDateTime) continue;
 
                 var inv = await EnsureInventoryAsync(trip.Id, src.Sequence, dst.Sequence);
@@ -70,10 +71,10 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
                 {
                     Id = inv.Id, Travels = tenant.Name, VehicleType = meta.Sleeper ? "SLEEPER" : "SEATER", BusType = route.CoachTemplate!.Name,
                     Operator = tenant.OperatorId, RouteId = route.Id, Doj = doj.ToString("yyyy-MM-dd"),
-                    DepartureTime = TripClock.Fmt(TripClock.Local(trip.TravelDate, src.Day, src.Time)),
-                    ArrivalTime = TripClock.Fmt(TripClock.Local(trip.TravelDate, dst.Day, dst.Time)),
-                    BoardingTimes = bps.Select(b => Point(trip, b)).ToList(),
-                    DroppingTimes = dps.Select(b => Point(trip, b)).ToList(),
+                    DepartureTime = TripClock.Fmt(tt.StopLocal(src)),
+                    ArrivalTime = TripClock.Fmt(tt.StopLocal(dst)),
+                    BoardingTimes = bps.Select(b => Point(tt, b)).ToList(),
+                    DroppingTimes = dps.Select(b => Point(tt, b)).ToList(),
                     AvailableSeats = avail.Count,
                     Fares = prices.Select(p => p.Fare).ToList(),
                     FareDetails = prices.Select(p => new RbFareDetail(p.BaseFare, p.Fare)).ToList(),
@@ -104,6 +105,7 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
             if (trip.TravelDate.AddDays(src.Day - 1) != doj) throw new GdsException("DOJ_MISMATCH", "doj does not match inventory id");
             var states = await inventory.SeatStatesAsync(trip, route, inv.FromSeq, inv.ToSeq);
             var meta = Meta(route, tenant);
+            var tt = new TripTimetable(trip);
             var bookable = trip.Status == "active" && trip.Bookable;
             return new RbSeatLayoutResponse
             {
@@ -111,10 +113,10 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
                     s.Price?.Fare ?? 0, s.Price?.BaseFare ?? 0, bookable && s.Available, s.LadiesOnly, s.MalesOnly)).ToList(),
                 Travels = tenant.Name, BusType = route.CoachTemplate!.Name, Operator = tenant.OperatorId, RouteId = route.Id,
                 Doj = doj.ToString("yyyy-MM-dd"),
-                DepartureTime = TripClock.Fmt(TripClock.Local(trip.TravelDate, src.Day, src.Time)),
-                ArrivalTime = TripClock.Fmt(TripClock.Local(trip.TravelDate, dst.Day, dst.Time)),
-                BoardingTimes = route.Stages.Where(s => s.Kind == "pickup" && s.StopSequence == src.Sequence).Select(b => Point(trip, b)).ToList(),
-                DroppingTimes = route.Stages.Where(s => s.Kind == "drop" && s.StopSequence == dst.Sequence).Select(b => Point(trip, b)).ToList(),
+                DepartureTime = TripClock.Fmt(tt.StopLocal(src)),
+                ArrivalTime = TripClock.Fmt(tt.StopLocal(dst)),
+                BoardingTimes = route.Stages.Where(s => s.Kind == "pickup" && s.StopSequence == src.Sequence).Select(b => Point(tt, b)).ToList(),
+                DroppingTimes = route.Stages.Where(s => s.Kind == "drop" && s.StopSequence == dst.Sequence).Select(b => Point(tt, b)).ToList(),
                 CancellationPolicy = CancellationPolicy.FromRefundSlabs(route.RefundSlabs), MaxSeatsPerTicket = route.MaxSeatsPerTicket,
                 AvlWindowSeats = states.Count(s => s.Available && s.Seat.IsWindow), BusRoutes = meta.BusRoutes,
                 Ac = meta.Ac, NonAc = !meta.Ac, AcUpper = meta.Ac, Seater = meta.Seater, Sleeper = meta.Sleeper,
@@ -133,9 +135,9 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
         var src = route.Stops.Single(s => s.Sequence == b.FromSeq);
         var dst = route.Stops.Single(s => s.Sequence == b.ToSeq);
         var cities = await db.Cities.AsNoTracking().Where(c => c.Id == src.CityId || c.Id == dst.CityId).ToDictionaryAsync(c => c.Id);
-        var bp = route.Stages.First(s => s.Id == b.BoardingStageId);
-        var dp = route.Stages.First(s => s.Id == b.DroppingStageId);
-        static int Minutes(int day, TimeOnly t) => (day - 1) * 1440 + t.Hour * 60 + t.Minute;
+        var tt = new TripTimetable(trip);
+        var bp = tt.Stage(route.Stages.First(s => s.Id == b.BoardingStageId));
+        var dp = tt.Stage(route.Stages.First(s => s.Id == b.DroppingStageId));
         var cancelled = b.Passengers.Where(p => p.Status == "CANCELLED").ToList();
         return new RbTicketResponse
         {
@@ -153,14 +155,14 @@ public sealed class RedBusQueryService(GdsDbContext db, InventoryService invento
             Doj = trip.TravelDate.AddDays(src.Day - 1).ToString("yyyy-MM-dd"),
             SourceCityId = src.CityId, DestinationCityId = dst.CityId,
             PickupLocationId = bp.Id, PickupLocation = bp.Name, PickUpLocationAddress = bp.Address ?? "", PickupLocationLandmark = bp.Landmark ?? "",
-            PickUpContactNo = bp.ContactNumber ?? "", PickupTime = Minutes(bp.Day, bp.Time),
+            PickUpContactNo = bp.ContactNumber ?? "", PickupTime = tt.Minutes(tt.StageLocal(bp)),
             DropLocationId = dp.Id, DropLocation = dp.Name, DropLocationAddress = dp.Address ?? "", DropLocationLandmark = dp.Landmark ?? "",
-            DropTime = Minutes(dp.Day, dp.Time),
+            DropTime = tt.Minutes(tt.StageLocal(dp)),
             CancellationPolicy = b.CancellationPolicy, PartialCancellationAllowed = route.PartialCancellationAllowed,
             Status = b.Status, DateOfIssue = b.DateOfIssue.ToString("yyyy-MM-dd HH:mm:ss"), Travels = tenant.Name, BusType = route.CoachTemplate!.Name,
             RefundAmount = cancelled.Sum(p => p.RefundAmount), CancellationCharges = cancelled.Sum(p => p.CancellationCharge),
             DateOfCancellation = b.DateOfCancellation?.ToString("yyyy-MM-dd HH:mm:ss"),
-            PrimeDepartureTime = Minutes(src.Day, src.Time),
+            PrimeDepartureTime = tt.Minutes(tt.StopLocal(src)),
             SourceCity = cities[src.CityId].Name, DestinationCity = cities[dst.CityId].Name,
             TotalFare = b.TotalFare,
         };
@@ -185,8 +187,11 @@ ON CONFLICT (trip_id, from_seq, to_seq) DO NOTHING");
         return await db.OtaInventories.AsNoTracking().FirstAsync(i => i.TripId == tripId && i.FromSeq == from && i.ToSeq == to);
     }
 
-    private static RbPoint Point(Trip trip, RouteStage s) => new(s.Id, s.Name, s.Name, TripClock.Fmt(TripClock.Local(trip.TravelDate, s.Day, s.Time)), s.Prime,
-        s.Address ?? "", s.ContactNumber ?? "", s.Landmark ?? "", s.Lat, s.Lng);
+    private static RbPoint Point(TripTimetable tt, RouteStage stage)
+    {
+        var s = tt.Stage(stage);
+        return new(s.Id, s.Name, s.Name, TripClock.Fmt(tt.StageLocal(stage)), s.Prime, s.Address ?? "", s.ContactNumber ?? "", s.Landmark ?? "", s.Lat, s.Lng);
+    }
 
     private sealed record RouteMeta(bool Ac, bool Seater, bool Sleeper, string BusRoutes);
 

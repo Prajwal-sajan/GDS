@@ -77,11 +77,29 @@ public static partial class TripOpsEndpoints
             if (mins == int.MinValue || Math.Abs(mins) > 720) throw Bad("Timing change must be an integer between -720 and +720 minutes");
             if (mins != 0 && reason.Length == 0) throw Bad("Reason is required for a timing change");
             if (reason.Length > 300) throw Bad("Reason must be at most 300 characters");
-            var route = await db.Routes.AsNoTracking().FirstAsync(r => r.Id == trip.RouteId);
+            var route = await db.Routes.AsNoTracking().Include(r => r.Stages).FirstAsync(r => r.Id == trip.RouteId);
             var previous = trip.DelayMinutes ?? 0; var delta = mins - previous;
             // Already-departed trips keep their recorded departure (legacy: stops with a GPS stamp are not moved).
             var departed = !string.IsNullOrEmpty(trip.StopEventsJson) && trip.StopEventsJson != "{}" && trip.StopEventsJson != "null";
-            if (delta != 0 && !departed) trip.DepartureTime = Shift(trip.DepartureTime ?? route.DepartureTime, delta);
+            var adjusted = 0;
+            if (delta != 0 && !departed)
+            {
+                trip.DepartureTime = Shift(trip.DepartureTime ?? route.DepartureTime, delta);
+                // Legacy ops.js adjustedClock: every boarding/dropping point moves by the delta into stage_overrides.
+                var tt = new JourneyOS.Api.Inventory.TripTimetable(trip);
+                var ov = ScheduleEndpoints.StageOverrides(trip);
+                var day0 = trip.TravelDate.ToDateTime(TimeOnly.MinValue);
+                foreach (var s in route.Stages)
+                {
+                    var at = tt.StageLocal(s).AddMinutes(delta);
+                    var day = (int)Math.Floor((at - day0).TotalDays) + 1;
+                    if (day < 1 || day > 7) throw Bad("Timing change moves a stop outside the trip's travel window");
+                    var prev = ov.GetValueOrDefault(s.Id);
+                    ov[s.Id] = new ScheduleEndpoints.StageOverride(prev?.Name, at.ToString("HH:mm"), day, prev?.Landmark, prev?.ContactNumber, prev?.Lat, prev?.Lng);
+                    adjusted++;
+                }
+                trip.StageOverridesJson = ov.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(ov.ToDictionary(x => x.Key.ToString(), x => x.Value), ScheduleEndpoints.OverrideJson);
+            }
             trip.DelayMinutes = mins; trip.DelayReason = reason.Length == 0 ? null : reason;
             var recorded = 0; var actor = Actor(h);
             if (i.Notify)
@@ -94,9 +112,10 @@ public static partial class TripOpsEndpoints
                 }
             }
             Audit(db, actor, "adjust_trip_time", id, new { previous_delay_minutes = previous, delay_minutes = mins, delta_minutes = delta, reason });
+            if (adjusted > 0) await h.RequestServices.GetRequiredService<JourneyOS.Api.Outbox.RedBusNotifier>().ServiceChangedAsync(trip, 0, int.MaxValue);
             await db.SaveChangesAsync();
             await inv.InvalidateTripAsync(id);
-            return Results.Ok(new { success = true, delay_minutes = mins, delta_minutes = delta, adjusted_stops = departed || delta == 0 ? 0 : 1, recorded, notified = recorded, delivery_verified = false });
+            return Results.Ok(new { success = true, delay_minutes = mins, delta_minutes = delta, adjusted_stops = adjusted, recorded, notified = recorded, delivery_verified = false });
         }).RequireAuthorization(Policies.Operations);
 
         // ------------------------------------------------ passenger notifications (legacy POST /trips/:sid/notify)
