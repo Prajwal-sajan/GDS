@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using JourneyOS.Api.Caching;
+using JourneyOS.Api.Observability;
 using JourneyOS.Api.Outbox;
 using JourneyOS.Api.Persistence;
 using JourneyOS.Api.Realtime;
@@ -172,6 +173,7 @@ public sealed class InventoryService(GdsDbContext db, IGdsCache cache, RedBusNot
         Audit(input.Channel, "HOLD", "seat_hold", hold.BlockKey, new { hold.TripId, seats = hold.Passengers.Select(p => p.SeatCode), hold.TotalFare });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        JourneyOS.Api.Observability.GdsMetrics.Holds.Tag("channel", input.Channel);
         await InvalidateAsync(trip.Id);
         return hold;
     }
@@ -258,6 +260,8 @@ public sealed class InventoryService(GdsDbContext db, IGdsCache cache, RedBusNot
         Audit(booking.Channel, "CONFIRM", "booking", booking.Pnr, new { blockKey, booking.TotalFare });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        JourneyOS.Api.Observability.GdsMetrics.Confirms.Tag("channel", booking.Channel);
+        JourneyOS.Api.Observability.GdsMetrics.Revenue.Add(booking.TotalFare, new KeyValuePair<string, object?>("channel", booking.Channel));
         await InvalidateAsync(trip.Id);
         return booking;
     }
@@ -363,6 +367,7 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
         Audit(booking.Channel, "CANCEL", "booking", booking.Pnr, new { seats = cancellation.Seats, charge, refund, reason });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        JourneyOS.Api.Observability.GdsMetrics.Cancellations.Tag("reason", reason);
         await InvalidateAsync(trip.Id);
         return new CancelResult(booking, charge, refund, now);
     }

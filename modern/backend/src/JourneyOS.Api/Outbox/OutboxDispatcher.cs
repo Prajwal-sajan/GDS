@@ -131,6 +131,7 @@ RETURNING *").IgnoreQueryFilters().AsNoTracking().ToListAsync(ct);
             }
 
             var result = await client.SendAsync(url!, m.ActionType, m.PayloadJson, ct);
+            JourneyOS.Api.Observability.GdsMetrics.OutboxDeliveries.Add(1, new KeyValuePair<string, object?>("outcome", result.Outcome.ToString()), new KeyValuePair<string, object?>("action", m.ActionType));
             msg.Attempts++;
             msg.LastHttpStatus = result.HttpStatus;
             msg.LastError = result.Error;

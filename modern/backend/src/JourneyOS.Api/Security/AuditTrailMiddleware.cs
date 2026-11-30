@@ -46,6 +46,7 @@ public sealed class AuditTrailMiddleware(RequestDelegate next, ILogger<AuditTrai
         {
             // The business change is already committed; never turn a success into a failure, but make it loud.
             log.LogError(ex, "AUDIT_FALLBACK_FAILED {Method} {Path}", ctx.Request.Method, ctx.Request.Path);
+            JourneyOS.Api.Observability.GdsMetrics.AuditFallbackFailures.Add(1);
         }
     }
 }

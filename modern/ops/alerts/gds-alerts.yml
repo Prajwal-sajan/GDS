@@ -1,0 +1,76 @@
+# H-15 Prometheus alert rules for the JourneyOS GDS API (metrics from /metrics or OTLP→Prometheus).
+# Thresholds are initial values derived from the local load test (docs/production/evidence/load-test.json);
+# re-baseline on staging before go-live. Validate with: promtool check rules modern/ops/alerts/gds-alerts.yml
+groups:
+  - name: journeyos-gds-availability
+    rules:
+      - alert: GdsApiDown
+        expr: up{job="journeyos-gds-api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: "GDS API target down", runbook: "docs/production/RUNBOOKS.md#api-down" }
+
+      - alert: GdsHigh5xxRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{job="journeyos-gds-api",http_response_status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_request_duration_seconds_count{job="journeyos-gds-api"}[5m])), 1e-9) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 1% of requests failing with 5xx", runbook: "docs/production/RUNBOOKS.md#5xx" }
+
+      - alert: GdsStoreUnavailable
+        expr: sum(increase(gds_errors_total{code="STORE_UNAVAILABLE"}[5m])) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "PostgreSQL unreachable from API (bookings refused, nothing committed)", runbook: "docs/production/RUNBOOKS.md#db-down" }
+
+  - name: journeyos-gds-latency
+    rules:
+      - alert: GdsRedBusSearchSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="journeyos-gds-api",http_route=~"/redbus/(search|seatlayout)"}[5m]))) > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "RedBus search/seatlayout P95 > 500 ms (local baseline P95 ≈ 33 ms)" }
+
+      - alert: GdsConfirmSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="journeyos-gds-api",http_route=~"/redbus/(blockticket|confirmticket)"}[5m]))) > 2
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Block/confirm P95 > 2 s — RedBus may time out and retry" }
+
+  - name: journeyos-gds-business
+    rules:
+      - alert: GdsOutboxDeliveryFailing
+        expr: sum(increase(gds_outbox_deliveries_total{outcome!="Acknowledged"}[15m])) > 5
+        for: 5m
+        labels: { severity: ticket }
+        annotations: { summary: "OTA callbacks (UPDATE_SERVICE/cancel) not acknowledged", runbook: "docs/production/RUNBOOKS.md#outbox" }
+
+      - alert: GdsOutboxAmbiguous
+        expr: sum(increase(gds_outbox_deliveries_total{outcome="Ambiguous"}[15m])) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "Non-repeatable OTA callback blocked after ambiguous response — manual reconciliation required" }
+
+      - alert: GdsAuditFallbackFailed
+        expr: sum(increase(gds_audit_fallback_failures_total[10m])) > 0
+        labels: { severity: page }
+        annotations: { summary: "A committed change could not be audited", runbook: "docs/production/RUNBOOKS.md#audit" }
+
+      - alert: GdsNoSalesInBusinessHours
+        expr: sum(increase(gds_bookings_confirmed_total[1h])) == 0 and on() (hour() >= 3 and hour() < 17)   # 08:30–22:30 IST
+        for: 30m
+        labels: { severity: ticket }
+        annotations: { summary: "No confirmed bookings for 1 h during business hours (channel outage?)" }
+
+      - alert: GdsSeatConflictSpike
+        expr: sum(rate(gds_errors_total{code="SEAT_UNAVAILABLE"}[5m])) / clamp_min(sum(rate(gds_holds_total[5m])), 1e-9) > 0.5
+        for: 15m
+        labels: { severity: ticket }
+        annotations: { summary: "Over half of block attempts hit SEAT_UNAVAILABLE — stale OTA cache or inventory sync issue" }
+
+      - alert: GdsCreditLimitRefusals
+        expr: sum(increase(gds_errors_total{code="CREDIT_LIMIT_EXCEEDED"}[1h])) > 10
+        labels: { severity: info }
+        annotations: { summary: "Agents repeatedly blocked by credit limit — accounts follow-up" }

@@ -70,7 +70,7 @@ Severity: P0–P4.
 | M-18 | Settings | VERIFIED (parity + backend) | — | — | — |
 | M-19 | RedBus integration | **CONTRACT-TESTED** (not sandbox/partner certified) | A-01..A-16 open | — | B-RB |
 | M-20 | Security | PARTIAL | secure headers + correlation id added (this session); MFA, dependency scan pending | P1 | H-04, H-14 |
-| M-21 | Observability | PARTIAL | correlation id + health/ready; no metrics/alerts | P2 | H-15 |
+| M-21 | Observability | IMPLEMENTED | correlation id, health/ready, OTel metrics+traces, alert rules; dashboards/paging need infra | P2 | H-15, H-17 |
 | M-22 | Infra/CI/DR | MISSING (AWS IaC, CI gates, restore test) | | P1 | H-16..H-18 |
 
 ## 4. Hardening backlog (ordered)
@@ -92,7 +92,7 @@ Severity: P0–P4.
 | H-12 | Migration upgrade test from previous schema snapshot | DONE — `MigrationUpgradeTests`: empty→head, legacy import, head→head-1→head with row counts unchanged on 9 core tables, idempotent re-migrate, `HasPendingModelChanges()==false` |
 | H-13 | Tenant onboarding/suspension API | TODO |
 | H-14 | `dotnet list package --vulnerable`, `npm audit` in CI | DONE — NuGet: 0 vulnerable (incl. transitive). npm: 4 dev-toolchain advisories (vite/esbuild dev server GHSA-67mh-4wv8-2f99, playwright GHSA-7mvr-c777-76hp) fixed by vite ~6.4.1, @playwright/test ~1.55.1 → 0; build verified. Run `npx playwright install` locally for the new browser build. Both gates enforced in CI |
-| H-15 | Metrics (OpenTelemetry) + alert definitions | TODO |
+| H-15 | Metrics (OpenTelemetry) + alert definitions | DONE — OTel metrics (ASP.NET Core, HttpClient, runtime, meter `JourneyOS.Gds`: holds, confirms, fare, cancellations, errors by code, outbox outcomes, audit-fallback failures; low-cardinality labels only) + traces (ASP.NET Core, HttpClient, Npgsql). OTLP export when `OTEL_EXPORTER_OTLP_ENDPOINT` set; `/metrics` only when `Observability:Prometheus=true` and authenticated (viewer+). `modern/ops/alerts/gds-alerts.yml`: 11 rules, `promtool check rules` SUCCESS. `MetricsTests`. Prometheus exporter package is pre-release (1.21.0-beta.1) — prefer OTLP in production. Dashboards + on-call routing pending infra (H-17) |
 | H-16 | GitHub Actions: build, test (Testcontainers), tsc, parity gate | DONE (not yet run on GitHub — branch not pushed) — `.github/workflows/modern-ci.yml`: least-privilege `contents: read`, concurrency, NuGet vuln gate, nullable-deref warnings as errors (found+fixed a real CS8602 in `/schedules-deleted`), Testcontainers suite with TRX artifact, `npm audit --audit-level=high`, `tsc -b && vite build`, secret-pattern scan. Visual parity gate stays in the per-screen workflows |
 | H-17 | AWS IaC (ECS Fargate, RDS Multi-AZ, ElastiCache, Secrets Manager) — **no resource creation without authorization** | TODO |
 | H-18 | Backup/restore drill on local Postgres (pg_dump → restore → invariants) | DONE (local) — `modern/scripts/backup-restore-drill.ps1`; 59 tables identical, 26 migrations, 105 constraints validated, 0 invariant violations; dump 0.6 s / 0.7 MB, restore 1.0 s (`docs/production/evidence/backup-restore-drill.json`). AWS RDS PITR drill still required after H-17 authorization |
@@ -121,3 +121,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-18: local backup/restore drill PASSED.
 - 2026-11-30 — H-14 + H-16: dependency scans clean, CI hardened.
 - 2026-11-30 — H-11: local load + race test PASSED; EF1002 raw-SQL warning reviewed (constant allow-list, false positive) and annotated.
+- 2026-11-30 — H-15: OpenTelemetry + 11 alert rules (promtool OK). Backend 95/95.

@@ -10,6 +10,9 @@ using JourneyOS.Api.RedBus;
 using JourneyOS.Api.Security;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +38,25 @@ builder.Services.AddSingleton(sp =>
     return new RedisConnection(ConnectionMultiplexer.Connect(options));
 });
 builder.Services.AddSingleton<IGdsCache, RedisGdsCache>();
+
+// H-15 observability: OTel metrics (ASP.NET Core, HttpClient, runtime, JourneyOS.Gds) + traces (ASP.NET Core, HttpClient, Npgsql).
+// OTLP export is enabled only when OTEL_EXPORTER_OTLP_ENDPOINT is configured; Prometheus scrape only when Observability:Prometheus=true.
+var otlp = !string.IsNullOrWhiteSpace(cfg["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService("journeyos-gds-api", serviceVersion: typeof(Program).Assembly.GetName().Version?.ToString()))
+    .WithMetrics(m =>
+    {
+        m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation()
+         .AddMeter(JourneyOS.Api.Observability.GdsMetrics.MeterName);
+        m.AddPrometheusExporter(); // in-memory only; exposed solely when the scrape endpoint is mapped below
+        if (otlp) m.AddOtlpExporter();
+    })
+    .WithTracing(t =>
+    {
+        t.AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health") && !ctx.Request.Path.StartsWithSegments("/metrics"))
+         .AddHttpClientInstrumentation().AddSource("Npgsql");
+        if (otlp) t.AddOtlpExporter();
+    });
 
 builder.Services.Configure<InventoryOptions>(cfg.GetSection("Inventory"));
 builder.Services.Configure<OutboxOptions>(cfg.GetSection("Outbox"));
@@ -144,6 +166,7 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         _ => (500, "INTERNAL", "Unexpected error"),
     };
     if (status >= 500) ctx.RequestServices.GetRequiredService<ILogger<Program>>().LogError(ex, "Request failed");
+    JourneyOS.Api.Observability.GdsMetrics.Errors.Add(1, new KeyValuePair<string, object?>("code", code), new KeyValuePair<string, object?>("status", status));
     ctx.Response.StatusCode = status;
     await ctx.Response.WriteAsJsonAsync(new RbError("FAILED", code, msg));
 }));
@@ -172,6 +195,8 @@ app.UseRateLimiter();
 app.UseMiddleware<JourneyOS.Api.Security.AuditTrailMiddleware>();
 
 app.MapHealthChecks("/health/live");
+// Scrape endpoint is authenticated (Prometheus: `authorization`/`http_headers` with an X-Admin-Key of role viewer+).
+if (app.Configuration.GetValue<bool>("Observability:Prometheus")) app.MapPrometheusScrapingEndpoint("/metrics").RequireAuthorization(Policies.Reports);
 app.MapGet("/health/ready", async (GdsDbContext db, IGdsCache cache) =>
 {
     var pg = await db.Database.CanConnectAsync();
