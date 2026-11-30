@@ -1,0 +1,5 @@
+
+e2e/par-sum.txt
+e2e/verify-sum.txt
+e2e/verify-*.log
+e2e/verify-*.log.err
