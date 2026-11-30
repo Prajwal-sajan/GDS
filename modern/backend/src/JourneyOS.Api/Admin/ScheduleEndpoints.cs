@@ -196,7 +196,7 @@ public static class ScheduleEndpoints
                 var vid = asg.FirstOrDefault(a => a.TripId == t.Id)?.VehicleId;
                 return new
                 {
-                    id = b.Id, pnr = b.Pnr, ticket_number = (string?)null, created_at = b.DateOfIssue,
+                    id = b.Id, pnr = b.Pnr, ticket_number = b.Pnr.Length > 6 ? b.Pnr[^6..] : b.Pnr, created_at = b.DateOfIssue,
                     kind = t.TripStatus == "running" ? "in_trip_booking" : "new_booking",
                     vehicle_registration = vid is { } v ? veh.GetValueOrDefault(v) : null, service = t.Route?.ServiceNumber ?? "",
                     passenger_count = live.Count, passenger_name = live.Count == 1 ? live[0].Name : b.ContactName ?? (live.FirstOrDefault(p => p.IsPrimary) ?? live[0]).Name,

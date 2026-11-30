@@ -42,7 +42,7 @@ const printed = (d = new Date()) => new Intl.DateTimeFormat("en-GB", { timeZone:
 function currentRows(sheet: TripSheet): ChartRow[] {
   const order = new Map(sheet.stops.map((s, i) => [String(s.id), i]));
   return sheet.passengers.filter((p) => !["cancelled", "released", "expired"].includes(p.status) && p.boarding && p.dropping).map((p: TripSheetPassenger) => ({
-    seat: p.seat, mobile: p.phone || "", pnr: p.pnr, name: p.name, gender: p.gender || "", age: "", contact_name: "", trips: p.trips ?? "",
+    seat: p.seat, mobile: p.phone || "", pnr: p.ticketNumber || p.pnr, name: p.name, gender: p.gender || "", age: p.age != null ? String(p.age) : "", contact_name: p.contactName || "", trips: p.trips ?? "",
     from_city: p.from || "", to_city: p.to || "", pickup: p.boarding!.name, drop: p.dropping!.name, fare: p.fare ?? null, source: p.source || "", booked_on: booked(p.bookedAt),
     boarding_id: String(p.boarding!.id), dropping_id: String(p.dropping!.id), pickup_time: p.boarding!.time, pickup_day: p.boarding!.day || 1,
     drop_time: p.dropping!.time, drop_day: p.dropping!.day || 1, exchange_point: p.boarding!.exchangePoint || "", exchange_time: p.boarding!.exchangeTime || "",
@@ -51,8 +51,8 @@ function currentRows(sheet: TripSheet): ChartRow[] {
 }
 function importedRows(chart: ImportedChart): ChartRow[] {
   return chart.rows.map((r) => ({
-    seat: r.seat, mobile: r.mobile, pnr: r.pnr, name: r.name, gender: r.gender || "", age: "", contact_name: "", trips: "", from_city: r.from_city || "", to_city: r.to_city || "",
-    pickup: r.pickup, drop: r.drop, fare: r.fare, source: r.source, booked_on: "", boarding_id: "", dropping_id: "", pickup_time: r.pickup_time || "", pickup_day: r.pickup_day || 1,
+    seat: r.seat, mobile: r.mobile, pnr: r.pnr, name: r.name, gender: r.gender || "", age: r.age != null ? String(r.age) : "", contact_name: r.contact_name || "", trips: r.trips ?? "", from_city: r.from_city || "", to_city: r.to_city || "",
+    pickup: r.pickup, drop: r.drop, fare: r.fare, source: r.source, booked_on: r.booked_on || "", boarding_id: "", dropping_id: "", pickup_time: r.pickup_time || "", pickup_day: r.pickup_day || 1,
     drop_time: r.drop_time || "", drop_day: 1, exchange_point: "", exchange_time: "", boarding_order: 9999, dropping_order: 9999,
   }));
 }

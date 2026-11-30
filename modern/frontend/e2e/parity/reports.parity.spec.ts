@@ -40,8 +40,8 @@ async function check(id: string, L: Page, R: Page, regions: [string, string][], 
 }
 const open = async (p: Page, url: string, sel: string) => {
   await p.goto(url); await expect(p.locator(sel).first()).toBeVisible({ timeout: 60000 }); await settle(p); await p.mouse.move(5, 5);
-  // regular e2e suites create "Smoke Relief …" staff in PostgreSQL only (see staff.parity.spec.ts) — data normalisation
-  await p.evaluate(() => document.querySelectorAll("option").forEach((o) => { if (/^Smoke Relief/.test(o.textContent || "")) o.remove(); }));
+  // regular e2e suites / modern/scripts smokes create "Smoke Relief …" / "Smoke Staff …" staff in PostgreSQL only — data normalisation
+  await p.evaluate(() => document.querySelectorAll("option").forEach((o) => { if (/^Smoke (Relief|Staff)/.test(o.textContent || "")) o.remove(); }));
 };
 
 test("catalogue: DOM, text and pixels match legacy", async ({ browser, baseURL }) => {

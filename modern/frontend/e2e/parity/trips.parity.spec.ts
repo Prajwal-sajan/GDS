@@ -83,9 +83,13 @@ for (const tab of ["pickup", "drop", "timings", "docs"]) {
   test(`${tab}: filterbar, crew, tabs and body match legacy DOM and text`, async ({ browser, baseURL }) => {
     const L = await legacyPage(browser), R = await reactPage(browser, baseURL!);
     await open(L, R, tab);
+    // closed date popup: legacy keeps the pre-pick day classes in its hidden grid (not visible UI), as on #/ above
+    for (const p of [L, R]) await p.evaluate(() => document.querySelectorAll(".tp13-cal-grid").forEach((g) => g.remove()));
     for (const sel of [".tp13-filterbar", ".tp13-crew", ".tp13-tabs", ".tp13-summary", ".tp13-body"]) {
       if (!(await L.locator(sel).count())) continue;
-      expect.soft(await R.evaluate(skeleton, sel), `${sel} skeleton`).toBe(await L.evaluate(skeleton, sel));
+      const [sr, sl] = [await R.evaluate(skeleton, sel), await L.evaluate(skeleton, sel)];
+      if (sr !== sl) { let i = 0; while (sr[i] === sl[i]) i++; console.log(`[${tab} ${sel}]@${i}\n L: ${sl.slice(i - 100, i + 120)}\n R: ${sr.slice(i - 100, i + 120)}`); }
+      expect.soft(sr, `${sel} skeleton`).toBe(sl);
       expect.soft(await R.locator(sel).innerText(), `${sel} text`).toBe(await L.locator(sel).innerText());
     }
   });

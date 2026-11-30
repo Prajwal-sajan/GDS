@@ -11,7 +11,7 @@ const LAYOUT: Record<string, string> = { grouped_pickup: "Pickup chart (grouped)
 type PreviewRow = { seat: string; mobile: string; pnr: string; name: string; pickup: string; drop: string; source: string };
 type Preview = { preview_id: number; file_name: string; detected_gds: string; source_gds: string; input_layout: string; passenger_count: number; warnings: string[]; blocking_issues: string[]; rows: PreviewRow[] };
 type Saved = { passenger_count: number; source_gds: string };
-export type ImportedRow = PreviewRow & { gender: string; fare: number | null; pickup_time: string; pickup_day: number; drop_time: string; from_city: string; to_city: string };
+export type ImportedRow = PreviewRow & { gender: string; fare: number | null; pickup_time: string; pickup_day: number; drop_time: string; from_city: string; to_city: string; age?: number | null; contact_name?: string; trips?: number | null; booked_on?: string };
 export type ImportedChart = { id: number; source_gds: string; file_name: string; at: string; by: string; warnings: string[]; rows: ImportedRow[] };
 
 const t12 = (s?: string | null) => s && /^\d\d:\d\d/.test(s) ? `${Number(s.slice(0, 2)) % 12 || 12}:${s.slice(3, 5)} ${Number(s.slice(0, 2)) >= 12 ? "PM" : "AM"}` : "";

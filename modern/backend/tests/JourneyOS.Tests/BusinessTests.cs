@@ -199,6 +199,13 @@ public sealed class BusinessTests(GdsFixture fx)
         var pax = d["passengers"]!.AsArray();
         Assert.Equal(await fx.Sql(db => db.Bookings.Where(b => b.TripId == trip.Id).SelectMany(b => b.Passengers).CountAsync()), pax.Count);
         Assert.All(pax, p => Assert.NotNull(p!["pnr"]));
+        // legacy pickup-chart-v40 columns: ticket number (PNR tail), passenger age, booking contact name
+        Assert.All(pax, p => Assert.EndsWith((string)p!["ticketNumber"]!, (string)p["pnr"]!));
+        var first = await fx.Sql(db => db.Bookings.Include(b => b.Passengers).Where(b => b.TripId == trip.Id && b.Passengers.Any()).OrderBy(b => b.Id).FirstAsync());
+        var row = pax.First(p => (string)p!["pnr"]! == first.Pnr)!;
+        Assert.Equal(first.ContactName, (string?)row["contactName"]);
+        var age = first.Passengers.OrderBy(p => p.Id).First().Age;
+        Assert.Equal(age > 0 ? age : null, (int?)row["age"]);
         Assert.Equal(HttpStatusCode.NotFound, (await Admin.GetAsync("/api/admin/trip-sheets/999")).StatusCode);
         var (_, phone) = await CreateUser("viewer");
         Assert.Equal(HttpStatusCode.OK, (await (await Login(phone)).GetAsync($"/api/admin/trip-sheets/{trip.Id}")).StatusCode);

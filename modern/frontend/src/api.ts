@@ -95,6 +95,7 @@ export type TripSheetPassenger = {
   pnr: string; seat: string; name: string; phone: string | null; source: string; status: string; callStatus: string | null; trips: number | null;
   boarding: TripStageRef | null; dropping: TripStageRef | null;
   fare?: number | null; gender?: string | null; bookedAt?: string | null; from?: string | null; to?: string | null; seatUpgrade?: SeatUpgrade | null;
+  age?: number | null; contactName?: string | null; ticketNumber?: string | null;
 };
 export type SeatUpgrade = { status: string; from_seat: string; to_seat: string; expires_at: string; offered_at?: string; applied_at?: string; consent_method?: string };
 export type UpgradeView = { pnr: string; current_seat: string; offer: SeatUpgrade | null; options: { seat: string; deck: string; type: string; row: number }[]; reason: string | null; offer_expires_at: string | null };

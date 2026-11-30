@@ -49,7 +49,8 @@ const kind = (v: string) => async (p: Page) => { await p.locator(`[data-ac10="tr
 const PNR = "ST261120214051098692";
 const cases: [string, boolean, ((p: Page) => Promise<void>)?][] = [
   ["all", true],
-  ["debits", true, kind("debits")],
+  // e2e suites cancel their own JOS… bookings (PostgreSQL only); the live search on the imported ST… PNRs keeps both lists on shared data
+  ["debits", true, async (p) => { await kind("debits")(p); await p.locator("[data-live-search]").fill("ST2611"); }],
   ["pnr", false, async (p) => { await p.locator("[data-live-search]").fill(PNR); await expect(p.locator("[data-ac10-tbody] tr")).toHaveCount(1); }],
 ];
 for (const [name, masked, act] of cases) {
