@@ -3,25 +3,59 @@ on:
   push:
     paths: ["modern/**", "data/db.json", ".github/workflows/modern-ci.yml"]
   pull_request:
-    paths: ["modern/**", "data/db.json"]
+    paths: ["modern/**", "data/db.json", ".github/workflows/modern-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modern-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults: { run: { working-directory: modern/backend } }
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      JOURNEYOS_LEGACY_DB: ${{ github.workspace }}/data/db.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "10.0.x" }
-      - run: dotnet build -c Release
-      - run: dotnet test -c Release --no-build   # Testcontainers: Docker is available on ubuntu runners
+      - run: dotnet restore
+      - name: Vulnerable NuGet packages gate (incl. transitive)
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vuln.txt
+          if grep -q "has the following vulnerable packages" vuln.txt; then echo "::error::Vulnerable NuGet packages"; exit 1; fi
+      - run: dotnet build -c Release --no-restore -warnaserror:CS8600,CS8602,CS8603,CS8604
+      # Testcontainers (Postgres 17 + Redis 7.4) — includes tenant isolation, authz matrix, financial invariants,
+      # audit coverage, manifest consistency, migration down/up + snapshot drift.
+      - run: dotnet test -c Release --no-build --logger "trx;LogFileName=backend.trx" --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backend-test-results, path: modern/backend/TestResults }
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: modern/frontend } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "20", cache: npm, cache-dependency-path: modern/frontend/package-lock.json }
       - run: npm ci
-      - run: npm run build
+      - name: npm audit gate (high+)
+        run: npm audit --audit-level=high
+      - run: npm run build   # tsc -b && vite build
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject committed private keys / obvious credentials in modern/
+        run: |
+          if grep -rInE "(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,})" modern/ --exclude-dir=node_modules; then
+            echo "::error::Possible secret committed"; exit 1; fi

@@ -277,7 +277,7 @@ public static class ScheduleManageEndpoints
                               orderby t.TravelDate descending, r.ServiceNumber
                               select new { id = t.Id, routeId = r.Id, serviceNumber = r.ServiceNumber, travelDate = t.TravelDate, deletedAt = t.DeletedAt, tripId = t.Id.ToString() }).ToListAsync();
             var ids = rows.Select(x => x.tripId).ToList();
-            var by = (await db.AuditLogs.AsNoTracking().Where(a => a.Entity == "schedule" && ids.Contains(a.EntityId) && a.DataJson.Contains("delete"))
+            var by = (await db.AuditLogs.AsNoTracking().Where(a => a.Entity == "schedule" && ids.Contains(a.EntityId) && a.DataJson != null && a.DataJson.Contains("delete"))
                 .OrderByDescending(a => a.Id).Select(a => new { a.EntityId, a.Actor }).ToListAsync())
                 .GroupBy(a => a.EntityId).ToDictionary(g => g.Key, g => g.First().Actor);
             return Results.Ok(new { deleted = rows.Select(x => new { x.id, x.routeId, x.serviceNumber, x.travelDate, x.deletedAt, deletedBy = by.GetValueOrDefault(x.tripId) }) });
