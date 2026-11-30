@@ -33,7 +33,7 @@ Severity: P0–P4.
 | 6 | Tenant isolation | **VERIFIED** (admin API) | global query filters; `TenantIsolationTests` (3 tests), `Admin_requires_key_and_is_tenant_scoped`. RedBus inbound is single-tenant by config (`RedBus:TenantCode`). |
 | 7 | Historical prices immutable | VERIFIED | `Fare_update_is_visible_to_redbus_immediately_and_existing_hold_keeps_its_quote`; `BookingFinance` snapshot row (unique per booking) |
 | 8 | Financial totals reconcile | PARTIAL | `Accounts_sales_totals_match_bookings…`, `Reports_reflect_new_bookings…`; no double-entry ledger → H-08 (P1) |
-| 9 | Manifest = confirmed inventory | IMPLEMENTED-UNVERIFIED | `Trip_sheets_list_services…`; needs post-shift/cancel assertion → H-09 |
+| 9 | Manifest = confirmed inventory | VERIFIED | `ManifestConsistencyTests`: book→shift to another service→partial cancel→full cancel, trip sheet == active Booked allocations == seat map on source and target; global check over the whole dataset (imported + test) finds 0 mismatches |
 | 10 | Vehicle replacement never drops pax | VERIFIED (scope-limited) | `Bus_change_requires_identical_coach_layout`, `Coach_change_is_a_no_op…refused when blocked seats are missing`. Different-layout relocation is **MISSING** (H-10) |
 | 11 | Trip cancellation controlled | VERIFIED | `Bus_cancellation_refunds_all_and_enqueues_documented_callbacks`, `Operator_cancel_refunds_in_full…` |
 | 12 | Integration failure ≠ internal corruption | VERIFIED | transactional outbox; `Disabled_provider_never_sends…`, `Ambiguous_bus_cancellation_is_blocked_and_5xx_is_retried`, `Ack_body_marks_acknowledged…` |
@@ -86,7 +86,7 @@ Severity: P0–P4.
 | H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
 | H-07 | Property tests: fare rounding, refund ≤ paid | **DONE** — `FinancialPropertyTests` (20k generated cases each: refund split paisa-exact & bounded incl. invalid pct; slab policy vs independent oracle; GST half-away-from-zero) + `FinancialConstraintTests` (Postgres rejects over-refund, negative payment/refund, slab >100%). Migration `FinancialInvariantChecks` adds 4 CHECK constraints (additive; dev DB verified clean before apply). `CancellationPolicy.Split` is now the single refund formula; charge % clamped. Segment overlap is already DB-enforced (gist EXCLUDE). |
 | H-08 | Balanced ledger (journal + lines, sum=0 check constraint) for sale/refund/commission | TODO (design decision needed on accounting scope) |
-| H-09 | Manifest consistency after shift/cancel/partial cancel | TODO |
+| H-09 | Manifest consistency after shift/cancel/partial cancel | DONE — note: partially-cancelled tickets cannot be shifted (`409 Only confirmed tickets can be shifted`); confirm this is the intended product rule |
 | H-10 | Different-layout vehicle replacement with explicit conflict resolution | TODO |
 | H-11 | k6/NBomber load test: search/hold/confirm P50/P95/P99 + correctness check | TODO |
 | H-12 | Migration upgrade test from previous schema snapshot | TODO |
@@ -116,3 +116,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-04: runtime-discovered authorization matrix. Backend 83/83.
 - 2026-11-30 — H-07: financial property tests + DB CHECK constraints (migration applied to dev). Backend 87/87; redbus-smoke ALL PASSED.
 - 2026-11-30 — H-05: audit safety net (`AuditTrailMiddleware`, `GdsDbContext.AuditRowsWritten`). Backend 90/90.
+- 2026-11-30 — H-09: manifest consistency tests (flow + global). Backend 92/92.
