@@ -118,6 +118,9 @@ public sealed partial class CrmService(GdsDbContext db, TimeProvider clock)
     {
         var text = (i.Text ?? "").Trim();
         if (text.Length is 0 or > 2000) throw new GdsException("VALIDATION", "Note must be 1–2000 characters");
+        // Same existence rule as CustomerAsync: a note must belong to a customer of this tenant (no orphan/foreign phones).
+        if (!await BookingsQ.AnyAsync(b => b.ContactMobile == phone) && !await db.Customers.AnyAsync(c => c.Phone == phone))
+            throw new GdsException("NOT_FOUND", "Customer not found", 404);
         var n = new CrmNote { TenantId = T, Phone = phone, Text = text, By = actor, At = Now };
         db.CrmNotes.Add(n);
         await db.SaveChangesAsync();

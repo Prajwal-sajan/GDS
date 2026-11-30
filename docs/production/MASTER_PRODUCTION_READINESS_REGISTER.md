@@ -30,7 +30,7 @@ Severity: P0–P4.
 | 3 | Payment/booking failure ≠ silent loss | PARTIAL | `Crash_during_confirm_commits_nothing…`, `Client_timeout_during_confirm…`; gateway webhooks N/A until gateway exists |
 | 4 | Refund ≤ refundable | IMPLEMENTED-UNVERIFIED | slab refunds tested (`Partial_then_full_cancellation…`); no property-based bound test yet → backlog H-07 |
 | 5 | Duplicate requests ≠ duplicates | VERIFIED (booking) / PARTIAL (refund, ledger) | unique `HoldId` on bookings, `Confirm_is_idempotent…`; outbox dedup partial unique index |
-| 6 | Tenant isolation | PARTIAL | global query filters + `Admin_requires_key_and_is_tenant_scoped`; no 2-tenant adversarial suite yet → H-03 |
+| 6 | Tenant isolation | **VERIFIED** (admin API) | global query filters; `TenantIsolationTests` (3 tests), `Admin_requires_key_and_is_tenant_scoped`. RedBus inbound is single-tenant by config (`RedBus:TenantCode`). |
 | 7 | Historical prices immutable | VERIFIED | `Fare_update_is_visible_to_redbus_immediately_and_existing_hold_keeps_its_quote`; `BookingFinance` snapshot row (unique per booking) |
 | 8 | Financial totals reconcile | PARTIAL | `Accounts_sales_totals_match_bookings…`, `Reports_reflect_new_bookings…`; no double-entry ledger → H-08 (P1) |
 | 9 | Manifest = confirmed inventory | IMPLEMENTED-UNVERIFIED | `Trip_sheets_list_services…`; needs post-shift/cancel assertion → H-09 |
@@ -79,7 +79,7 @@ Severity: P0–P4.
 |---|---|---|
 | H-01 | RedBus projections/cutoffs use effective per-trip timetable; UPDATE_SERVICE on delay/stop edits | **DONE** `d2465aa` + test `Delay_and_stop_override_reach_redbus_times_and_enqueue_update_service` |
 | H-02 | Correlation id + OWASP secure headers | **DONE** `d1c4f75` + test `Responses_carry_correlation_id_and_security_headers` |
-| H-03 | Two-tenant adversarial isolation suite (admin API, reports, exports, cache keys) | TODO |
+| H-03 | Two-tenant adversarial isolation suite | **DONE** — `TenantIsolationTests`: other-tenant OWNER key against 30 demo GET routes + 30 mutating routes by id/PNR/phone → no data returned, no write accepted, demo rows byte-identical after; cross-tenant login refused (with control). Static review: all 15 non-`ITenantOwned` child tables are only reached via tenant-filtered parents; raw SQL carries `tenant_id`; cache keys `t:{tenant}:…`. **Finding F-02 (P3, fixed):** CRM notes accepted for any phone (orphan/foreign) — now 404 unless the phone is a customer of the tenant. |
 | H-04 | Role × mutating-endpoint authorization matrix test | TODO |
 | H-05 | Audit-coverage check for all mutating endpoints | TODO |
 | H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
@@ -111,3 +111,4 @@ Severity: P0–P4.
 
 - 2026-11-30 — Baseline established; H-01, H-02 implemented and tested. Register created.
 - 2026-11-30 — H-06: agent credit limit enforced atomically (was stored but never checked — P1). Backend 77/77.
+- 2026-11-30 — H-03: tenant isolation suite + CRM note guard. Backend 80/80.
