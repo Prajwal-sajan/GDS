@@ -179,6 +179,23 @@ public sealed class InventoryService(GdsDbContext db, IGdsCache cache, RedBusNot
     // ---------------- confirmation ----------------
 
     /// <summary>Idempotent: re-confirming a confirmed blockKey with the same fare returns the same booking.</summary>
+    /// <summary>
+    /// Credit-limit guard for agent_credit sales. Runs inside the confirm transaction and row-locks the agent, so concurrent
+    /// counters selling on the same agent account serialise here and cannot jointly exceed the limit. Outstanding is the
+    /// agent's ledger balance (same computation as Accounts → ledger). A null/0 limit means no limit is configured (legacy behaviour).
+    /// </summary>
+    private async Task EnforceAgentCreditAsync(string agentPhone, decimal totalFare, decimal baseFare)
+    {
+        var agent = await db.Users.FromSqlInterpolated($"SELECT * FROM app_users WHERE tenant_id = {db.CurrentTenantId} AND phone = {agentPhone} AND role = 'agent' FOR UPDATE")
+            .IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync() ?? throw new GdsException("VALIDATION", "Unknown agent");
+        if (agent.CreditLimit is not > 0) return;
+        var ledger = System.Text.Json.JsonSerializer.SerializeToNode(await new JourneyOS.Api.Reports.ReportsService(db, clock).LedgerAsync("agent:" + agentPhone))!;
+        var outstanding = (decimal)ledger["balance"]!;
+        var due = Math.Round(totalFare - Math.Round(baseFare * (agent.CommissionPct ?? 0) / 100m, 2, MidpointRounding.AwayFromZero), 2, MidpointRounding.AwayFromZero);
+        if (outstanding + due > agent.CreditLimit.Value)
+            throw new GdsException("CREDIT_LIMIT_EXCEEDED", $"Agent credit limit {agent.CreditLimit.Value:0.00} exceeded: outstanding {outstanding:0.00} + this ticket {due:0.00}", 409);
+    }
+
     public async Task<Booking> ConfirmAsync(string blockKey, decimal fare, PaymentInput? payment = null)
     {
         if (string.IsNullOrWhiteSpace(blockKey)) throw new GdsException("BLOCK_KEY", "Blockkey is required");
@@ -199,6 +216,8 @@ public sealed class InventoryService(GdsDbContext db, IGdsCache cache, RedBusNot
         var route = await LoadRouteAsync(trip.RouteId);
         ValidateBookable(trip, route);
         await db.Entry(hold).Collection(h => h.Passengers).LoadAsync();
+        if (payment is { Method: "agent_credit", AgentPhone: { } agentPhone })
+            await EnforceAgentCreditAsync(agentPhone, hold.TotalFare, hold.Passengers.Sum(p => p.BaseFare));
         var now = UtcNow;
         var primary = hold.Passengers.First(p => p.IsPrimary);
         var booking = new Booking

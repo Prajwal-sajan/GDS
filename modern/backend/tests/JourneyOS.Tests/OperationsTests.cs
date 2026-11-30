@@ -130,9 +130,13 @@ public sealed class OperationsTests(GdsFixture fx)
         var tripId = await TripOf(f.InventoryId);
         // board/drop at the points RedBus search offered (still open); the route's first pickup may already have departed
         var (bp, dp) = (f.Bp, f.Dp);
+        // Fresh agent with no credit limit: imported agents may already be at their limit (enforced since H-06).
+        var agentPhone = Phone();
+        var (sa, ag) = await Admin.Post("/api/admin/iam/users", new { phone = agentPhone, name = "Payments Agent", role = "agent", status = "ACTIVE", commissionPct = 8m });
+        Assert.True(sa == HttpStatusCode.OK, ag?.ToJsonString());
         var (sc, cb) = await Admin.Post("/api/admin/bookings/counter", new
         {
-            tripId, boardingPointId = bp, droppingPointId = dp, paymentMethod = "agent_credit", paymentReference = "AGT-1", channel = "agent", agentPhone = "9444444441",
+            tripId, boardingPointId = bp, droppingPointId = dp, paymentMethod = "agent_credit", paymentReference = "AGT-1", channel = "agent", agentPhone,
             passengers = new[] { new { seat = (string)f.Seats[0]!["name"]!, name = "Counter Pax", age = 40, gender = "M", mobile = "9000000001", email = (string?)null, primary = true } },
         });
         Assert.True(sc == HttpStatusCode.OK, cb?.ToJsonString());

@@ -1,0 +1,113 @@
+# JourneyOS GDS — Master Production Readiness Register
+
+Persistent backlog. **Continue from here in every session; do not restart the investigation.**
+
+- Branch: `hardening/production-readiness` (from `modernization/react-dotnet-postgres` @ `d2465aa`)
+- Baseline (2026-11-30): backend unit/integration tests 74/74 against real Postgres + Redis (Testcontainers fixture); parity specs 20/20; full-sweep 39/39; `redbus-smoke` ALL PASSED; `redbus-conformance` ALL CONFORMANT.
+- Pre-existing uncommitted changes: regenerated parity screenshots under `docs/modernization/qa/parity/**` and RedBus .docx copies — **user-owned, intentionally not committed by hardening work.**
+- Current release decision: **NOT READY** (see §5). Not "READY FOR STAGING" yet because performance, backup/restore, CI gates and payment gateway are unverified.
+
+Statuses: NOT INVESTIGATED · MISSING · PARTIAL · IMPLEMENTED-UNVERIFIED · VERIFIED · FAILED · EXTERNALLY BLOCKED · N/A.
+Severity: P0–P4.
+
+## 1. Verification commands
+
+| What | Command (pwsh) |
+|---|---|
+| Backend tests | `cd modern/backend; $env:JOURNEYOS_LEGACY_DB='D:\GDS\data\db.json'; dotnet test tests/JourneyOS.Tests --artifacts-path $env:TEMP\jos-test-artifacts` |
+| Parity + backend | `modern/e2e/run-verify.ps1` |
+| RedBus lifecycle | `pwsh modern/scripts/redbus-smoke.ps1` (API on :5080) |
+| RedBus field/type contract | `node modern/scripts/redbus-conformance.mjs` |
+| RedBus timing propagation | `pwsh modern/scripts/redbus-timing-check.ps1 -Doj <date> -TripId <tripId> -InventoryId <invId>` |
+| Health | `GET /health/live`, `GET /health/ready` (postgres/redis) |
+
+## 2. Production invariants (§20 of mandate)
+
+| # | Invariant | Status | Evidence / mechanism |
+|---|---|---|---|
+| 1 | No overlapping sale of one seat | **VERIFIED** | DB `EXCLUDE USING gist (trip_id =, coach_seat_id =, segment &&) WHERE is_active` (migration `InitialGdsSchema`); tests `Concurrent_blocks_on_same_seat_allow_exactly_one_winner`, `Same_seat_is_sold_on_non_overlapping_segments_only` |
+| 2 | No confirm without valid payment/credit | PARTIAL | OTA/counter confirm verified; online gateway payment flow not present → see B-PAY |
+| 3 | Payment/booking failure ≠ silent loss | PARTIAL | `Crash_during_confirm_commits_nothing…`, `Client_timeout_during_confirm…`; gateway webhooks N/A until gateway exists |
+| 4 | Refund ≤ refundable | IMPLEMENTED-UNVERIFIED | slab refunds tested (`Partial_then_full_cancellation…`); no property-based bound test yet → backlog H-07 |
+| 5 | Duplicate requests ≠ duplicates | VERIFIED (booking) / PARTIAL (refund, ledger) | unique `HoldId` on bookings, `Confirm_is_idempotent…`; outbox dedup partial unique index |
+| 6 | Tenant isolation | PARTIAL | global query filters + `Admin_requires_key_and_is_tenant_scoped`; no 2-tenant adversarial suite yet → H-03 |
+| 7 | Historical prices immutable | VERIFIED | `Fare_update_is_visible_to_redbus_immediately_and_existing_hold_keeps_its_quote`; `BookingFinance` snapshot row (unique per booking) |
+| 8 | Financial totals reconcile | PARTIAL | `Accounts_sales_totals_match_bookings…`, `Reports_reflect_new_bookings…`; no double-entry ledger → H-08 (P1) |
+| 9 | Manifest = confirmed inventory | IMPLEMENTED-UNVERIFIED | `Trip_sheets_list_services…`; needs post-shift/cancel assertion → H-09 |
+| 10 | Vehicle replacement never drops pax | VERIFIED (scope-limited) | `Bus_change_requires_identical_coach_layout`, `Coach_change_is_a_no_op…refused when blocked seats are missing`. Different-layout relocation is **MISSING** (H-10) |
+| 11 | Trip cancellation controlled | VERIFIED | `Bus_cancellation_refunds_all_and_enqueues_documented_callbacks`, `Operator_cancel_refunds_in_full…` |
+| 12 | Integration failure ≠ internal corruption | VERIFIED | transactional outbox; `Disabled_provider_never_sends…`, `Ambiguous_bus_cancellation_is_blocked_and_5xx_is_retried`, `Ack_body_marks_acknowledged…` |
+| 13 | Redis failure ≠ inventory corruption | VERIFIED | `Redis_outage_degrades_to_postgres_without_errors`; Postgres is sole seat authority |
+| 14 | Unauthorized users can't change fares/payments/refunds | PARTIAL | policy-based authz; `Admin_cannot_escalate_to_owner…`; full role×endpoint matrix test missing → H-04 |
+| 15 | Migrations don't discard data | IMPLEMENTED-UNVERIFIED | EF migrations; upgrade-from-previous-schema test missing → H-12 |
+| 16 | Restart ≠ duplicate transactions | VERIFIED (confirm, outbox) | `FOR UPDATE SKIP LOCKED` dispatcher, unique hold id |
+| 17 | Notification failure ≠ booking failure | VERIFIED | notifications recorded as `delivery_verified=false` records outside booking txn (`Calls_chats_and_rating_replies_are_records_not_deliveries`) |
+| 18 | Critical actions audited | PARTIAL | `AuditLogs` on ops/schedule/fare/cancel; coverage audit across all mutating endpoints pending → H-05 |
+| 19 | Displayed values from authoritative data | VERIFIED (parity suites, no-fake-data rule) | parity specs + `Branding_about_and_whatsapp_report_real_state_only` |
+| 20 | No unvalidated pricing auto-publishes | VERIFIED (by absence) | no dynamic pricing engine wired; fare changes are explicit operator actions |
+
+## 3. Module register
+
+| ID | Module | Status | Gaps | Sev | Next action |
+|---|---|---|---|---|---|
+| M-01 | Tenant/operator | PARTIAL | single-tenant RedBus mapping (`RedBus:TenantCode`); no tenant onboarding/suspension API | P1 | H-03, H-13 |
+| M-02 | Routes/geography | VERIFIED (core) | route versioning for history relies on per-trip snapshot/overrides | P2 | doc in state machines |
+| M-03 | Fleet/coach | PARTIAL | permit/insurance expiry alerts unverified | P2 | — |
+| M-04 | Schedules/trips | VERIFIED (core) | trip-generation idempotency: unique (route_id, travel_date) ✔ | — | — |
+| M-05 | Seat inventory | **VERIFIED** | gist exclusion + concurrency test | — | add multi-instance load test (H-11) |
+| M-06 | Reservation/ticketing | PARTIAL | website/mobile channel N/A in repo; invoice PDF unverified | P2 | — |
+| M-07 | Fares | VERIFIED (core) | single `FareCalculator`; seat/day rules; snapshot | — | property tests H-07 |
+| M-08 | Cancellation/refund | PARTIAL | refund *execution* to payment rail absent (records only) | P1 | B-PAY |
+| M-09 | Payments | **EXTERNALLY BLOCKED** | no gateway (UPI/card) integration or webhook in repo | P0 for online sales | B-PAY |
+| M-10 | Agents/counters | VERIFIED (credit limit) | prepaid wallet top-up model not present (legacy has credit only) | P3 | — |
+| M-11 | Trip operations | VERIFIED | delay now shifts stages + publishes (this session) | — | — |
+| M-12 | Vehicle replacement | PARTIAL | different-layout relocation workflow missing (refused safely today) | P2 | H-10 |
+| M-13 | CRM | VERIFIED (core) | phone masking for read-only roles tested | — | — |
+| M-14 | Staff/drivers | VERIFIED (core) | shift-conflict rule unverified | P3 | — |
+| M-15 | Accounts/ledger | PARTIAL | no balanced double-entry ledger | P1 | H-08 |
+| M-16 | OTA invoice verifier | VERIFIED (core) | PDF parse + reconciliation + duplicate import tests | — | — |
+| M-17 | Reports | VERIFIED (parity) | large-dataset perf unmeasured | P2 | H-11 |
+| M-18 | Settings | VERIFIED (parity + backend) | — | — | — |
+| M-19 | RedBus integration | **CONTRACT-TESTED** (not sandbox/partner certified) | A-01..A-16 open | — | B-RB |
+| M-20 | Security | PARTIAL | secure headers + correlation id added (this session); MFA, dependency scan pending | P1 | H-04, H-14 |
+| M-21 | Observability | PARTIAL | correlation id + health/ready; no metrics/alerts | P2 | H-15 |
+| M-22 | Infra/CI/DR | MISSING (AWS IaC, CI gates, restore test) | | P1 | H-16..H-18 |
+
+## 4. Hardening backlog (ordered)
+
+| ID | Item | Status |
+|---|---|---|
+| H-01 | RedBus projections/cutoffs use effective per-trip timetable; UPDATE_SERVICE on delay/stop edits | **DONE** `d2465aa` + test `Delay_and_stop_override_reach_redbus_times_and_enqueue_update_service` |
+| H-02 | Correlation id + OWASP secure headers | **DONE** `d1c4f75` + test `Responses_carry_correlation_id_and_security_headers` |
+| H-03 | Two-tenant adversarial isolation suite (admin API, reports, exports, cache keys) | TODO |
+| H-04 | Role × mutating-endpoint authorization matrix test | TODO |
+| H-05 | Audit-coverage check for all mutating endpoints | TODO |
+| H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
+| H-07 | Property tests: fare rounding, refund ≤ paid, segment overlap | TODO |
+| H-08 | Balanced ledger (journal + lines, sum=0 check constraint) for sale/refund/commission | TODO (design decision needed on accounting scope) |
+| H-09 | Manifest consistency after shift/cancel/partial cancel | TODO |
+| H-10 | Different-layout vehicle replacement with explicit conflict resolution | TODO |
+| H-11 | k6/NBomber load test: search/hold/confirm P50/P95/P99 + correctness check | TODO |
+| H-12 | Migration upgrade test from previous schema snapshot | TODO |
+| H-13 | Tenant onboarding/suspension API | TODO |
+| H-14 | `dotnet list package --vulnerable`, `npm audit` in CI | TODO |
+| H-15 | Metrics (OpenTelemetry) + alert definitions | TODO |
+| H-16 | GitHub Actions: build, test (Testcontainers), tsc, parity gate | TODO |
+| H-17 | AWS IaC (ECS Fargate, RDS Multi-AZ, ElastiCache, Secrets Manager) — **no resource creation without authorization** | TODO |
+| H-18 | Backup/restore drill on local Postgres (pg_dump → restore → invariants) | TODO |
+| H-19 | RedBus: operator-side boarding change on redbus booking → callback (needs RedBus confirmation) | BLOCKED B-RB |
+
+## 5. External blockers
+
+| ID | Blocker | Owner |
+|---|---|---|
+| B-RB | RedBus answers on ambiguity register A-01..A-16 (auth, callback URL, RedBus PNR, tentativerelease transport), sandbox credentials, certification | RedBus / operator |
+| B-PAY | Choice of payment gateway (Razorpay/PayU/Cashfree…), merchant credentials, webhook secret; PCI scope follows choice (hosted checkout ⇒ SAQ-A) | Operator |
+| B-AWS | AWS account, budget approval, domain/TLS | Operator |
+| B-LEGAL | GST e-invoicing applicability (turnover threshold), DPDP Act 2023 notices/consent text | Operator's CA/counsel |
+| B-UAT | Operator UAT sign-off | Operator |
+
+## 6. Session log
+
+- 2026-11-30 — Baseline established; H-01, H-02 implemented and tested. Register created.
+- 2026-11-30 — H-06: agent credit limit enforced atomically (was stored but never checked — P1). Backend 77/77.

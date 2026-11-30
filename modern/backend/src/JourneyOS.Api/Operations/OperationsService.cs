@@ -472,6 +472,15 @@ ON CONFLICT DO NOTHING");
             p.Mobile, null, p.Email, p.Age, p.Gender, null, null, null, p.Primary)).ToList();
         var hold = await inventory.HoldAsync(new HoldInput(inv.Id, bp.Id, dp.Id, src.CityId, dst.CityId, items, i.Channel));
         var paid = i.PaymentMethod == "agent_credit" ? "RECEIVABLE" : "PAID";
-        return await inventory.ConfirmAsync(hold.BlockKey, hold.TotalFare, new PaymentInput(i.PaymentMethod, paid, i.PaymentReference, actor, i.AgentPhone));
+        try
+        {
+            return await inventory.ConfirmAsync(hold.BlockKey, hold.TotalFare, new PaymentInput(i.PaymentMethod, paid, i.PaymentReference, actor, i.AgentPhone));
+        }
+        catch (GdsException e) when (e.Code == "CREDIT_LIMIT_EXCEEDED")
+        {
+            db.ChangeTracker.Clear();
+            await inventory.ReleaseAsync(hold.BlockKey, null); // don't leave seats blocked until hold expiry
+            throw;
+        }
     }
 }

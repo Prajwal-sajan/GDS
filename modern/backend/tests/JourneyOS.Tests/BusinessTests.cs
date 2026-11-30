@@ -543,6 +543,37 @@ public sealed class BusinessTests(GdsFixture fx)
     }
 
     [Fact]
+    public async Task Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released()
+    {
+        var (agentId, agentPhone) = await CreateUser("agent", commission: 0m);
+        var f = await FindTrip(Rb, 4);
+        var tripId = await fx.Sql(db => db.OtaInventories.Where(i => i.Id == f.InventoryId).Select(i => i.TripId).FirstAsync());
+        var maxFare = f.Seats.Take(4).Max(s => (decimal)s!["fare"]!);
+        var minFare = f.Seats.Take(4).Min(s => (decimal)s!["fare"]!);
+        // Limit admits exactly one ticket of any of these seats, never two.
+        var limit = Math.Max(maxFare, Math.Floor(minFare * 1.5m));
+        Assert.True(limit < 2 * minFare);
+        await fx.Sql(async db => { var u = await db.Users.FirstAsync(x => x.Id == agentId); u.CreditLimit = limit; await db.SaveChangesAsync(); return 0; });
+
+        Task<HttpResponseMessage> Sell(int i) => fx.Factory.Admin().PostAsJsonAsync("/api/admin/bookings/counter", new
+        {
+            tripId, boardingPointId = f.Bp, droppingPointId = f.Dp, paymentMethod = "agent_credit", channel = "agent", agentPhone,
+            passengers = new[] { new { seat = (string)f.Seats[i]!["name"]!, name = $"Credit Pax {i}", age = 30, gender = "M", mobile = "9000000003", email = (string?)null, primary = true } },
+        });
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(Sell));
+        Assert.Equal(1, results.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(3, results.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        foreach (var r in results.Where(r => r.StatusCode == HttpStatusCode.Conflict))
+            Assert.Equal("CREDIT_LIMIT_EXCEEDED", (string)JsonNode.Parse(await r.Content.ReadAsStringAsync())!["errorCode"]!);
+        var balance = (decimal)(await Admin.GetJson($"/api/admin/accounts/ledger?channelKey=agent:{agentPhone}"))["balance"]!;
+        Assert.True(balance <= limit);
+        // Refused seats are not left blocked by orphan holds.
+        var layout = await Rb.GetJson($"/redbus/seatlayout?id={f.InventoryId}&doj={f.Doj}");
+        var free = layout["seats"]!.AsArray().Count(s => f.Seats.Take(4).Any(x => (string)x!["name"]! == (string)s!["name"]!) && (bool)s!["available"]!);
+        Assert.Equal(3, free);
+    }
+
+    [Fact]
     public async Task Sarathi_answers_from_report_data_and_persists_conversations_per_user()
     {
         var (s1, a1) = await Admin.Post("/api/admin/sarathi/ask", new { question = "How many passengers travelled this week?" });
