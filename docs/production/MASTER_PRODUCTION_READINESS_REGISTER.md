@@ -95,7 +95,7 @@ Severity: P0–P4.
 | H-15 | Metrics (OpenTelemetry) + alert definitions | TODO |
 | H-16 | GitHub Actions: build, test (Testcontainers), tsc, parity gate | TODO |
 | H-17 | AWS IaC (ECS Fargate, RDS Multi-AZ, ElastiCache, Secrets Manager) — **no resource creation without authorization** | TODO |
-| H-18 | Backup/restore drill on local Postgres (pg_dump → restore → invariants) | TODO |
+| H-18 | Backup/restore drill on local Postgres (pg_dump → restore → invariants) | DONE (local) — `modern/scripts/backup-restore-drill.ps1`; 59 tables identical, 26 migrations, 105 constraints validated, 0 invariant violations; dump 0.6 s / 0.7 MB, restore 1.0 s (`docs/production/evidence/backup-restore-drill.json`). AWS RDS PITR drill still required after H-17 authorization |
 | H-19 | RedBus: operator-side boarding change on redbus booking → callback (needs RedBus confirmation) | BLOCKED B-RB |
 
 ## 5. External blockers
@@ -118,3 +118,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-05: audit safety net (`AuditTrailMiddleware`, `GdsDbContext.AuditRowsWritten`). Backend 90/90.
 - 2026-11-30 — H-09: manifest consistency tests (flow + global). Backend 92/92.
 - 2026-11-30 — H-12: migration roll-back/forward on populated DB + snapshot drift check. Backend 94/94.
+- 2026-11-30 — H-18: local backup/restore drill PASSED.

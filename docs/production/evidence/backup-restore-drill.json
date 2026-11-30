@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-30T14:41:29.7983585Z",
+  "source": "journeyos-postgres-1/journeyos",
+  "tables": 59,
+  "dump_ms": 570,
+  "dump_bytes": 718451,
+  "restore_ms": 1038,
+  "constraints": 105,
+  "migrations": 26,
+  "invariants": [
+    "double_booked_segments|0",
+    "refund_over_fare|0",
+    "live_pax_without_one_alloc|0",
+    "unvalidated_constraints|0"
+  ],
+  "failures": [],
+  "passed": true
+}
