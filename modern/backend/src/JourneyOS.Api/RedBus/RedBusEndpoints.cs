@@ -116,7 +116,8 @@ public sealed class RedBusGuardFilter(IConfiguration cfg, IHostEnvironment env) 
             return Results.Json(new RbError("FAILED", "UNAUTHORIZED", "Invalid credentials"), statusCode: 401);
 
         var allow = cfg.GetSection("RedBus:AllowedIps").Get<string[]>() ?? [];
-        if (allow.Length > 0 && !allow.Contains(http.Connection.RemoteIpAddress?.ToString()))
+        var peer = http.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } m ? m.MapToIPv4() : http.Connection.RemoteIpAddress;
+        if (allow.Length > 0 && !allow.Contains(peer?.ToString()))
             return Results.Json(new RbError("FAILED", "FORBIDDEN", "Source IP not allowed"), statusCode: 403);
         return await next(ctx);
     }

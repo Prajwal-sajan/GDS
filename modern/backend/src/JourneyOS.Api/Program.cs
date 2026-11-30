@@ -114,6 +114,19 @@ builder.Services.AddRateLimiter(o =>
 });
 builder.Services.AddHealthChecks();
 
+// Behind a load balancer the TCP peer is the LB, not the client. Client IP (rate limits, RedBus IP allow-list) is taken from
+// X-Forwarded-For ONLY when the peer is inside Network:TrustedProxies (CIDRs, e.g. the VPC/ALB subnets). Nothing is trusted
+// by default (framework default would trust loopback), so a direct caller can never spoof its address.
+builder.Services.AddOptions<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>().Configure<IConfiguration>((o, c) =>
+{
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var cidr in c.GetSection("Network:TrustedProxies").Get<string[]>() ?? [])
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
+});
+
 var app = builder.Build();
 
 // ---------- CLI: migrations / legacy import ----------
@@ -167,6 +180,7 @@ if (cfg.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<GdsDbContext>().Database.MigrateAsync();
 }
 
+app.UseForwardedHeaders();
 app.UseMiddleware<JourneyOS.Api.Security.RequestHardeningMiddleware>();
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {

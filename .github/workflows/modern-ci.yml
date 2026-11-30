@@ -59,3 +59,27 @@ jobs:
         run: |
           if grep -rInE "(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,})" modern/ --exclude-dir=node_modules; then
             echo "::error::Possible secret committed"; exit 1; fi
+
+  infra-validate:
+    # Offline only: no AWS credentials are available to this job and no plan/apply is run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.9.8" }
+      - run: terraform fmt -check -recursive
+        working-directory: modern/infra/aws
+      - run: terraform init -backend=false -input=false && terraform validate
+        working-directory: modern/infra/aws
+      - name: Alert rules
+        run: docker run --rm --entrypoint promtool -v "$PWD/modern/ops/alerts:/r" prom/prometheus:v3.1.0 check rules /r/gds-alerts.yml
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t journeyos-gds-api:ci modern/backend
+      - name: Image vulnerability scan (HIGH/CRITICAL with fix available)
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL journeyos-gds-api:ci

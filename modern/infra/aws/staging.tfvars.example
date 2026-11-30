@@ -1,0 +1,12 @@
+# Example only — copy to staging.tfvars (git-ignored) and fill in. No secrets belong in this file.
+env                 = "staging"
+region              = "ap-south-1"
+domain_name         = "gds-api.staging.example.com"
+acm_certificate_arn = "arn:aws:acm:ap-south-1:000000000000:certificate/00000000-0000-0000-0000-000000000000"
+image_tag           = "<git-sha>"
+alarm_email         = "oncall@example.com"
+redbus_allowed_ips  = [] # from RedBus onboarding
+api_min_tasks       = 2
+api_max_tasks       = 4
+db_instance_class   = "db.t4g.medium"
+redis_node_type     = "cache.t4g.micro"
