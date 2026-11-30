@@ -89,7 +89,7 @@ Severity: P0–P4.
 | H-09 | Manifest consistency after shift/cancel/partial cancel | DONE — note: partially-cancelled tickets cannot be shifted (`409 Only confirmed tickets can be shifted`); confirm this is the intended product rule |
 | H-10 | Different-layout vehicle replacement with explicit conflict resolution | TODO |
 | H-11 | k6/NBomber load test: search/hold/confirm P50/P95/P99 + correctness check | TODO |
-| H-12 | Migration upgrade test from previous schema snapshot | TODO |
+| H-12 | Migration upgrade test from previous schema snapshot | DONE — `MigrationUpgradeTests`: empty→head, legacy import, head→head-1→head with row counts unchanged on 9 core tables, idempotent re-migrate, `HasPendingModelChanges()==false` |
 | H-13 | Tenant onboarding/suspension API | TODO |
 | H-14 | `dotnet list package --vulnerable`, `npm audit` in CI | TODO |
 | H-15 | Metrics (OpenTelemetry) + alert definitions | TODO |
@@ -117,3 +117,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-07: financial property tests + DB CHECK constraints (migration applied to dev). Backend 87/87; redbus-smoke ALL PASSED.
 - 2026-11-30 — H-05: audit safety net (`AuditTrailMiddleware`, `GdsDbContext.AuditRowsWritten`). Backend 90/90.
 - 2026-11-30 — H-09: manifest consistency tests (flow + global). Backend 92/92.
+- 2026-11-30 — H-12: migration roll-back/forward on populated DB + snapshot drift check. Backend 94/94.
