@@ -157,7 +157,7 @@ function HistoryTab({ d }: { d: ScheduleDetail }) {
               <td>{route}</td><td>{h.seats.join(", ")}</td><td>{inr(h.totalAmount)}</td><td>{h.contactName}</td><td>{h.source}</td><td>{fdt(h.bookedAt)}</td><td>{h.status}</td>
             </tr>
           ))}
-          {!rows.length && <tr><td colSpan={8} className="sx-empty">No bookings yet</td></tr>}
+          {!rows.length && <tr><td colSpan={8} className="sx-muted">No matching booking records</td></tr>}
         </tbody>
       </table></div>
     </section>

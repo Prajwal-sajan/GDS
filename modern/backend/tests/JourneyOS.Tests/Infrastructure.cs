@@ -86,7 +86,9 @@ public sealed class GdsFixture : IAsyncLifetime
         Factory = new GdsFactory(Pg.GetConnectionString(), Redis.GetConnectionString());
         using var scope = Factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<GdsDbContext>().Database.MigrateAsync();
-        await scope.ServiceProvider.GetRequiredService<LegacyImporter>().ImportAsync(LegacyDbPath(), "demo", Today, "TESTOP");
+        // Legacy bookings sit on fixed 2026-11 trips; import from no later than that so the seed never date-rots.
+        var importFrom = Today < new DateOnly(2026, 11, 18) ? Today : new DateOnly(2026, 11, 18);
+        await scope.ServiceProvider.GetRequiredService<LegacyImporter>().ImportAsync(LegacyDbPath(), "demo", importFrom, "TESTOP");
         var db = scope.ServiceProvider.GetRequiredService<GdsDbContext>();
         await db.Database.ExecuteSqlRawAsync("INSERT INTO tenants (code, name, operator_id, time_zone, gst_percent) VALUES ('other','Other Operator', 9999, 'Asia/Kolkata', 5) ON CONFLICT DO NOTHING");
     }
@@ -99,6 +101,8 @@ public sealed class GdsFixture : IAsyncLifetime
 
     public static string LegacyDbPath()
     {
+        var env = Environment.GetEnvironmentVariable("JOURNEYOS_LEGACY_DB");
+        if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
         {
             var p = Path.Combine(d.FullName, "data", "db.json");
