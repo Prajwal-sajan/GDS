@@ -42,7 +42,7 @@ Severity: P0–P4.
 | 15 | Migrations don't discard data | IMPLEMENTED-UNVERIFIED | EF migrations; upgrade-from-previous-schema test missing → H-12 |
 | 16 | Restart ≠ duplicate transactions | VERIFIED (confirm, outbox) | `FOR UPDATE SKIP LOCKED` dispatcher, unique hold id |
 | 17 | Notification failure ≠ booking failure | VERIFIED | notifications recorded as `delivery_verified=false` records outside booking txn (`Calls_chats_and_rating_replies_are_records_not_deliveries`) |
-| 18 | Critical actions audited | PARTIAL | `AuditLogs` on ops/schedule/fare/cancel; coverage audit across all mutating endpoints pending → H-05 |
+| 18 | Critical actions audited | VERIFIED | Domain `AuditLogs` rows on ops/schedule/fare/cancel/IAM; `AuditTrailMiddleware` safety net records `HTTP_{METHOD}` (actor, route pattern, path, status, correlation id; no body) for any successful mutating `/api/admin` call that wrote no domain row. `AuditCoverageTests` (3) |
 | 19 | Displayed values from authoritative data | VERIFIED (parity suites, no-fake-data rule) | parity specs + `Branding_about_and_whatsapp_report_real_state_only` |
 | 20 | No unvalidated pricing auto-publishes | VERIFIED (by absence) | no dynamic pricing engine wired; fare changes are explicit operator actions |
 
@@ -82,7 +82,7 @@ Severity: P0–P4.
 | H-03 | Two-tenant adversarial isolation suite | **DONE** — `TenantIsolationTests`: other-tenant OWNER key against 30 demo GET routes + 30 mutating routes by id/PNR/phone → no data returned, no write accepted, demo rows byte-identical after; cross-tenant login refused (with control). Static review: all 15 non-`ITenantOwned` child tables are only reached via tenant-filtered parents; raw SQL carries `tenant_id`; cache keys `t:{tenant}:…`. **Finding F-02 (P3, fixed):** CRM notes accepted for any phone (orphan/foreign) — now 404 unless the phone is a customer of the tenant. |
 | H-04 | Role × mutating-endpoint authorization matrix | **DONE** — `AuthorizationMatrixTests` discovers every registered POST/PUT/PATCH/DELETE under `/api/admin` at runtime (new endpoints are covered automatically); viewer and agent sessions get 401/403 on all of them except a documented self-service allow-list; owner control proves the harness reaches handlers. **Finding F-03 (P2, functional):** agents cannot self-sell via `/bookings/counter` (staff book on their behalf); legacy agent self-booking portal not ported → H-20. |
 | H-20 | Agent self-service booking (agent may sell only as itself, agent_credit only, own ledger) | TODO |
-| H-05 | Audit-coverage check for all mutating endpoints | TODO |
+| H-05 | Audit-coverage check for all mutating endpoints | DONE — safety-net middleware + tests; fallback failure logs `AUDIT_FALLBACK_FAILED` (does not fail the committed request; not transactional with the business change) |
 | H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
 | H-07 | Property tests: fare rounding, refund ≤ paid | **DONE** — `FinancialPropertyTests` (20k generated cases each: refund split paisa-exact & bounded incl. invalid pct; slab policy vs independent oracle; GST half-away-from-zero) + `FinancialConstraintTests` (Postgres rejects over-refund, negative payment/refund, slab >100%). Migration `FinancialInvariantChecks` adds 4 CHECK constraints (additive; dev DB verified clean before apply). `CancellationPolicy.Split` is now the single refund formula; charge % clamped. Segment overlap is already DB-enforced (gist EXCLUDE). |
 | H-08 | Balanced ledger (journal + lines, sum=0 check constraint) for sale/refund/commission | TODO (design decision needed on accounting scope) |
@@ -115,3 +115,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-03: tenant isolation suite + CRM note guard. Backend 80/80.
 - 2026-11-30 — H-04: runtime-discovered authorization matrix. Backend 83/83.
 - 2026-11-30 — H-07: financial property tests + DB CHECK constraints (migration applied to dev). Backend 87/87; redbus-smoke ALL PASSED.
+- 2026-11-30 — H-05: audit safety net (`AuditTrailMiddleware`, `GdsDbContext.AuditRowsWritten`). Backend 90/90.

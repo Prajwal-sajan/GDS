@@ -169,6 +169,7 @@ app.Use(async (ctx, next) =>
 });
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseMiddleware<JourneyOS.Api.Security.AuditTrailMiddleware>();
 
 app.MapHealthChecks("/health/live");
 app.MapGet("/health/ready", async (GdsDbContext db, IGdsCache cache) =>

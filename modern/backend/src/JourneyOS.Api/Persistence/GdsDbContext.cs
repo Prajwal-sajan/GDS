@@ -17,6 +17,25 @@ public sealed class GdsDbContext(DbContextOptions<GdsDbContext> options, ITenant
 {
     public long CurrentTenantId => tenant.TenantId;
 
+    /// <summary>Audit rows persisted through this context instance (per request scope). Used by the audit safety net.</summary>
+    public int AuditRowsWritten { get; private set; }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var audits = ChangeTracker.Entries<AuditLog>().Count(e => e.State == EntityState.Added);
+        var n = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        AuditRowsWritten += audits;
+        return n;
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        var audits = ChangeTracker.Entries<AuditLog>().Count(e => e.State == EntityState.Added);
+        var n = base.SaveChanges(acceptAllChangesOnSuccess);
+        AuditRowsWritten += audits;
+        return n;
+    }
+
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<CoachTemplate> CoachTemplates => Set<CoachTemplate>();
