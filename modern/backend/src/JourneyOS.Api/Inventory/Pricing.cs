@@ -86,6 +86,15 @@ public static class CancellationPolicy
         return string.Join(';', parts);
     }
 
+    /// <summary>Charge/refund split of one passenger's fare. Invariant: charge, refund ≥ 0 and charge + refund == fare (paisa exact).</summary>
+    public static (decimal Charge, decimal Refund) Split(decimal fare, decimal chargePercent)
+    {
+        if (fare < 0) throw new ArgumentOutOfRangeException(nameof(fare));
+        var pct = Math.Clamp(chargePercent, 0m, 100m);
+        var charge = Math.Min(fare, Math.Round(fare * pct / 100m, 2, MidpointRounding.AwayFromZero));
+        return (charge, fare - charge);
+    }
+
     public static decimal ChargePercent(string policy, double hoursBeforeDeparture)
     {
         if (hoursBeforeDeparture < 0) return 100m;

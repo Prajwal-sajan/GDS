@@ -86,7 +86,12 @@ public sealed class GdsDbContext(DbContextOptions<GdsDbContext> options, ITenant
             e.HasIndex(x => new { x.TripId, x.Role }).IsUnique().HasFilter("is_active");
             e.ToTable(t => t.HasCheckConstraint("ck_trip_assignments_kind", "(kind = 'vehicle' AND vehicle_id IS NOT NULL) OR (kind = 'staff' AND staff_id IS NOT NULL)"));
         });
-        b.Entity<Payment>(e => e.HasIndex(x => x.BookingId));
+        b.Entity<Payment>(e => { e.HasIndex(x => x.BookingId); e.ToTable(t => t.HasCheckConstraint("ck_payments_amount", "amount >= 0")); });
+        // Invariant #4 (refund never exceeds what was paid) enforced in the database, independent of every code path (API, importer, OTA).
+        b.Entity<RefundSlab>(e => e.ToTable(t => t.HasCheckConstraint("ck_refund_slabs_pct", "refund_percent BETWEEN 0 AND 100 AND hours_before >= 0")));
+        b.Entity<BookingPassenger>(e => e.ToTable(t => t.HasCheckConstraint("ck_booking_passengers_refund",
+            "fare >= 0 AND cancellation_charge >= 0 AND refund_amount >= 0 AND cancellation_charge + refund_amount <= fare")));
+        b.Entity<Cancellation>(e => e.ToTable(t => t.HasCheckConstraint("ck_cancellations_amounts", "charge >= 0 AND refund >= 0")));
         b.Entity<BookingFinance>(e => e.HasIndex(x => x.BookingId).IsUnique());
         b.Entity<OtaInvoice>(e =>
         {

@@ -518,7 +518,10 @@ namespace JourneyOS.Api.Persistence.Migrations
                     b.HasIndex("BookingId")
                         .HasDatabaseName("ix_booking_passengers_booking_id");
 
-                    b.ToTable("booking_passengers");
+                    b.ToTable("booking_passengers", t =>
+                        {
+                            t.HasCheckConstraint("ck_booking_passengers_refund", "fare >= 0 AND cancellation_charge >= 0 AND refund_amount >= 0 AND cancellation_charge + refund_amount <= fare");
+                        });
                 });
 
             modelBuilder.Entity("JourneyOS.Api.Persistence.Branch", b =>
@@ -684,7 +687,10 @@ namespace JourneyOS.Api.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cancellations");
 
-                    b.ToTable("cancellations");
+                    b.ToTable("cancellations", t =>
+                        {
+                            t.HasCheckConstraint("ck_cancellations_amounts", "charge >= 0 AND refund >= 0");
+                        });
                 });
 
             modelBuilder.Entity("JourneyOS.Api.Persistence.ChatBlock", b =>
@@ -2208,7 +2214,10 @@ namespace JourneyOS.Api.Persistence.Migrations
                     b.HasIndex("BookingId")
                         .HasDatabaseName("ix_payments_booking_id");
 
-                    b.ToTable("payments");
+                    b.ToTable("payments", t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount", "amount >= 0");
+                        });
                 });
 
             modelBuilder.Entity("JourneyOS.Api.Persistence.PickupChartImport", b =>
@@ -2359,7 +2368,10 @@ namespace JourneyOS.Api.Persistence.Migrations
                     b.HasIndex("RouteId")
                         .HasDatabaseName("ix_refund_slabs_route_id");
 
-                    b.ToTable("refund_slabs");
+                    b.ToTable("refund_slabs", t =>
+                        {
+                            t.HasCheckConstraint("ck_refund_slabs_pct", "refund_percent BETWEEN 0 AND 100 AND hours_before >= 0");
+                        });
                 });
 
             modelBuilder.Entity("JourneyOS.Api.Persistence.Route", b =>

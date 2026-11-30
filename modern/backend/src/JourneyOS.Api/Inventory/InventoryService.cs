@@ -340,14 +340,14 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
         var now = UtcNow;
         var boardUtc = new TripTimetable(trip).StageUtc(bp, tenant.TimeZone);
         if (!fullRefund && boardUtc <= now) throw new GdsException("DEPARTED", "Cannot cancel after boarding time", 409);
-        var pct = fullRefund ? 0m : CancellationPolicy.ChargePercent(booking.CancellationPolicy, (boardUtc - now).TotalHours);
+        var pct = fullRefund ? 0m : Math.Clamp(CancellationPolicy.ChargePercent(booking.CancellationPolicy, (boardUtc - now).TotalHours), 0m, 100m);
 
         decimal charge = 0, refund = 0;
         foreach (var p in targets)
         {
-            var c = Math.Round(p.Fare * pct / 100m, 2, MidpointRounding.AwayFromZero);
-            p.Status = "CANCELLED"; p.CancellationCharge = c; p.RefundAmount = p.Fare - c; p.CancelledAt = now;
-            charge += c; refund += p.Fare - c;
+            var (c, refundPart) = CancellationPolicy.Split(p.Fare, pct);
+            p.Status = "CANCELLED"; p.CancellationCharge = c; p.RefundAmount = refundPart; p.CancelledAt = now;
+            charge += c; refund += refundPart;
         }
         var paxIds = targets.Select(t => (long?)t.Id).ToHashSet();
         foreach (var a in await db.SeatAllocations.Where(a => a.TripId == trip.Id && a.IsActive && a.BookingPassengerId != null).ToListAsync())

@@ -28,7 +28,7 @@ Severity: P0–P4.
 | 1 | No overlapping sale of one seat | **VERIFIED** | DB `EXCLUDE USING gist (trip_id =, coach_seat_id =, segment &&) WHERE is_active` (migration `InitialGdsSchema`); tests `Concurrent_blocks_on_same_seat_allow_exactly_one_winner`, `Same_seat_is_sold_on_non_overlapping_segments_only` |
 | 2 | No confirm without valid payment/credit | PARTIAL | OTA/counter confirm verified; online gateway payment flow not present → see B-PAY |
 | 3 | Payment/booking failure ≠ silent loss | PARTIAL | `Crash_during_confirm_commits_nothing…`, `Client_timeout_during_confirm…`; gateway webhooks N/A until gateway exists |
-| 4 | Refund ≤ refundable | IMPLEMENTED-UNVERIFIED | slab refunds tested (`Partial_then_full_cancellation…`); no property-based bound test yet → backlog H-07 |
+| 4 | Refund ≤ refundable | **VERIFIED** | DB `ck_booking_passengers_refund` (charge+refund ≤ fare, both ≥ 0); `FinancialPropertyTests`, `FinancialConstraintTests`, `Partial_then_full_cancellation…` |
 | 5 | Duplicate requests ≠ duplicates | VERIFIED (booking) / PARTIAL (refund, ledger) | unique `HoldId` on bookings, `Confirm_is_idempotent…`; outbox dedup partial unique index |
 | 6 | Tenant isolation | **VERIFIED** (admin API) | global query filters; `TenantIsolationTests` (3 tests), `Admin_requires_key_and_is_tenant_scoped`. RedBus inbound is single-tenant by config (`RedBus:TenantCode`). |
 | 7 | Historical prices immutable | VERIFIED | `Fare_update_is_visible_to_redbus_immediately_and_existing_hold_keeps_its_quote`; `BookingFinance` snapshot row (unique per booking) |
@@ -84,7 +84,7 @@ Severity: P0–P4.
 | H-20 | Agent self-service booking (agent may sell only as itself, agent_credit only, own ledger) | TODO |
 | H-05 | Audit-coverage check for all mutating endpoints | TODO |
 | H-06 | Concurrent agent wallet / credit-limit overdraw test + DB guard | **DONE** — agent row `FOR UPDATE` inside confirm txn, outstanding = ledger balance; refused holds released. Test `Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released` (4 parallel sales → 1 OK, 3 × 409). **Decision D-01:** null/0 limit = unlimited (legacy never enforced; preserves existing agents). **Finding F-01:** imported agent 9444444441 is already over limit (outstanding ₹20,092.89 > ₹20,000) and will now be refused credit sales until settled — operator to confirm. |
-| H-07 | Property tests: fare rounding, refund ≤ paid, segment overlap | TODO |
+| H-07 | Property tests: fare rounding, refund ≤ paid | **DONE** — `FinancialPropertyTests` (20k generated cases each: refund split paisa-exact & bounded incl. invalid pct; slab policy vs independent oracle; GST half-away-from-zero) + `FinancialConstraintTests` (Postgres rejects over-refund, negative payment/refund, slab >100%). Migration `FinancialInvariantChecks` adds 4 CHECK constraints (additive; dev DB verified clean before apply). `CancellationPolicy.Split` is now the single refund formula; charge % clamped. Segment overlap is already DB-enforced (gist EXCLUDE). |
 | H-08 | Balanced ledger (journal + lines, sum=0 check constraint) for sale/refund/commission | TODO (design decision needed on accounting scope) |
 | H-09 | Manifest consistency after shift/cancel/partial cancel | TODO |
 | H-10 | Different-layout vehicle replacement with explicit conflict resolution | TODO |
@@ -114,3 +114,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-06: agent credit limit enforced atomically (was stored but never checked — P1). Backend 77/77.
 - 2026-11-30 — H-03: tenant isolation suite + CRM note guard. Backend 80/80.
 - 2026-11-30 — H-04: runtime-discovered authorization matrix. Backend 83/83.
+- 2026-11-30 — H-07: financial property tests + DB CHECK constraints (migration applied to dev). Backend 87/87; redbus-smoke ALL PASSED.
