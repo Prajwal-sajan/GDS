@@ -312,11 +312,14 @@ public sealed class RouteEditService(GdsDbContext db, InventoryService inventory
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE route_stages SET stop_sequence = ({n})[array_position({o}, stop_sequence)] WHERE route_id = {routeId}");
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE route_fares SET from_sequence = from_sequence + 1000, to_sequence = to_sequence + 1000 WHERE route_id = {routeId}");
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE route_fares SET from_sequence = ({n})[array_position({o}, from_sequence - 1000)], to_sequence = ({n})[array_position({o}, to_sequence - 1000)] WHERE route_id = {routeId}");
+        // EF1002 reviewed (H-14): {table} comes only from this constant allow-list; every value is a bound parameter.
+#pragma warning disable EF1002
         foreach (var table in new[] { "seat_allocations", "seat_holds", "bookings", "ota_inventories" })
         {
             await db.Database.ExecuteSqlRawAsync($"UPDATE {table} SET from_seq = from_seq + 1000, to_seq = to_seq + 1000 WHERE trip_id = ANY(@p0)", trips);
             await db.Database.ExecuteSqlRawAsync($"UPDATE {table} SET from_seq = (@p1)[array_position(@p2, from_seq - 1000)], to_seq = (@p1)[array_position(@p2, to_seq - 1000)] WHERE trip_id = ANY(@p0)", trips, n, o);
         }
+#pragma warning restore EF1002
 
         db.ChangeTracker.Clear();
         // Per-trip fare overrides (JSON) use the same keys.

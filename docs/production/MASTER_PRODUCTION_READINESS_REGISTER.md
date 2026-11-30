@@ -88,7 +88,7 @@ Severity: P0–P4.
 | H-08 | Balanced ledger (journal + lines, sum=0 check constraint) for sale/refund/commission | TODO (design decision needed on accounting scope) |
 | H-09 | Manifest consistency after shift/cancel/partial cancel | DONE — note: partially-cancelled tickets cannot be shifted (`409 Only confirmed tickets can be shifted`); confirm this is the intended product rule |
 | H-10 | Different-layout vehicle replacement with explicit conflict resolution | TODO |
-| H-11 | k6/NBomber load test: search/hold/confirm P50/P95/P99 + correctness check | TODO |
+| H-11 | k6/NBomber load test: search/hold/confirm P50/P95/P99 + correctness check | DONE (local, single dev box, Development build) — `modern/scripts/load-test.mjs`, evidence `docs/production/evidence/load-test.json`. Read: 32 workers × 30 s, 1,366 req/s, 40,991 requests, 0 errors; search P50/P95/P99 = 21.8/32.1/44.3 ms, seatlayout 22.7/32.9/43.7 ms. Same-seat race 40 contenders → exactly 1 block, 39 `SEAT_UNAVAILABLE`, 0 5xx; P99 1.22 s (serialised trip lock — acceptable, revisit if hot-trip contention matters); 10 concurrent confirms → 1 PNR. 12 concurrent distinct-seat sales: block P95 451 ms, confirm P95 437 ms, all cancelled. Post-run DB: 0 overlapping allocations, 0 orphan passengers. NOT a production capacity figure: needs re-run on staging infra (H-17) with Release build and RedBus-agreed SLAs |
 | H-12 | Migration upgrade test from previous schema snapshot | DONE — `MigrationUpgradeTests`: empty→head, legacy import, head→head-1→head with row counts unchanged on 9 core tables, idempotent re-migrate, `HasPendingModelChanges()==false` |
 | H-13 | Tenant onboarding/suspension API | TODO |
 | H-14 | `dotnet list package --vulnerable`, `npm audit` in CI | DONE — NuGet: 0 vulnerable (incl. transitive). npm: 4 dev-toolchain advisories (vite/esbuild dev server GHSA-67mh-4wv8-2f99, playwright GHSA-7mvr-c777-76hp) fixed by vite ~6.4.1, @playwright/test ~1.55.1 → 0; build verified. Run `npx playwright install` locally for the new browser build. Both gates enforced in CI |
@@ -120,3 +120,4 @@ Severity: P0–P4.
 - 2026-11-30 — H-12: migration roll-back/forward on populated DB + snapshot drift check. Backend 94/94.
 - 2026-11-30 — H-18: local backup/restore drill PASSED.
 - 2026-11-30 — H-14 + H-16: dependency scans clean, CI hardened.
+- 2026-11-30 — H-11: local load + race test PASSED; EF1002 raw-SQL warning reviewed (constant allow-list, false positive) and annotated.
