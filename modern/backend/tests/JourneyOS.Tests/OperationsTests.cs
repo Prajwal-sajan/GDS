@@ -52,13 +52,18 @@ public sealed class OperationsTests(GdsFixture fx)
             return (c, o);
         });
         var reg = "TS" + Random.Shared.Next(10, 99) + "ZZ" + Random.Shared.Next(1000, 9999);
-        if (other is { } otherCoach)
-        {
-            var (_, wrong) = await Admin.Post("/api/admin/vehicles", new { registrationNumber = reg + "X", coachTemplateId = otherCoach, status = "active", gpsEnabled = false });
-            var (sw, ew) = await Admin.Post($"/api/admin/trips/{tripId}/assignments", new { role = "vehicle", vehicleId = (long)wrong!["id"]! });
-            Assert.Equal(HttpStatusCode.Conflict, sw);
-            Assert.Equal("COACH_MISMATCH", (string)ew!["errorCode"]!);
-        }
+        // H-10: a different-layout bus must be refused on BOTH assignment paths and leave bookings/allocations untouched.
+        Assert.True(other is not null, "seed must contain a second coach layout for this test");
+        var snapshot = await fx.Sql(db => db.SeatAllocations.Where(a => a.TripId == tripId && a.IsActive).OrderBy(a => a.Id).Select(a => a.Id + ":" + a.SeatCode + ":" + a.CoachSeatId).ToListAsync());
+        var (_, wrong) = await Admin.Post("/api/admin/vehicles", new { registrationNumber = reg + "X", coachTemplateId = other!.Value, status = "active", gpsEnabled = false });
+        var (sw, ew) = await Admin.Post($"/api/admin/trips/{tripId}/assignments", new { role = "vehicle", vehicleId = (long)wrong!["id"]! });
+        Assert.Equal(HttpStatusCode.Conflict, sw);
+        Assert.Equal("COACH_MISMATCH", (string)ew!["errorCode"]!);
+        var put = await Admin.PutAsJsonAsync($"/api/admin/schedules/{tripId}/update-v51/assignment", new { vehicle_id = (long)wrong["id"]!, crew = Array.Empty<object>() });
+        Assert.Equal(HttpStatusCode.Conflict, put.StatusCode);
+        Assert.Contains("seat geometry", await put.Content.ReadAsStringAsync());
+        Assert.False(await fx.Sql(db => db.TripAssignments.AnyAsync(a => a.TripId == tripId && a.IsActive && a.VehicleId == (long)wrong["id"]!)));
+        Assert.Equal(snapshot, await fx.Sql(db => db.SeatAllocations.Where(a => a.TripId == tripId && a.IsActive).OrderBy(a => a.Id).Select(a => a.Id + ":" + a.SeatCode + ":" + a.CoachSeatId).ToListAsync()));
         var (_, ok) = await Admin.Post("/api/admin/vehicles", new { registrationNumber = reg, coachTemplateId = coach, status = "active", gpsEnabled = false });
         var (so, eo) = await Admin.Post($"/api/admin/trips/{tripId}/assignments", new { role = "vehicle", vehicleId = (long)ok!["id"]!, reason = "breakdown" });
         Assert.True(so == HttpStatusCode.OK, eo?.ToJsonString());

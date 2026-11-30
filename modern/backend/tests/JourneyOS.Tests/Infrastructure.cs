@@ -75,8 +75,8 @@ public sealed class GdsFactory(string pg, string redis, Dictionary<string, strin
 /// <summary>One PostgreSQL + Redis pair for the whole run, seeded from the legacy data/db.json.</summary>
 public sealed class GdsFixture : IAsyncLifetime
 {
-    public PostgreSqlContainer Pg { get; } = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
-    public RedisContainer Redis { get; } = new RedisBuilder().WithImage("redis:7.4-alpine").Build();
+    public PostgreSqlContainer Pg { get; } = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    public RedisContainer Redis { get; } = new RedisBuilder("redis:7.4-alpine").Build();
     public GdsFactory Factory { get; private set; } = null!;
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
 
