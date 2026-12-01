@@ -99,16 +99,21 @@ public sealed class GdsFixture : IAsyncLifetime
         await Task.WhenAll(Pg.DisposeAsync().AsTask(), Redis.DisposeAsync().AsTask());
     }
 
+    /// <summary>
+    /// Canonical certification seed: the committed, anonymised fixture (qa/fixtures/seed/journeyos-demo.anon.json), so a clean
+    /// checkout and CI reproduce exactly what was certified. JOURNEYOS_LEGACY_DB overrides it explicitly (e.g. a local import check
+    /// against the private legacy export); the gitignored data/db.json is never picked up implicitly.
+    /// </summary>
     public static string LegacyDbPath()
     {
         var env = Environment.GetEnvironmentVariable("JOURNEYOS_LEGACY_DB");
         if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
         {
-            var p = Path.Combine(d.FullName, "data", "db.json");
+            var p = Path.Combine(d.FullName, "modern", "qa", "fixtures", "seed", "journeyos-demo.anon.json");
             if (File.Exists(p)) return p;
         }
-        throw new FileNotFoundException("legacy data/db.json not found above test output directory");
+        throw new FileNotFoundException("certification seed modern/qa/fixtures/seed/journeyos-demo.anon.json not found above the test output directory");
     }
 
     public async Task<T> Sql<T>(Func<GdsDbContext, Task<T>> f)

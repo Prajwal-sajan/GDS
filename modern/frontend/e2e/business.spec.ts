@@ -63,7 +63,8 @@ test("CRM search validates input and never lists customers without a query", asy
   await expect(page.locator(".cv8-customer")).toHaveCount(0);
   await expect(page.getByText("Find a passenger")).toBeVisible();
   await page.locator("[data-cv8-mode=phone]").click();
-  await page.getByLabel("Passenger phone").fill("8853429780");
+  // Anonymised-seed customer with bookings (qa/fixtures/seed/journeyos-demo.anon.json).
+  await page.getByLabel("Passenger phone").fill("9000100146");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator(".cv8-customer")).toHaveCount(1);
   await expect(page.locator(".cv8-ticketrow").first()).toBeVisible();

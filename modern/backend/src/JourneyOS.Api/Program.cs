@@ -81,6 +81,9 @@ var signalR = builder.Services.AddSignalR();
 // so a Redis outage degrades to "no live push" — never to wrong data.
 if (cfg.GetValue<bool>("Realtime:RedisBackplane") && cfg.GetConnectionString("Redis") is { Length: > 0 } rcs)
     signalR.AddStackExchangeRedis(rcs, o => { o.Configuration.ChannelPrefix = RedisChannel.Literal("journeyos-rt"); o.Configuration.AbortOnConnectFail = false; });
+// Fail-closed outbound guard on EVERY HttpClient (OTA callbacks, Meta/WhatsApp, anything added later). See ExternalDelivery.
+builder.Services.AddTransient<JourneyOS.Api.Outbox.ExternalDeliveryGuardHandler>();
+builder.Services.ConfigureHttpClientDefaults(b => b.AddHttpMessageHandler<JourneyOS.Api.Outbox.ExternalDeliveryGuardHandler>());
 builder.Services.AddHttpClient<RedBusCallbackClient>(c => c.Timeout = TimeSpan.FromSeconds(cfg.GetValue("Outbox:TimeoutSeconds", 15)));
 builder.Services.AddSingleton<OutboxDispatcher>();
 builder.Services.AddSingleton<HoldExpirySweeper>();

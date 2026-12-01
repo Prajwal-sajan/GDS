@@ -1,9 +1,9 @@
 name: modern-ci
 on:
   push:
-    paths: ["modern/**", "data/db.json", ".github/workflows/modern-ci.yml"]
+    paths: ["modern/**", "modern/qa/fixtures/seed/**", ".github/workflows/modern-ci.yml"]
   pull_request:
-    paths: ["modern/**", "data/db.json", ".github/workflows/modern-ci.yml"]
+    paths: ["modern/**", "modern/qa/fixtures/seed/**", ".github/workflows/modern-ci.yml"]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
     defaults: { run: { working-directory: modern/backend } }
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      JOURNEYOS_LEGACY_DB: ${{ github.workspace }}/data/db.json
+      JOURNEYOS_LEGACY_DB: ${{ github.workspace }}/modern/qa/fixtures/seed/journeyos-demo.anon.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -58,7 +58,7 @@ jobs:
     defaults: { run: { working-directory: modern/backend } }
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      JOURNEYOS_LEGACY_DB: ${{ github.workspace }}/data/db.json
+      JOURNEYOS_LEGACY_DB: ${{ github.workspace }}/modern/qa/fixtures/seed/journeyos-demo.anon.json
       GDS_REPO: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +104,7 @@ jobs:
         run: |
           dotnet build src/JourneyOS.Api -c Release
           dotnet run --no-build -c Release --project src/JourneyOS.Api -- migrate
-          dotnet run --no-build -c Release --project src/JourneyOS.Api -- import-legacy "$GITHUB_WORKSPACE/data/db.json" demo 2026-11-18
+          dotnet run --no-build -c Release --project src/JourneyOS.Api -- import-legacy "$GITHUB_WORKSPACE/modern/qa/fixtures/seed/journeyos-demo.anon.json" demo 2026-11-18
       - name: Start API
         working-directory: modern/backend
         run: |

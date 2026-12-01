@@ -546,6 +546,7 @@ public static class SettingsEndpoints
             return data;
         }
         catch (OperationCanceledException) { throw Fail("Meta did not respond in time. Please retry.", 504); }
+        catch (JourneyOS.Api.Outbox.ExternalDeliveryDisabledException) { throw Fail("WhatsApp/Meta calls are disabled in this environment.", 503); }
         catch (HttpRequestException) { throw Fail("Unable to reach the Meta Graph API. Please retry.", 502); }
     }
 

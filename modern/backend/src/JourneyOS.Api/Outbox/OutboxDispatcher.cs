@@ -72,7 +72,7 @@ public sealed class RedBusCallbackClient(HttpClient http)
 
 /// <summary>Background worker delivering outbox messages with leasing, backoff and ambiguity handling.</summary>
 public sealed class OutboxDispatcher(IServiceScopeFactory scopes, Microsoft.Extensions.Options.IOptions<OutboxOptions> options,
-    TimeProvider clock, ILogger<OutboxDispatcher> log) : BackgroundService
+    TimeProvider clock, ILogger<OutboxDispatcher> log, IConfiguration config, IHostEnvironment hostEnv) : BackgroundService
 {
     // Notifications whose duplicate delivery could double-refund or double-shift a customer.
     private static readonly HashSet<string> NonRepeatable = [RedBusActions.ManualBusCancellation, RedBusActions.Shift];
@@ -121,6 +121,14 @@ RETURNING *").IgnoreQueryFilters().AsNoTracking().ToListAsync(ct);
             var url = provider?.CallbackUrl;
             var allowed = provider is { OutboundEnabled: true } && !string.IsNullOrWhiteSpace(url)
                           && (url!.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || o.AllowInsecureCallbacks);
+            if (!ExternalDelivery.IsEnabled(config, hostEnv))
+            {
+                // Environment kill switch (staging/QA): not a delivery attempt, message kept for a later authorized run.
+                msg.Status = OutboxStatus.Pending; msg.NextAttemptAt = now.AddMinutes(5);
+                msg.LastError = $"External delivery disabled in this environment ({ExternalDelivery.Key})";
+                await SaveStatusAsync(db, msg, ct);
+                continue;
+            }
             if (!allowed)
             {
                 // Not a delivery attempt: the provider is not verified/enabled. Keep the message pending.

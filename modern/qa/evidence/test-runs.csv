@@ -36,3 +36,6 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,e2e,control-sweep 47 pages (full run),44,3,Failed,Env: Postgres connection timeouts under host load,run-e2e.ps1 -Grep control sweep
 2026-12-01,e2e,control-sweep re-run of failed pages,4,0,Passed,Passed,run-e2e.ps1 -Grep
 2026-12-01,visual,visual-baselines verify (Linux container),15,0,Passed,Passed,visual-baselines.ps1
+2026-12-01,backend,clean-checkout dc557dc (seed gitignored),175,168,Failed,DEF-023 seed missing in clean checkout,clean-acceptance.ps1
+2026-12-01,backend,full suite on anonymised seed + ExternalDeliveryGuardTests,180,0,Passed,Passed,run-tests.ps1
+2026-12-01,qa,seed leak gate (975 real phones / emails / ids vs fixture),1,0,Passed,13 synthetic demo numbers only,seed-leak-check.mjs
