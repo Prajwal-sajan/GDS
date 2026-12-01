@@ -129,6 +129,12 @@ jobs:
         run: |
           if grep -rInE "(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,})" modern/ --exclude-dir=node_modules; then
             echo "::error::Possible secret committed"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Seed fixture must contain no real personal data (DEF-023/024)
+        run: node modern/qa/scripts/seed-leak-check.mjs
+      - name: Workflow lint (actionlint)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -no-color -oneline -ignore 'SC2016' -ignore 'SC2034'
 
   infra-validate:
     # Offline only: no AWS credentials are available to this job and no plan/apply is run.
