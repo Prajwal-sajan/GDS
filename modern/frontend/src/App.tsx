@@ -7,6 +7,7 @@ import { SarathiPage } from "./features/comms/SarathiPage";
 import { CallsPage, ChatsPage } from "./features/comms/ChatsCallsPages";
 
 import { AppShell } from "./layouts/AppShell";
+import { brand } from "./brand/brand";
 import { FeedbackHost } from "./components/ui/feedback";
 import { SchedulesPage } from "./features/schedules/SchedulesPage";
 import { DeletedTripsPage } from "./features/schedules/DeletedTripsPage";
@@ -68,7 +69,7 @@ export default function App() {
   }, [key, signOut, meTry]);
   if (!key) return <Login onLogin={(k) => { setKey(k); setKeyState(k); }} />;
   if (meError) return (
-    <div className="interim"><div className="login"><h2>Cannot reach JourneyOS</h2><p className="err">{meError}</p>
+    <div className="interim"><div className="login"><h2>Cannot reach {brand().productName}</h2><p className="err">{meError}</p>
       <button onClick={() => setMeTry((n) => n + 1)}>Retry</button> <button onClick={signOut}>Sign out</button></div></div>
   );
   if (!me) return <p>Loading…</p>;
@@ -193,9 +194,9 @@ function Login({ onLogin }: { onLogin: (k: string) => void }) {
   return (
     <div className="auth">
       <aside className="auth-brand" aria-hidden="true">
-        <div className="auth-logo"><span>J</span>JourneyOS</div>
+        <div className="auth-logo">{brand().logoUrl ? <img src={brand().logoUrl} alt="" /> : <span>{brand().productName.charAt(0)}</span>}{brand().productName}</div>
         <div className="auth-pitch">
-          <h2>Run every departure<br />from one place.</h2>
+          <h2>{brand().tagline}</h2>
           <p>Inventory, OTA sync, crew, accounts and passenger care — live and in sync.</p>
           <ul>
             <li>Real-time seat inventory across channels</li>
@@ -203,11 +204,11 @@ function Login({ onLogin }: { onLogin: (k: string) => void }) {
             <li>Payroll, CRM and loyalty built in</li>
           </ul>
         </div>
-        <small>© {new Date().getFullYear()} JourneyOS</small>
+        <small>© {new Date().getFullYear()} {brand().companyName}</small>
       </aside>
       <main className="auth-main">
         <form className="auth-card" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <h1>JourneyOS</h1>
+          <h1>{brand().productName}</h1>
           <div className="auth-head"><h2>{titles[mode][0]}</h2><p>{titles[mode][1]}</p></div>
           <div className="auth-tabs">
             <button type="button" aria-pressed={mode === "user"} className={mode === "user" ? "active" : ""} onClick={() => setMode("user")}>User sign-in</button>

@@ -110,7 +110,7 @@ function OtaPanel({ provider: initial, providers, canConfigure, canEdit, onCance
           <label className="ds-ota-settings-field"><span>{abi ? "EDGE password" : "RedBus password"}</span>
             <input ref={pass} data-ds-ota-password name="password" type="password" maxLength={1024} placeholder={info.password_saved ? "Saved. Leave blank to keep it" : "Enter password"} disabled={!ability} autoComplete="new-password" /></label>
         </div>
-        <p className="ds-ota-settings-privacy">{abi ? "SaveTrip uses this login only to READ your ratings and reviews; nothing is replied to, rated or sent on AbhiBus. The password is never shown again." : "Credentials are stored for read-only ratings access. No reply, rating or message is posted to RedBus. The password is never shown again."}</p>
+        <p className="ds-ota-settings-privacy">{abi ? "We use this login only to READ your ratings and reviews; nothing is replied to, rated or sent on AbhiBus. The password is never shown again." : "Credentials are stored for read-only ratings access. No reply, rating or message is posted to RedBus. The password is never shown again."}</p>
         <div className="ds-ota-settings-actions"><button type="button" className="ds-ota-save" data-ds-action="ota-save" disabled={!ability} onClick={() => void save()}>Save</button>
           <button type="button" data-ds-action="ota-cancel" onClick={onCancel}>Cancel</button></div>
         <p className="ds-ota-settings-hint" role="status">{ability ? "Credentials are encrypted on the server when a credential key is configured. Live OTA imports and 3-hour polling are inactive until the provider connector is authorized and implemented." : "Account settings can only be changed by users with Settings Modify permission."}</p>

@@ -336,7 +336,7 @@ export function DateFilters({ from, to, onApply }: { from: string; to: string; o
   );
 }
 
-const REC_KINDS: [string, string][] = [["all", "All"], ["operator", "SaveTrip"], ["ota", "OTAs"], ["agent", "Agents"], ["branch", "Staff"]];
+const REC_KINDS: [string, string][] = [["all", "All"], ["operator", "Direct"], ["ota", "OTAs"], ["agent", "Agents"], ["branch", "Staff"]];
 function ReceivablesTab() {
   const q = query();
   const s = { from: q.from || addDays(today(), -6), to: q.to || today() };

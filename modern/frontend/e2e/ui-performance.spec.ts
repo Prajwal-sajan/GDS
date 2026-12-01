@@ -37,7 +37,9 @@ test("tabs reopen instantly and fonts are uniform", async ({ page, request }) =>
     });
     return [...set];
   });
-  expect(families).toEqual(["Poppins"]);
+  // Invariant: exactly one UI family. Phase 3 (JourneyOS redesign) intentionally switched Poppins (third-party CDN) to the
+  // self-hosted --jo-font-sans token (Inter Variable); see styles/journeyos/tokens.css.
+  expect(families).toEqual(["Inter Variable"]);
 });
 
 // Daily Ops: the shell paints immediately, data follows in one parallel round-trip, revisits and date steps are instant.

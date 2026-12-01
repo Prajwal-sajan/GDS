@@ -177,7 +177,7 @@ export function FaresTab({ sid }: { sid: number }) {
           <div className="sx-seatmap">{decks.map((d) => {
             const ds = seats.filter((s) => s.deck === d), rows = Math.max(0, ...ds.map((s) => s.row)) + 1, cols = Math.max(0, ...ds.map((s) => s.col)) + 1;
             return <div key={d} className="sx-deck"><small>{d}</small><div className="sx-grid" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, auto)`, gap: 4 }}>
-              {Array.from({ length: rows * cols }, (_, i) => { const s = ds.find((x) => x.row === Math.floor(i / cols) && x.col === i % cols); return s ? <button type="button" key={i} data-sx-ruleseat={s.seatCode} aria-pressed={sel.includes(s.seatCode)} className={`sx-seat ${s.state}${sel.includes(s.seatCode) ? " selected" : ""}`} style={sel.includes(s.seatCode) ? { outline: "2px solid #2563eb" } : undefined} title={`${s.seatCode} · ₹${price(groupOf(s))}`} onClick={() => toggleSeat(s.seatCode)}>{s.seatCode}</button> : <span key={i} />; })}
+              {Array.from({ length: rows * cols }, (_, i) => { const s = ds.find((x) => x.row === Math.floor(i / cols) && x.col === i % cols); return s ? <button type="button" key={i} data-sx-ruleseat={s.seatCode} aria-pressed={sel.includes(s.seatCode)} className={`sx-seat ${s.state}${sel.includes(s.seatCode) ? " selected" : ""}`} style={sel.includes(s.seatCode) ? { outline: "2px solid var(--jo-brand-600)" } : undefined} title={`${s.seatCode} · ₹${price(groupOf(s))}`} onClick={() => toggleSeat(s.seatCode)}>{s.seatCode}</button> : <span key={i} />; })}
             </div></div>;
           })}</div>
         </div>

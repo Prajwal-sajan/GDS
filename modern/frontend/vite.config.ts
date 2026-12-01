@@ -1,11 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { journeyOsRecolor } from "./build/recolor";
 
 // 127.0.0.1, not "localhost": on Windows localhost resolves to ::1 first and each new connection waited ~300 ms for the IPv4 fallback.
 const api = process.env.JOURNEYOS_API ?? "http://127.0.0.1:5080";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [journeyOsRecolor(), react()],
   server: {
     // Listen on IPv6 and IPv4 so a browser opening http://localhost:5173 connects immediately on either stack.
     host: "::",

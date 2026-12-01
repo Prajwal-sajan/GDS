@@ -475,7 +475,7 @@ function CommunicationsPage({ data, reload, openDialog }: PageProps) {
       <SectionCard title="Numbers passengers get on tickets and messages" icon="phone">
         <p className="cfg30-description">Printed on tickets, sent in WhatsApp messages and read out by the assistant.</p>
         <Grid30>
-          <TextField k="savetrip_line" label="SAVETRIP LINE" icon="phone" placeholder="Managed calling line" readOnly title="Provider-managed number; cannot edit here" />
+          <TextField k="savetrip_line" label="MANAGED CALLING LINE" icon="phone" placeholder="Managed calling line" readOnly title="Provider-managed number; cannot edit here" />
           <TextField k="whatsapp_sender" label="WHATSAPP SENDER" icon="whatsapp" placeholder="Managed sender" readOnly title="Provider-managed sender; cannot edit here" />
           <TextField k="support_number" label="SUPPORT NUMBER" icon="phone" />
           <div className="cfg30-field"><span className="cfg30-label">PUBLISHED OFFICE NUMBERS</span>

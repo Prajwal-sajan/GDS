@@ -43,3 +43,7 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-02,e2e,4 previously failing tests re-run post-fix,4,0,Passed,Passed,run-e2e.ps1 -Grep
 2026-12-02,visual,15 visual baselines verify on fresh cert-env,15,0,Passed,Passed,visual-baselines.ps1 -ApiPort 5081
 2026-12-02,inventory,screen inventory before-set,282,0,Passed,6 roles x 47 pages,CAPTURE_INVENTORY=before
+2026-12-02,e2e,full browser suite on Phase 3 UI (cert-env),78,4,Failed,74 passed; 2 intended snapshot diffs; 1 font assertion (intended Poppins->Inter); 1 transient (HMR reload mid-run),run-e2e.ps1
+2026-12-02,e2e,re-run attendance sweep + font uniformity,2,0,Passed,Passed,run-e2e.ps1 -Grep
+2026-12-02,visual,15 Linux baselines vs Phase 3 UI (verify only),15,15,Failed,intended restyle; pending owner review,visual-baselines.ps1
+2026-12-02,inventory,screen inventory after-set,282,0,Passed,state parity 282/282,CAPTURE_INVENTORY=after

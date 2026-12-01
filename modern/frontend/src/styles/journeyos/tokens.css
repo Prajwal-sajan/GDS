@@ -1,0 +1,63 @@
+/* JourneyOS design tokens. Single source for colour, type, shape, elevation and motion.
+   Brand values (--jo-hue, --jo-sat, --jo-accent-hue, fonts) are overridden at runtime from brand.json (src/brand). */
+:root {
+  /* Brand */
+  --jo-hue: 174;            /* default JourneyOS "lagoon" teal */
+  --jo-sat: 1;              /* 0..1 multiplier applied to every brand-band colour */
+  --jo-accent-hue: 32;      /* warm accent used sparingly for highlights and the logo mark */
+
+  --jo-brand-50:  hsl(var(--jo-hue) calc(60% * var(--jo-sat)) 96%);
+  --jo-brand-100: hsl(var(--jo-hue) calc(58% * var(--jo-sat)) 90%);
+  --jo-brand-200: hsl(var(--jo-hue) calc(55% * var(--jo-sat)) 80%);
+  --jo-brand-400: hsl(var(--jo-hue) calc(62% * var(--jo-sat)) 46%);
+  --jo-brand-500: hsl(var(--jo-hue) calc(72% * var(--jo-sat)) 32%);
+  --jo-brand-600: hsl(var(--jo-hue) calc(76% * var(--jo-sat)) 25%); /* primary: 5.9:1 on white, 5.3:1 on canvas (hue 174) */
+  --jo-brand-700: hsl(var(--jo-hue) calc(78% * var(--jo-sat)) 20%);
+  --jo-brand-900: hsl(var(--jo-hue) calc(60% * var(--jo-sat)) 12%);
+  --jo-accent-500: hsl(var(--jo-accent-hue) 92% 52%);
+  --jo-accent-50: hsl(var(--jo-accent-hue) 100% 96%);
+
+  /* Neutrals (cool, slightly green-tinted to sit with the brand) */
+  --jo-ink: #12201f;
+  --jo-ink-2: #334341;
+  --jo-muted: #5d6e6b;      /* 5.3:1 on white */
+  --jo-line: #dfe6e4;
+  --jo-line-strong: #c7d2cf;
+  --jo-surface: #ffffff;
+  --jo-surface-2: #f6f8f7;
+  --jo-canvas: #eff3f2;
+
+  /* Semantic */
+  --jo-ok: #0f7340;  --jo-ok-50: #e3f5ea;
+  --jo-warn: #a35c00; --jo-warn-50: #fff3df;
+  --jo-bad: #c42b2b;  --jo-bad-50: #fde8e8;
+  --jo-info: var(--jo-brand-600); --jo-info-50: var(--jo-brand-50);
+
+  /* Type */
+  --jo-font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --jo-font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Shape, elevation, motion */
+  --jo-r-sm: 6px; --jo-r-md: 10px; --jo-r-lg: 14px; --jo-r-pill: 999px;
+  --jo-shadow-1: 0 1px 2px rgb(16 32 30 / .06), 0 1px 1px rgb(16 32 30 / .04);
+  --jo-shadow-2: 0 4px 14px -4px rgb(16 32 30 / .12), 0 2px 4px rgb(16 32 30 / .05);
+  --jo-shadow-3: 0 18px 40px -12px rgb(16 32 30 / .25);
+  --jo-focus: 0 0 0 3px hsl(var(--jo-hue) 80% 40% / .35);
+  --jo-ease: cubic-bezier(.2, .7, .2, 1);
+  --jo-dur: 160ms;
+
+  /* Bridge: legacy variables every vendored stylesheet already consumes */
+  --brand: var(--jo-brand-600);
+  --brand-50: var(--jo-brand-50);
+  --brand-100: var(--jo-brand-100);
+  --ink: var(--jo-ink);
+  --muted: var(--jo-muted);
+  --line: var(--jo-line);
+  --bg: var(--jo-canvas);
+  --ok: var(--jo-ok); --ok-50: var(--jo-ok-50);
+  --warn: var(--jo-warn); --warn-50: var(--jo-warn-50);
+  --bad: var(--jo-bad); --bad-50: var(--jo-bad-50);
+  --radius: var(--jo-r-md);
+  --font-ui: var(--jo-font-sans);
+  --font-mono: var(--jo-font-mono);
+}

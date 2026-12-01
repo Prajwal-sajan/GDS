@@ -4,6 +4,7 @@ import { NavSvg, UiIcon } from "../components/ui/icons";
 import { toast } from "../components/ui/feedback";
 import { LANGUAGES, SETTINGS_MENU, SUB, TOP, sectionOf, settingsHref, type Role } from "../navigation/nav";
 import { BookingNotices } from "./BookingNotices";
+import { brand } from "../brand/brand";
 
 /**
  * React port of the legacy shell (public/js/main.js `shell()` + settings-complete.js header menus):
@@ -45,7 +46,7 @@ export function AppShell({ me, seg, onSignOut, children }: { me: Me; seg: string
   }, []);
   useEffect(() => {
     const label = [...TOP, ...SUB].find((x) => x.key === (sub || top))?.label ?? "Settings";
-    document.title = `${label} · JourneyOS`;
+    document.title = `${label} · ${brand().productName}`;
   }, [top, sub]);
 
   const chooseLang = (v: string) => {
@@ -58,7 +59,8 @@ export function AppShell({ me, seg, onSignOut, children }: { me: Me; seg: string
       <header className="iconic-app-header" ref={hdr}>
         <div className="hdr-in">
           <div className="hdr-l">
-            <a className="brand" href="#/" title="Home"><span className="iconic-brand-logo"><NavSvg name="bus" /></span></a>
+            <a className="brand" href="#/" title={`${brand().productName} home`}><span className="iconic-brand-logo" data-has-logo={brand().logoUrl ? "" : undefined}>
+              {brand().logoUrl ? <img src={brand().logoUrl} alt="" /> : <NavSvg name="bus" />}</span></a>
             <nav className="iconic-nav-cluster" aria-label="Main">
               {TOP.filter((t) => t.roles.includes(role)).map((t) => (
                 <a key={t.key} className={`iconic-tab-pill${top === t.key ? " iconic-tab-pill--active" : ""}`} data-active={String(top === t.key)} data-top={t.key} href={t.href}

@@ -1,0 +1,89 @@
+/* JourneyOS theme layer: loaded after the vendored legacy CSS and styles.css. Restyles surfaces, chrome, controls and
+   states using tokens only. Never changes DOM, routes, control order or data-* hooks (e2e + inventory depend on them). */
+
+html { background: var(--jo-canvas); color: var(--jo-ink); }
+body { background: var(--jo-canvas); color: var(--jo-ink); font-feature-settings: "cv11", "ss03"; letter-spacing: -0.003em; }
+::selection { background: var(--jo-brand-100); color: var(--jo-brand-900); }
+table, .num, [class*="amount"], [class*="kpi"] { font-variant-numeric: tabular-nums; }
+
+/* Accessibility: one visible, consistent focus indicator; respect reduced motion. */
+:where(a, button, input, select, textarea, [role="tab"], [role="button"], [role="switch"], [tabindex]):focus-visible {
+  outline: 2px solid var(--jo-brand-600);
+  outline-offset: 2px;
+  box-shadow: var(--jo-focus);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* App chrome: calm solid surface instead of the inherited tinted glass gradient. */
+.iconic-app-header {
+  background: color-mix(in srgb, var(--jo-surface) 94%, transparent);
+  border-bottom: 1px solid var(--jo-line);
+  box-shadow: 0 1px 0 rgb(16 32 30 / .03), 0 6px 20px -16px rgb(16 32 30 / .35);
+}
+.iconic-app-header::after { background: linear-gradient(90deg, transparent, var(--jo-brand-400) 35%, var(--jo-accent-500) 65%, transparent); opacity: .55; }
+.iconic-brand-logo {
+  background: var(--jo-brand-600);
+  border-radius: var(--jo-r-md);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12), var(--jo-shadow-1);
+}
+.iconic-brand-logo::after {
+  content: ""; position: absolute; right: 5px; top: 5px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--jo-accent-500); box-shadow: 0 0 0 2px var(--jo-brand-600);
+}
+.iconic-brand-logo[data-has-logo] { background: var(--jo-surface); box-shadow: var(--jo-shadow-1); }
+.iconic-brand-logo[data-has-logo]::after { display: none; }
+.iconic-brand-logo img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Navigation pills: quieter rest state, clear selected state with brand ink. */
+.iconic-tab-pill { transition: background var(--jo-dur) var(--jo-ease), color var(--jo-dur) var(--jo-ease), box-shadow var(--jo-dur) var(--jo-ease); }
+.iconic-tab-pill:hover { background: var(--jo-brand-50); }
+.iconic-tab-pill--active, .iconic-tab-pill[aria-current="page"] {
+  background: var(--jo-brand-600) !important; color: #fff !important; border-color: transparent !important;
+  box-shadow: 0 6px 16px -8px hsl(var(--jo-hue) 70% 25% / .7) !important;
+}
+.iconic-tab-pill--active svg, .iconic-tab-pill[aria-current="page"] svg { color: #fff; stroke: currentColor; }
+
+/* Header menus. */
+.stp-head-btn { border-radius: var(--jo-r-pill); border-color: var(--jo-line); background: var(--jo-surface); color: var(--jo-ink-2); }
+.stp-head-btn:hover { border-color: var(--jo-line-strong); background: var(--jo-surface-2); }
+.stp-pop { border: 1px solid var(--jo-line); border-radius: var(--jo-r-lg); box-shadow: var(--jo-shadow-3); }
+.stp-settings-link:hover, .stp-settings-link.active { background: var(--jo-brand-50); }
+
+/* Form controls: one height rhythm, one border, one focus. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  border-color: var(--jo-line-strong);
+  transition: border-color var(--jo-dur) var(--jo-ease), box-shadow var(--jo-dur) var(--jo-ease);
+}
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):hover { border-color: color-mix(in srgb, var(--jo-line-strong) 60%, var(--jo-ink-2)); }
+:where(input, select, textarea):focus-visible { border-color: var(--jo-brand-600); outline: none; box-shadow: var(--jo-focus); }
+:where(input, select, textarea)[aria-invalid="true"], :where(input, select, textarea):user-invalid { border-color: var(--jo-bad); }
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--jo-brand-600); }
+:where(button):disabled, :where(button)[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
+
+/* Tables: readable density, sticky-friendly header, subtle row hover. */
+:where(table) { border-color: var(--jo-line); }
+:where(thead th) { color: var(--jo-muted); font-weight: 600; letter-spacing: .02em; }
+:where(tbody tr) { transition: background var(--jo-dur) var(--jo-ease); }
+:where(tbody tr):hover { background: color-mix(in srgb, var(--jo-brand-50) 55%, transparent); }
+
+/* Feedback states. */
+[role="alert"] { border-radius: var(--jo-r-md); }
+[role="status"][data-tone="ok"] { color: var(--jo-ok); }
+[role="status"][data-tone="error"] { color: var(--jo-bad); }
+
+/* Dialogs / drawers: one elevation and radius language. */
+:where([role="dialog"], [aria-modal="true"]) { border-radius: var(--jo-r-lg); box-shadow: var(--jo-shadow-3); }
+
+/* Seat maps: available / selected / booked / restricted states keep their legacy semantics with brand-consistent ink. */
+:where([role="group"][aria-label="Seats"]) button:not(:disabled):hover { box-shadow: 0 0 0 2px var(--jo-brand-400); }
+:where([role="group"][aria-label="Seats"]) button[aria-pressed="true"] { background: var(--jo-brand-600); color: #fff; border-color: var(--jo-brand-700); }
+
+/* Sign-in: brand panel uses tokens. */
+.auth-brand { background: radial-gradient(120% 90% at 0% 0%, var(--jo-brand-500), var(--jo-brand-900)); }
+.auth-logo span { background: var(--jo-accent-500); color: var(--jo-brand-900); }
+.auth-logo img { height: 32px; width: auto; }
+
+/* Scrollbars (WebKit / Chromium + Firefox). */
+* { scrollbar-color: var(--jo-line-strong) transparent; scrollbar-width: thin; }

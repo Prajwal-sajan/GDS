@@ -1,50 +1,51 @@
-// Exact SVG geometry from the legacy GDS (public/js/main.js `P` and public/js/settings-parity.js `icon()`).
-// Kept as data so the React markup renders byte-identical paths to the legacy header.
+// JourneyOS original icon set (shell + settings surfaces). 24px grid, 1.75 stroke, round caps/joins, 1.5px corner radii.
+// Drawn for JourneyOS; replaces the inherited header geometry. Component APIs and names are unchanged so call sites
+// (and the e2e / inventory hooks around them) are untouched.
 
-/** Header / GDS pill icons — legacy main.js `svg(k)` (stroke-width 2, single path). */
+/** Header / GDS pill icons (single compound path each). */
 export const NAV_PATHS = {
-  trips: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
-  gds: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
-  chats: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
-  calls: "M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z",
-  schedules: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-  routes: "M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7",
-  crm: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
-  vehicles: "M3 6h18v12H3zM3 14h18M7 18v1.5M17 18v1.5",
-  accounts: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-  staff: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-  dailyops: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
-  sarathi: "M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z",
-  bell: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
-  bus: "M3 6h18v12H3zM3 14h18",
+  trips: "M4 9.5v-3A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v3a2.5 2.5 0 0 0 0 5v3a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-3a2.5 2.5 0 0 0 0-5zM14.5 5v2.5M14.5 10.75v2.5M14.5 16.5V19",
+  gds: "M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM5.5 7.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM18.5 7.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM12 21.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM6.9 6.6l3.3 3.6M17.1 6.6l-3.3 3.6M12 14.5v3.25",
+  chats: "M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5zM8 10h8M8 13h5",
+  calls: "M4.5 14.5V12a7.5 7.5 0 0 1 15 0v2.5M4.5 14.5H7v4.5H6a1.5 1.5 0 0 1-1.5-1.5zM19.5 14.5H17v4.5h1a1.5 1.5 0 0 0 1.5-1.5zM17 19c0 1.2-1.8 2-4.5 2",
+  schedules: "M5 6h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 6zM3.5 10.5h17M8 3.5v4M16 3.5v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2",
+  routes: "M5.5 10.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM18.5 21a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM8 8h6.5a3 3 0 0 1 0 6h-5a3 3 0 0 0 0 6H16",
+  crm: "M9 11a3.25 3.25 0 1 0 0-6.5A3.25 3.25 0 0 0 9 11zM3.5 19.5a5.5 5.5 0 0 1 11 0M16 4.75a3.1 3.1 0 0 1 0 6M17.5 14.2a5 5 0 0 1 3 4.8",
+  vehicles: "M5 4.5h14A1.5 1.5 0 0 1 20.5 6v10.5h-17V6A1.5 1.5 0 0 1 5 4.5zM3.5 11.5h17M7.5 16.5V19M16.5 16.5V19M7 14h.01M17 14h.01",
+  accounts: "M4 6.5A1.5 1.5 0 0 1 5.5 5H16v2.5M4 6.5v11.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 18.5 7.5h-13A1.5 1.5 0 0 1 4 6.5zM20 11.5h-3.5a1.75 1.75 0 0 0 0 3.5H20",
+  staff: "M6 3.5h12A1.5 1.5 0 0 1 19.5 5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17a4 4 0 0 1 8 0",
+  dailyops: "M4 20h16M6.5 16.5v-4M10.5 16.5v-8M14.5 16.5v-6M18.5 16.5V5.5",
+  sarathi: "M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2L5 10.5l5.2-1.8zM18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z",
+  bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0",
+  bus: "M6 4.5h12a2 2 0 0 1 2 2v9.5H4V6.5a2 2 0 0 1 2-2zM4 12h16M8 16v2.5M16 16v2.5M7.5 8h9",
 } as const;
 export type NavIcon = keyof typeof NAV_PATHS;
 
 export function NavSvg({ name }: { name: NavIcon }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={NAV_PATHS[name]} />
     </svg>
   );
 }
 
-/** Settings-surface icons — legacy settings-parity.js `icon(name)` (stroke-width 1.9, multi-element). */
+/** Settings-surface icons. */
 const UI: Record<string, JSX.Element> = {
-  chevronDown: <path d="M6 9l6 6 6-6" />,
-  check: <path d="M5 13l4 4L19 7" />,
-  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18" /></>,
-  settings: <><path d="M12 8.4A3.6 3.6 0 1112 15.6 3.6 3.6 0 0112 8.4z" /><path d="M4.6 12a7.7 7.7 0 01.1-1.2l-2-1.6 2-3.5 2.4.8a8.5 8.5 0 012-1.2l.4-2.5h4l.4 2.5a8.5 8.5 0 012 1.2l2.4-.8 2 3.5-2 1.6c.1.4.1.8.1 1.2s0 .8-.1 1.2l2 1.6-2 3.5-2.4-.8a8.5 8.5 0 01-2 1.2l-.4 2.5h-4l-.4-2.5a8.5 8.5 0 01-2-1.2l-2.4.8-2-3.5 2-1.6c-.1-.4-.1-.8-.1-1.2z" /></>,
-  users: <><path d="M16 19a4 4 0 00-8 0" /><circle cx="12" cy="8" r="4" /><path d="M20 19a4 4 0 00-3-3.87M4 19a4 4 0 013-3.87" /></>,
-  brush: <><path d="M13 4l7 7-5 5-7-7z" /><path d="M6 18c-2 0-3 1-3 3 2 0 4-1 4-3 0-1-1-2-1-2s-1 1-1 2z" /></>,
-  sliders: <path d="M4 6h6M14 6h6M10 6v6M4 18h10M18 18h2M14 18v-6M4 12h2M10 12h10M6 12V6" />,
-  chat: <path d="M8 17l-4 3V7a3 3 0 013-3h10a3 3 0 013 3v7a3 3 0 01-3 3H8z" />,
-  spark: <><path d="M12 2l1.4 4.6L18 8l-4.6 1.4L12 14l-1.4-4.6L6 8l4.6-1.4L12 2z" /><path d="M5 14l.7 2.3L8 17l-2.3.7L5 20l-.7-2.3L2 17l2.3-.7L5 14zm14 1l.5 1.7 1.7.5-1.7.5-.5 1.8-.5-1.8-1.7-.5 1.7-.5.5-1.7z" /></>,
-  switchUser: <><path d="M16 17l4-4-4-4" /><path d="M20 13H9" /><path d="M8 7A4 4 0 118 15M4 19a4 4 0 014-4" /></>,
-  lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 118 0v3" /></>,
-  phoneDevice: <><rect x="8" y="3" width="8" height="18" rx="2" /><circle cx="12" cy="17" r="1" /></>,
-  info: <><circle cx="12" cy="12" r="9" /><path d="M12 10v5" /><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none" /></>,
-  key: <path d="M15 7a4 4 0 11-3.9 5H4l-2 2 2 2 2-2h2l2-2h1.1A4 4 0 0115 7z" />,
+  chevronDown: <path d="M6.5 9.5 12 15l5.5-5.5" />,
+  check: <path d="M5 12.5 9.5 17 19 7.5" />,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3.5 9h17M3.5 15h17M12 3c-2.6 2.6-3.5 5.8-3.5 9s.9 6.4 3.5 9c2.6-2.6 3.5-5.8 3.5-9S14.6 5.6 12 3z" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  users: <path d={NAV_PATHS.crm} />,
+  brush: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1.3-1.6-1.3-2.8 0-1 .8-1.5 1.8-1.5H16a4.5 4.5 0 0 0 4.5-4.5c0-3.6-3.8-6.5-8.5-6.5z" /><path d="M7.5 12h.01M9.5 8h.01M14.5 8h.01" /></>,
+  sliders: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
+  chat: <path d={NAV_PATHS.chats} />,
+  spark: <path d={NAV_PATHS.sarathi} />,
+  switchUser: <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 9-4.2M15 14h6m0 0-2-2m2 2-2 2M21 19h-6m0 0 2-2m-2 2 2 2" /></>,
+  lock: <><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2" /></>,
+  phoneDevice: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.75h.01" /></>,
+  key: <><path d="M14.5 13a4.5 4.5 0 1 0-4.2-2.9L3.5 16.9v3.6h3.6v-2h2v-2h2l1-1a4.5 4.5 0 0 0 2.4.5z" /><path d="M16 8h.01" /></>,
 };
 export function UiIcon({ name }: { name: string }) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{UI[name] ?? UI.info}</svg>;
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{UI[name] ?? UI.info}</svg>;
 }
