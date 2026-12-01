@@ -20,7 +20,7 @@ All executed suites pass, and every defect found (22) is fixed with a regression
 ## Final execution evidence — `qa/evidence/test-runs.csv`
 | Suite | Result |
 |---|---|
-| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **152/152 passed** |
+| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **153/153 passed** |
 | E2E, full (Playwright Chromium, live API + Vite, final build) | **31/31 passed** |
 | Seat certification: 4 seeds × 12 racers | Passed |
 | Refund race: 8 and 16 racers | Passed |
@@ -75,7 +75,7 @@ The generic sweeps are:
 | VISUAL_REGRESSION_REPORT.md | Verified (local measurement); CI baselines Not started |
 | CONCURRENCY_TEST_REPORT.md | Verified; hold-expiry race Not started |
 | PERFORMANCE_TEST_REPORT.md | Verified (local baseline only) |
-| FAILURE_RECOVERY_REPORT.md | Verified; Redis outage and worker restart Not started; failover **Externally blocked** |
+| FAILURE_RECOVERY_REPORT.md | Verified, including Redis outage (bounded 10 s staleness, no oversell); worker restart Not started; failover **Externally blocked** |
 | DEFECT_AND_REMEDIATION_REGISTER.csv | Verified |
 | Test execution evidence (`qa/evidence/`) | Verified |
 | QA_CONTROL_CENTER.html | Verified |
@@ -84,6 +84,6 @@ The generic sweeps are:
 ## Residual risks (accepted or follow-up)
 1. **Browser coverage of UI controls is 16.4%.** Most of these controls call API endpoints that are tested at API level.
 2. **Own/Branch data scoping is not uniformly enforced.** The product discloses this in its responses.
-3. **Not yet tested:** hold-expiry worker races, Redis-outage degradation, worker restart.
+3. **Not yet tested:** hold-expiry worker races, worker restart. (Redis-outage degradation is now Verified.)
 4. **Performance figures are a local single-node baseline,** not production capacity.
 5. **Visual baselines are not CI-enforced.** Five regions differ by more than 1% and need individual review.

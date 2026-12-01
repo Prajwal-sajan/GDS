@@ -9,6 +9,6 @@
 | Corrupt or encrypted PDF upload | 422 with reason; nothing stored | `ReconciliationLifecycleTests` | **Verified** |
 | Malformed or wrong-typed JSON on any admin mutation | 4xx, never 5xx | Mutation sweep (DEF-020) | **Verified (fixed)** |
 | Schema migration upgrade path | Migrates forward cleanly | `MigrationUpgradeTests` | **Verified** |
-| Redis outage | Degraded caching, API still serves | — | Not started |
+| Redis outage | Degraded caching, API still serves | `RedisOutageTests` — API on live Postgres with an unreachable Redis serves liveness, cities, search and seat layout, and books (DB oracle). A Redis-connected instance may serve the pre-outage layout for at most the 10 s seat-layout TTL, because invalidation can't be published during the outage. Blocking that stale seat is still rejected (Postgres-authoritative, no oversell), and the layout is correct once the TTL expires. | Verified (bounded staleness ≤ 10 s by design, documented) |
 | Hold-expiry worker crash / restart | Holds released after restart | — | Not started |
 | Region / node failover | — | Infra not provisioned | **Externally blocked** |

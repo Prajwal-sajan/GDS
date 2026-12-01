@@ -66,7 +66,7 @@ jobs:
         with: { dotnet-version: "10.0.x" }
       - run: >
           dotnet test tests/JourneyOS.Tests
-          --filter "FullyQualifiedName~SeatInventoryCertificationTests|FullyQualifiedName~BookingPaymentCertificationTests|FullyQualifiedName~EndpointInventoryAndIsolationTests|FullyQualifiedName~AuthorizationMatrixTests|FullyQualifiedName~TenantIsolationTests|FullyQualifiedName~FinancialPropertyTests|FullyQualifiedName~IndependentReconciliationTests|FullyQualifiedName~PayrollCertificationTests|FullyQualifiedName~BusinessSimulationTests|FullyQualifiedName~TeamAccessLifecycleTests|FullyQualifiedName~VehicleDetailLifecycleTests|FullyQualifiedName~ReconciliationLifecycleTests|FullyQualifiedName~TripSheetLifecycleTests"
+          --filter "FullyQualifiedName~SeatInventoryCertificationTests|FullyQualifiedName~BookingPaymentCertificationTests|FullyQualifiedName~EndpointInventoryAndIsolationTests|FullyQualifiedName~AuthorizationMatrixTests|FullyQualifiedName~TenantIsolationTests|FullyQualifiedName~FinancialPropertyTests|FullyQualifiedName~IndependentReconciliationTests|FullyQualifiedName~PayrollCertificationTests|FullyQualifiedName~BusinessSimulationTests|FullyQualifiedName~TeamAccessLifecycleTests|FullyQualifiedName~VehicleDetailLifecycleTests|FullyQualifiedName~ReconciliationLifecycleTests|FullyQualifiedName~TripSheetLifecycleTests|FullyQualifiedName~RedisOutageTests"
           --logger "trx;LogFileName=qa-cert.trx" --results-directory TestResults
       - uses: actions/upload-artifact@v4
         if: always()

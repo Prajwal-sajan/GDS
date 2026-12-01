@@ -28,3 +28,6 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,e2e,full suite final,31,0,Passed,Passed,run-e2e.ps1
 2026-12-01,backend,Mutating cross-tenant sweep + positive control,1,0,Passed,Passed,run-tests.ps1 filter
 2026-12-01,backend,full suite final+1,152,0,Passed,Passed,run-tests.ps1
+2026-12-01,backend,RedisOutageTests (first draft asserted zero staleness; failed - corrected to the design's 10 s bound),0,1,Failed,Failed,run-tests.ps1
+2026-12-01,backend,RedisOutageTests,1,0,Passed,Passed,run-tests.ps1
+2026-12-01,backend,full suite +redis outage,153,0,Passed,Passed,run-tests.ps1
