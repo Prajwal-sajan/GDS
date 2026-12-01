@@ -185,4 +185,92 @@ public sealed class EndpointInventoryAndIsolationTests(GdsFixture fx)
         Assert.True(probed == gets.Count);
         Assert.True(leaks.Count == 0, $"cross-tenant leak on {leaks.Count}/{probed} endpoints: " + string.Join(" | ", leaks));
     }
+
+    /// <summary>
+    /// Mutating cross-tenant sweep: the OTHER tenant's owner sends every admin POST/PUT/PATCH/DELETE with the demo tenant's real
+    /// identifiers and plausible bodies. Oracle (independent of the API): a per-table MD5 fingerprint of every demo-tenant row in
+    /// every table with a tenant_id column must be identical before and after. Append-only logs are excluded.
+    /// </summary>
+    [Fact]
+    public async Task Other_tenant_cannot_mutate_demo_resources_through_any_endpoint()
+    {
+        var v = await fx.Sql(async db =>
+        {
+            var b = await db.Bookings.Include(x => x.Passengers).Where(x => x.Status == "CONFIRMED" && x.ContactMobile != null).OrderBy(x => x.Id).FirstAsync();
+            return new { Tenant = db.CurrentTenantId, b.Pnr, b.TripId, Phone = b.ContactMobile!, b.Id, Seat = b.Passengers.First().SeatCode,
+                RouteId = await db.Trips.Where(t => t.Id == b.TripId).Select(t => t.RouteId).FirstAsync(),
+                VehicleId = await db.Vehicles.OrderBy(x => x.Id).Select(x => x.Id).FirstAsync(),
+                StaffId = await db.Staff.OrderBy(x => x.Id).Select(x => x.Id).FirstAsync() };
+        });
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["id"] = v.TripId.ToString(), ["tripId"] = v.TripId.ToString(), ["sid"] = v.TripId.ToString(), ["pnr"] = v.Pnr, ["seat"] = v.Seat,
+            ["phone"] = v.Phone, ["bookingId"] = v.Id.ToString(), ["routeId"] = v.RouteId.ToString(),
+        };
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "audit_logs", "sessions", "outbox", "user_sessions", "refresh_tokens", "step_up_codes", "notifications", "chat_messages", "call_logs" };
+
+        async Task<Dictionary<string, string>> Fingerprint() => await fx.Sql(async db =>
+        {
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+            var tables = new List<string>();
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT table_name FROM information_schema.columns WHERE column_name='tenant_id' AND table_schema='public' ORDER BY table_name";
+                await using var rd = await cmd.ExecuteReaderAsync();
+                while (await rd.ReadAsync()) tables.Add(rd.GetString(0));
+            }
+            var fp = new Dictionary<string, string>();
+            foreach (var t in tables.Where(t => !excluded.Contains(t)))
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = $"SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '') FROM \"{t}\" x WHERE tenant_id = {v.Tenant}";
+                fp[t] = (string)(await cmd.ExecuteScalarAsync())!;
+            }
+            return fp;
+        });
+
+        var skip = new Regex(@"/(auth|switch-user|logout|sessions|impersonat|whatsapp/onboarding|subscriptions/\{[^}]+\}/test|ota-ratings/refresh|redbus/resync|integrations/.*/(sync|resync|push|test))", RegexOptions.IgnoreCase);
+        var muts = Endpoints()
+            .Where(e => e.RoutePattern.RawText!.TrimStart('/').StartsWith("api/admin", StringComparison.OrdinalIgnoreCase) && e.RoutePattern.Parameters.Count > 0)
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Where(m => m is "POST" or "PUT" or "PATCH" or "DELETE")
+                .Select(m => (Method: m, Path: "/" + e.RoutePattern.RawText!.TrimStart('/'))))
+            .Where(x => !skip.IsMatch(x.Path)).Distinct().OrderBy(x => x.Path).ToList();
+        Assert.NotEmpty(muts);
+
+        var before = await Fingerprint();
+        var other = fx.Factory.Admin(GdsFactory.OtherTenantKey);
+        var plausible = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            status = "inactive", name = "XTENANT", reason = "xtenant", note = "xtenant", seats = new[] { v.Seat }, by = "operator", amount = 1, minutes = 15,
+            visibility = "public", label = "XTENANT", notes = "xtenant", model_name = "XTENANT", gross = 1, deductions = 0, action = "dispute", confirm = "x",
+        });
+        var answered = new List<string>();
+        foreach (var (method, pattern) in muts)
+        {
+            var url = Regex.Replace(pattern, @"\{\*?(\w+)(:[^}]*)?\??\}", m => Uri.EscapeDataString(values.TryGetValue(m.Groups[1].Value,
+                out var s) ? s : m.Groups[1].Value.Contains("vehicle", StringComparison.OrdinalIgnoreCase) ? v.VehicleId.ToString() : v.TripId.ToString()));
+            // Resource-specific id swaps: staff and vehicle groups use their own ids.
+            if (pattern.Contains("/vehicles/{id")) url = url.Replace($"/vehicles/{v.TripId}", $"/vehicles/{v.VehicleId}");
+            if (pattern.Contains("/staff/{id")) url = url.Replace($"/staff/{v.TripId}", $"/staff/{v.StaffId}");
+            foreach (var body in new[] { "{}", plausible })
+            {
+                using var req = new HttpRequestMessage(new HttpMethod(method), url) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+                using var r = await other.SendAsync(req);
+                if (r.IsSuccessStatusCode) answered.Add($"{(int)r.StatusCode} {method} {url}");
+            }
+        }
+        var after = await Fingerprint();
+        var changed = before.Keys.Where(k => !after.TryGetValue(k, out var a) || a != before[k]).ToList();
+        Assert.True(changed.Count == 0,
+            $"demo-tenant data changed by other tenant in: {string.Join(", ", changed)}\n2xx responses: {string.Join(" | ", answered)}");
+
+        // Positive control: the oracle must detect a real demo-tenant mutation (otherwise a pass would be meaningless).
+        var own = fx.Factory.Admin();
+        using (var ok = await own.PutAsync($"/api/admin/vehicles/{v.VehicleId}/detail",
+                   new StringContent($"{{\"notes\":\"oracle-control-{Guid.NewGuid():N}\"}}", Encoding.UTF8, "application/json")))
+            Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync());
+        var control = await Fingerprint();
+        Assert.Contains(control.Keys, k => control[k] != after[k]);
+    }
 }

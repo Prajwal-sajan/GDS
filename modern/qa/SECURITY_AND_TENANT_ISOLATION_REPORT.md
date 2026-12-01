@@ -15,7 +15,7 @@
 | Login rate limit (20/min production) | Configuration; raised only for local e2e | Implemented-unverified |
 | RedBus inbound guard (IP allow-list + key) | `RedBusGuardFilter`; existing integration tests | Verified (in-repo) |
 | Forwarded-headers trust | `ForwardedHeadersTests` | **Verified** |
-| Mutating cross-tenant sweep (writes to another tenant's ids) | Partially covered by tenant tests; no generic sweep | Not started |
+| Mutating cross-tenant sweep (writes to another tenant's ids) | `Other_tenant_cannot_mutate_demo_resources_through_any_endpoint`: every parameterised admin POST/PUT/PATCH/DELETE × 2 bodies by the other tenant's owner. Oracle: per-table MD5 fingerprint of all demo-tenant rows unchanged. A positive control proves the oracle detects a real change | **Verified** |
 | External penetration test | — | **Externally blocked** |
 
 ## Notes

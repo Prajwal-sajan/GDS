@@ -26,3 +26,5 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,backend,Mutation robustness sweep (pre-fix),0,1,Failed,Failed DEF-020/021/022,run-tests.ps1 filter
 2026-12-01,backend,full suite final,151,0,Passed,Passed,run-tests.ps1
 2026-12-01,e2e,full suite final,31,0,Passed,Passed,run-e2e.ps1
+2026-12-01,backend,Mutating cross-tenant sweep + positive control,1,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,full suite final+1,152,0,Passed,Passed,run-tests.ps1

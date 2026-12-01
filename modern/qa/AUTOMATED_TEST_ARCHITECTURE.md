@@ -27,6 +27,7 @@
 | `Other_tenant_cannot_read_demo_resources_through_any_parameterised_get` | The other tenant's owner never receives the demo tenant's PNR, trip id or phone |
 | `Every_admin_get_answers_owner_without_server_error` | No 5xx; any JSON returned parses |
 | `Every_admin_mutation_rejects_bad_input_and_missing_ids_without_server_error` | 143 mutations × {empty, malformed, wrong-type} body: no 5xx, and no 2xx for a non-existent id |
+| `Other_tenant_cannot_mutate_demo_resources_through_any_endpoint` | Per-table MD5 fingerprint of demo-tenant rows unchanged after the other tenant's writes; positive control |
 
 ## Certification suites (CI gate `qa-certification-gate`)
 - Seat inventory, booking/payment and endpoint inventory/isolation:

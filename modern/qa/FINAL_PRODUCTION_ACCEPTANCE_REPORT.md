@@ -20,7 +20,7 @@ All executed suites pass, and every defect found (22) is fixed with a regression
 ## Final execution evidence — `qa/evidence/test-runs.csv`
 | Suite | Result |
 |---|---|
-| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **151/151 passed** |
+| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **152/152 passed** |
 | E2E, full (Playwright Chromium, live API + Vite, final build) | **31/31 passed** |
 | Seat certification: 4 seeds × 12 racers | Passed |
 | Refund race: 8 and 16 racers | Passed |
@@ -33,6 +33,7 @@ The generic sweeps are:
 - Cross-tenant GETs.
 - Owner GETs: no 5xx.
 - Mutation robustness: 143 mutations × 3 bad bodies.
+- Cross-tenant mutations: demo-tenant data fingerprint unchanged, with a positive control.
 
 ## Coverage
 - **Endpoints with a functional test naming them:** 225 / 300 (75.0%).
@@ -69,7 +70,7 @@ The generic sweeps are:
 | BOOKING_AND_PAYMENT_TEST_REPORT.md | Verified; gateway **Externally blocked** |
 | FINANCIAL_RECONCILIATION_CERTIFICATION.md | Verified; bank/partner settlement **Externally blocked** |
 | OTA_CONTRACT_TEST_REPORT.md | Verified in-repo; partner sandbox **Externally blocked** |
-| SECURITY_AND_TENANT_ISOLATION_REPORT.md | Verified; mutating cross-tenant sweep Not started; pen-test **Externally blocked** |
+| SECURITY_AND_TENANT_ISOLATION_REPORT.md | Verified, including the mutating cross-tenant sweep; pen-test **Externally blocked** |
 | UI_FUNCTIONAL_PARITY_REPORT.md | Verified (report); browser coverage 16.4% |
 | VISUAL_REGRESSION_REPORT.md | Verified (local measurement); CI baselines Not started |
 | CONCURRENCY_TEST_REPORT.md | Verified; hold-expiry race Not started |
