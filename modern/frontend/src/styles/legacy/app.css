@@ -57,6 +57,8 @@ table.t tr:hover td{background:#fafcff}table.t td.n,table.t th.n{text-align:righ
 .bar{height:6px;background:#f1f5f9;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
 /* modal */
 .ov{position:fixed;inset:0;background:#0f172a66;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+/* DEF-006: global confirm/prompt/info dialogs must stack above every workspace overlay (sx-backdrop 150, si36 2010, crm 2300). */
+#modal-root>.ov{z-index:5000}
 .md{background:#fff;border-radius:14px;width:560px;max-width:100%;box-shadow:0 20px 50px #0003}
 .md.lg{width:960px}.md.xl{width:1200px}
 .md .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}.md .hd h2{margin:0;font-size:var(--fs-15);flex:1}

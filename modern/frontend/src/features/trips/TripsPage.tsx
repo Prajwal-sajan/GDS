@@ -125,6 +125,21 @@ export function TripsPage({ me }: { me: Me }) {
     } catch (e) { if (mine === seq.current) setMain({ kind: "error", text: `Could not load trips: ${e instanceof Error ? e.message : e}` }); }
   }, [loadDetail]);
   useEffect(() => { void loadList(date, sid); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // DEF-008: deep links (#/trips?date=…&sid=…) must apply even when the page is already mounted.
+  useEffect(() => {
+    const onHash = () => {
+      if (!location.hash.startsWith("#/trips")) return;
+      const p = new URLSearchParams(location.hash.split("?")[1] || "");
+      const d = p.get("date"), s = p.get("sid");
+      if (!d && !s) return;
+      const nd = d || date;
+      setDate(nd); const m = parseIso(nd); m.setDate(1); setCalMonth(m);
+      if (s) setSid(s);
+      void loadList(nd, s || sid);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [date, sid, loadList]);
 
   const pickDate = (v: string) => {
     setDate(v); const m = parseIso(v); m.setDate(1); setCalMonth(m); setPop(null);

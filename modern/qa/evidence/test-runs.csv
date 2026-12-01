@@ -1,0 +1,8 @@
+date,suite,scope,passed,failed,status,result,log
+2026-12-01,backend,SeatInventoryCertificationTests (seeds 11/2027/424242/90001),4,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,BookingPaymentCertificationTests (8/16 racers),2,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,EndpointInventoryAndIsolationTests (red before DEF-009 fix),1,4,Failed,Failed (expected red),run-tests.ps1 filter
+2026-12-01,backend,EndpointInventory+AuthorizationMatrix+Schedule* after fix,10,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,FULL suite (133 tests),133,0,Passed,Passed,run-tests.ps1 (2m28s)
+2026-12-01,e2e,FULL suite before DEF-006/007/008 fixes,28,3,Failed,Failed,run-e2e.ps1
+2026-12-01,e2e,FULL suite after fixes (login limit 500 on local API),31,0,Passed,Passed,run-e2e.ps1 (2.1m)

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { open } from "./nav";
 
 const KEY = process.env.JOURNEYOS_ADMIN_KEY ?? "dev-owner-key";
+const API = process.env.JOURNEYOS_API ?? "http://127.0.0.1:5080";
 
 async function signIn(page: import("@playwright/test").Page, key = KEY) {
   await page.goto("/");
@@ -45,9 +46,19 @@ test("trips view lists services for a date", async ({ page }) => {
   await expect(page.locator("tbody tr").first()).toBeVisible();
 });
 
-test("trip sheet shows crew, tabs and passenger boards", async ({ page }) => {
+test("trip sheet shows crew, tabs and passenger boards", async ({ page, request }) => {
+  // DEF-003: never hardcode a calendar date; pick the nearest upcoming date that has a trip with passengers.
+  let date = "", sid = "";
+  for (let i = 0; i < 14 && !date; i++) {
+    const d = new Date(Date.now() + 5.5 * 3600_000 + i * 86_400_000).toISOString().slice(0, 10);
+    const r = await request.get(`${API}/api/admin/legacy/trips?date=${d}`, { headers: { "X-Admin-Key": KEY } });
+    const body = await r.json() as { trips?: { id: number; pnr_count?: number }[] };
+    const hit = (body.trips ?? []).find((t) => (t.pnr_count ?? 0) > 0);
+    if (hit) { date = d; sid = String(hit.id); }
+  }
+  expect(date, "a date with booked passengers in the next 14 days").not.toBe("");
   await signIn(page);
-  await page.goto("/#/trips?date=2026-11-24");
+  await page.goto(`/#/trips?date=${date}&sid=${sid}`);
   await expect(page.locator(".tp13-crew")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".tp13-stop.pickup").first()).toBeVisible();
   for (const tab of ["drop", "timings", "docs"]) {

@@ -725,9 +725,9 @@ function GroupCard({ data, g, onError, reload }: { data: TeamData; g: Group; onE
   return (
     <article className="ta28-group-card">
       <div><h3>{g.name}</h3><p>{g.user_ids?.length || 0} members{g.description ? ` · ${g.description}` : ""}</p></div>
-      <div className="ta28-card-actions"><button type="button" onClick={() => setEditing((x) => !x)}>Edit members</button><button className="ta28-danger" type="button" onClick={() => void del()}>Delete</button></div>
+      <div className="ta28-card-actions"><button type="button" data-v28-edit-group onClick={() => setEditing((x) => !x)}>Edit members</button><button className="ta28-danger" type="button" data-v28-delete-group onClick={() => void del()}>Delete</button></div>
       {editing && (
-        <form className="ta28-group-editor" onSubmit={(e) => void save(e)}>
+        <form className="ta28-group-editor" data-v28-group-editor onSubmit={(e) => void save(e)}>
           <label>Group name<input name="name" required maxLength={90} defaultValue={g.name} /></label>
           <label>Description<input name="description" maxLength={250} defaultValue={g.description || ""} /></label>
           <div className="ta28-caption">MEMBERS</div>
@@ -745,13 +745,13 @@ function Groups({ data, groups, reload }: { data: TeamData; groups: Group[]; rel
   const [name, setName] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string>();
   const create = async (e: FormEvent) => {
     e.preventDefault(); if (name.trim().length < 2 || busy) return; setBusy(true);
-    try { await api.admin(`${V28}/groups`, "POST", { name: name.trim() }); toast("Group created", "ok"); await reload(); }
-    catch (ex) { setError(msg(ex)); setBusy(false); }
+    try { await api.admin(`${V28}/groups`, "POST", { name: name.trim() }); toast("Group created", "ok"); setName(""); setError(undefined); await reload(); }
+    catch (ex) { setError(msg(ex)); } finally { setBusy(false); }
   };
   return (
     <div className="ta28-page ta28-groups">
       <p className="ta28-intro">Put people together (e.g. "Night pickup team") and apply rules to the whole group.</p>
-      <form className="ta28-group-create" onSubmit={(e) => void create(e)}>
+      <form className="ta28-group-create" data-v28-group-create onSubmit={(e) => void create(e)}>
         <input name="name" required maxLength={90} placeholder="New group, e.g. Night-pickup-team" aria-label="New group name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
         <button type="submit" className="ta28-blue-btn" disabled={name.trim().length < 2 || busy}><Svg28 d={PLUS28} /> Create</button></form>
       <Notice error={error} />

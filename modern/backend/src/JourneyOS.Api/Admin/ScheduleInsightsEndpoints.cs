@@ -25,8 +25,10 @@ public static class ScheduleInsightsEndpoints
         ("2026-12-25", "Christmas Day", "gazetted"),
     ];
 
-    public static void MapScheduleInsights(this IEndpointRouteBuilder app)
+    public static void MapScheduleInsights(this IEndpointRouteBuilder root)
     {
+        // DEF-009: these were mapped on the root builder without RequireAuthorization and were reachable anonymously.
+        var app = root.MapGroup("").RequireAuthorization(JourneyOS.Api.Security.Policies.Reports).WithTags("Schedules");
         app.MapGet("/api/admin/schedules/month-insights", async (string? month, GdsDbContext db) =>
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);

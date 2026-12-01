@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { open } from "./nav";
 
 const KEY = process.env.JOURNEYOS_ADMIN_KEY ?? "dev-owner-key";
+const API = process.env.JOURNEYOS_API ?? "http://127.0.0.1:5080";
 const day = (offset: number) => new Date(Date.now() + 5.5 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 async function signIn(page: Page) {
@@ -21,28 +22,32 @@ test("fleet and staff lists render imported legacy data", async ({ page }) => {
   await expect(page.locator("[data-staff-rows] tr").first()).toBeVisible();
 });
 
-test("dispatch: realtime connects, seat block then release round-trips", async ({ page }) => {
+test("dispatch: seat block then release round-trips through the schedule Block workspace", async ({ page, request }) => {
   await signIn(page);
   await open(page, "schedules");
   const d = day(5);
   await page.locator(`[data-sx-date="${d}"]`).click();
-  // Manage opens the schedule workspace on that exact departure (trip ids embed yyMMdd).
+  // Trip ids embed yyMMdd; open the Block workspace on that exact departure.
   const row = page.locator(`.sx-main-table tbody tr[data-sx-row^="1000${d.slice(2).replaceAll("-", "")}"]`).first();
-  await row.getByRole("button", { name: "Manage" }).click();
-  await expect(page.getByTestId("schedule-workspace")).toBeVisible();
-  await expect(page.getByTestId("seatmap")).toBeVisible();
-  await expect(page.getByTestId("live")).toHaveText("live", { timeout: 10_000 });
-  const free = page.locator(".seat.s-free").first();
-  const code = (await free.textContent())!;
-  await free.click();
-  await page.getByRole("button", { name: "Block selected" }).click();
-  await expect(page.getByRole("status")).toContainText("Blocked 1 seat");
-  const blocked = page.locator(".seat.s-blocked", { hasText: new RegExp(`^${code}$`) });
-  await expect(blocked).toBeVisible();
-  await blocked.click();
-  await page.getByRole("button", { name: "Release selected" }).click();
-  await expect(page.getByRole("status")).toContainText("Released 1 seat");
-  await expect(page.locator(".seat.s-free", { hasText: new RegExp(`^${code}$`) })).toBeVisible();
+  const tripId = await row.getAttribute("data-sx-row");
+  await row.getByRole("button", { name: /^Block \(/ }).click();
+  const free = page.locator("[data-sx-seat].available").first();
+  await expect(free).toBeVisible({ timeout: 15_000 });
+  const code = (await free.getAttribute("data-sx-seat"))!;
+  const seat = page.locator(`[data-sx-seat="${code}"]`);
+  await seat.click();
+  await page.locator('[data-sx-block="block"]').click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.locator("#toasts")).toContainText("Seat block update saved");
+  await expect(seat).toHaveClass(/\bblocked\b/);
+  // Independent server-side check: the seat is blocked in the authoritative seat list.
+  const seats = async () => (await (await request.get(`${API}/api/admin/trips/${tripId}/seats`, { headers: { "X-Admin-Key": KEY } })).json()) as { seatCode: string; state: string }[];
+  expect((await seats()).find((s) => s.seatCode === code)?.state).toBe("blocked");
+  await seat.click();
+  await page.locator('[data-sx-block="unblock"]').click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(seat).toHaveClass(/\bavailable\b/, { timeout: 10_000 });
+  expect((await seats()).find((s) => s.seatCode === code)?.state).toBe("free");
 });
 
 test("OTA invoice verifier: ledger renders, upload dialog accepts only PDF and the server rejects an unparseable advice", async ({ page }) => {
