@@ -122,6 +122,8 @@ public static class TripSheetEndpoints
         g.MapPost("/trip-sheets/{id:long}/stop-event", async (long id, StopEventInput i, GdsDbContext db) =>
         {
             var t = await db.Trips.FirstOrDefaultAsync(x => x.Id == id) ?? throw new GdsException("SERVICE_NOT_FOUND", "Trip not found", 404);
+            // DEF-018: any unknown kind used to be recorded silently as an arrival.
+            if (i.Kind is not ("arrived" or "departed")) throw new GdsException("VALIDATION", "Stop event must be arrived or departed");
             if (!await db.Set<RouteStage>().AnyAsync(s => s.Id == i.StageId && s.RouteId == t.RouteId)) throw new GdsException("VALIDATION", "Stop is not on this trip");
             var ev = ParseEvents(t.StopEventsJson);
             var key = i.StageId.ToString(CultureInfo.InvariantCulture);
