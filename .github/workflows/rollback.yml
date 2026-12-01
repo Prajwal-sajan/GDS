@@ -1,0 +1,61 @@
+name: rollback
+# Re-deploys a PREVIOUS, already-built release: API/worker task definitions pointing at that image tag, and the web
+# release prefix copied back to /current. Does NOT run migrations and does NOT reverse them: schema changes are
+# expand/contract (backward compatible for one release), so the previous app runs on the current schema.
+# If a release contained a non-backward-compatible migration, use the database restore runbook instead.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, qa, staging, prod]
+        required: true
+      sha:
+        description: Full commit SHA of the release to restore (image tag and releases/<sha> must exist)
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 30
+    env:
+      SHA: ${{ inputs.sha }}
+      ENV_NAME: ${{ vars.ENV_NAME }}
+      CLUSTER: journeyos-${{ vars.ENV_NAME }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Verify the target release exists
+        run: |
+          aws ecr describe-images --repository-name "journeyos-${ENV_NAME}-api" --image-ids imageTag="$SHA" >/dev/null
+          aws s3 ls "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/index.html" >/dev/null
+      - name: Point API and workers at the previous image
+        run: |
+          IMAGE="${{ steps.ecr.outputs.registry }}/journeyos-${ENV_NAME}-api:${SHA}"
+          for fam in api worker; do
+            aws ecs describe-task-definition --task-definition "journeyos-${ENV_NAME}-${fam}" --query taskDefinition > td.json
+            jq --arg img "$IMAGE" '.containerDefinitions[0].image=$img
+              | del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)' td.json > td-new.json
+            arn=$(aws ecs register-task-definition --cli-input-json file://td-new.json --query taskDefinition.taskDefinitionArn --output text)
+            aws ecs update-service --cluster "$CLUSTER" --service "$fam" --task-definition "$arn" >/dev/null
+          done
+          aws ecs wait services-stable --cluster "$CLUSTER" --services api worker
+      - name: Restore the previous frontend release
+        run: |
+          aws s3 sync "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" "s3://${{ vars.WEB_BUCKET }}/current/" --delete --exclude index.html
+          aws s3 cp "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/index.html" "s3://${{ vars.WEB_BUCKET }}/current/index.html" --cache-control "no-cache"
+          echo "$SHA" | aws s3 cp - "s3://${{ vars.WEB_BUCKET }}/current/RELEASE"
+          aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/index.html" "/RELEASE" >/dev/null

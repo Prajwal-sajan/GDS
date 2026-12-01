@@ -30,4 +30,7 @@ locals {
   name = "journeyos-${var.env}"
   azs  = slice(data.aws_availability_zones.az.names, 0, 3)
   prod = var.env == "prod"
+  ha   = contains(["staging", "prod"], var.env)
+  # Never "Development": that name enables local-only defaults (incl. external delivery). See ExternalDelivery.cs.
+  aspnet_env = { dev = "Dev", qa = "QA", staging = "Staging", prod = "Production" }[var.env]
 }

@@ -1,22 +1,25 @@
 {
-  "commit": "dc557dc90458e6d535232765d5960e229b0bd0bd",
-  "verified_at_utc": "2026-12-01T17:42:46.9017940Z",
+  "commit": "beafaea14b75cd1bc13dc88b58d1bb841225857d",
+  "verified_at_utc": "2026-12-01T18:19:56.0553311Z",
   "host_os": "Microsoft Windows NT 10.0.26200.0",
   "dotnet_sdk": "10.0.107",
   "node": "v20.18.1",
   "docker_engine": "29.9.2",
   "test_containers": {
-    "redis": "redis:7.4 (Testcontainers)",
-    "postgres": "postgres:17 (Testcontainers)"
+    "redis": "redis:7.4-alpine",
+    "postgres": "postgres:17-alpine"
   },
   "frontend": {
-    "vite": "~6.4.1",
-    "typescript": "~5.6.3",
     "react": "^18.3.1",
-    "playwright": "~1.55.1"
+    "playwright": "~1.55.1",
+    "vite": "~6.4.1",
+    "typescript": "~5.6.3"
   },
-  "backend_result": "Failed!  - Failed:   168, Passed:     7, Skipped:     0, Total:   175, Duration: 12 s - JourneyOS.Tests.dll (net10.0)",
-  "backend_exit": 1,
+  "backend_result": "Passed!  - Failed:     0, Passed:   180, Skipped:     0, Total:   180, Duration: 2 m 16 s - JourneyOS.Tests.dll (net10.0)",
+  "backend_exit": 0,
   "npm_ci_exit": 0,
-  "frontend_build_exit": 0
+  "frontend_build_exit": 0,
+  "schema_head": "20261130151038_TenantLifecycle",
+  "migrations_count": 27,
+  "scope_not_in_this_run": "Browser e2e (31 functional + 47-page control sweep + 15 visual) last verified on dc557dc; not re-run on beafaea (backend-only and test-data changes since)"
 }

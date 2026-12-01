@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------- image registry
 resource "aws_ecr_repository" "api" {
-  name                 = "journeyos-gds-api"
+  name                 = "${local.name}-api" # per environment: dev/qa/staging/prod can share an account without state clashes
   image_tag_mutability = "IMMUTABLE"
   image_scanning_configuration { scan_on_push = true }
   encryption_configuration {
@@ -65,9 +65,10 @@ locals {
   image  = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
   secret = { for k, s in aws_secretsmanager_secret.app : k => s.arn }
   env = concat([
-    { name = "ASPNETCORE_ENVIRONMENT", value = local.prod ? "Production" : "Staging" },
+    { name = "ASPNETCORE_ENVIRONMENT", value = local.aspnet_env },
+    { name = "Safety__ExternalDelivery", value = var.external_delivery_enabled ? "Enabled" : "Disabled" },
     { name = "Database__MigrateOnStartup", value = "false" }, # migrations run as a one-off task before rollout
-    { name = "Workers__Enabled", value = "true" },
+    { name = "Workers__Enabled", value = "false" },           # API tasks serve HTTP only; the worker service runs background jobs
     { name = "RedBus__TenantCode", value = var.redbus_tenant_code },
     { name = "Observability__Prometheus", value = "false" },
     { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otlp_endpoint },
@@ -131,8 +132,52 @@ resource "aws_ecs_task_definition" "migrate" {
     name         = "migrate"
     command      = ["migrate"]
     portMappings = []
-    environment  = concat(local.env, [{ name = "Workers__Enabled", value = "false" }])
+    environment  = local.env # Workers__Enabled is already false in local.env
   })])
+}
+
+# Background workers as their own service: scale/restart independently of HTTP; multiple instances are safe
+# (outbox lease + FOR UPDATE SKIP LOCKED, verified by WorkerResilienceTests).
+resource "aws_ecs_task_definition" "worker" {
+  family                   = "${local.name}-worker"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+  volume { name = "tmp" }
+  container_definitions = jsonencode([merge(local.container, {
+    name         = "worker"
+    portMappings = []
+    environment  = [for e in local.env : e.name == "Workers__Enabled" ? { name = e.name, value = "true" } : e]
+    # No container healthCheck: the aspnet runtime image ships no curl/wget. ECS replaces the task if the process exits;
+    # stuck-worker detection is the worker alarms in operations.tf.
+  })])
+}
+
+resource "aws_ecs_service" "worker" {
+  name                               = "worker"
+  cluster                            = aws_ecs_cluster.this.id
+  task_definition                    = aws_ecs_task_definition.worker.arn
+  desired_count                      = var.worker_tasks
+  launch_type                        = "FARGATE"
+  deployment_minimum_healthy_percent = 0 # a short gap is harmless: holds expire by SQL and the outbox is durable
+  deployment_maximum_percent         = 200
+  enable_execute_command             = false
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+  network_configuration {
+    subnets          = aws_subnet.app[*].id
+    security_groups  = [aws_security_group.app.id]
+    assign_public_ip = false
+  }
 }
 
 resource "aws_ecs_service" "api" {
@@ -241,6 +286,28 @@ resource "aws_wafv2_web_acl" "api" {
   default_action {
     allow {}
   }
+  dynamic "rule" { # non-prod is private: only var.private_access_cidrs (access.tf)
+    for_each = local.private ? [1] : []
+    content {
+      name     = "private-environment"
+      priority = 0
+      action {
+        block {}
+      }
+      statement {
+        not_statement {
+          statement {
+            ip_set_reference_statement { arn = aws_wafv2_ip_set.private_regional[0].arn }
+          }
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = "private-environment"
+        sampled_requests_enabled   = true
+      }
+    }
+  }
   rule {
     name     = "aws-common"
     priority = 1
@@ -334,4 +401,7 @@ resource "aws_cloudwatch_metric_alarm" "infra" {
 output "alb_dns_name" { value = aws_lb.api.dns_name }
 output "ecr_repository_url" { value = aws_ecr_repository.api.repository_url }
 output "migrate_task_definition" { value = aws_ecs_task_definition.migrate.arn }
+output "ecs_cluster" { value = aws_ecs_cluster.this.name }
+output "app_subnets" { value = aws_subnet.app[*].id }
+output "app_security_group" { value = aws_security_group.app.id }
 output "db_endpoint" { value = aws_db_instance.pg.address }

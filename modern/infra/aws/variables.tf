@@ -6,9 +6,61 @@ variable "region" {
 variable "env" {
   type = string
   validation {
-    condition     = contains(["staging", "prod"], var.env)
-    error_message = "env must be staging or prod."
+    condition     = contains(["dev", "qa", "staging", "prod"], var.env)
+    error_message = "env must be dev, qa, staging or prod."
   }
+}
+
+# ---------------------------------------------------------------- safety (staging must never touch real partners/passengers)
+variable "external_delivery_enabled" {
+  type        = bool
+  default     = false
+  description = "Sets Safety:ExternalDelivery. false = no OTA inventory publication, no WhatsApp/Meta calls (fail-closed). Only prod, after partner certification and explicit release approval, may set true."
+  validation {
+    condition     = !var.external_delivery_enabled || var.env == "prod"
+    error_message = "external_delivery_enabled may only be true in prod."
+  }
+}
+
+variable "private_access_cidrs" {
+  type        = list(string)
+  default     = []
+  description = "Non-prod: only these CIDRs (office/VPN) reach the ALB and CloudFront (WAF allow-list). Empty in non-prod = nobody (deny all)."
+}
+
+# ---------------------------------------------------------------- frontend (S3 + CloudFront, same-origin /api via ALB)
+variable "app_domain_name" {
+  type        = string
+  description = "Browser hostname for the React app, e.g. gds.staging.example.com"
+}
+
+variable "cloudfront_certificate_arn" {
+  type        = string
+  description = "ACM certificate in us-east-1 for app_domain_name (CloudFront requirement)"
+}
+
+# ---------------------------------------------------------------- CI/CD + cost
+variable "github_repository" {
+  type        = string
+  default     = "Prajwal-sajan/GDS"
+  description = "owner/repo allowed to assume the deploy role via GitHub OIDC"
+}
+
+variable "create_github_oidc_provider" {
+  type        = bool
+  default     = true
+  description = "false when the account already has token.actions.githubusercontent.com (one per account)"
+}
+
+variable "monthly_budget_usd" {
+  type        = number
+  description = "AWS Budgets limit for this environment; alerts at 50/80/100% actual and 100% forecast"
+}
+
+variable "worker_tasks" {
+  type        = number
+  default     = 1
+  description = "Background workers (outbox dispatcher, hold-expiry sweeper, route-block releaser). >1 is safe (leases/SKIP LOCKED, tested)."
 }
 
 variable "vpc_cidr" {

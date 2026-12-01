@@ -53,7 +53,7 @@ resource "aws_db_instance" "pg" {
   db_name                               = "journeyos"
   username                              = "journeyos"
   password                              = random_password.db.result
-  multi_az                              = true
+  multi_az                              = local.ha # dev/qa single-AZ to save cost; staging mirrors prod topology
   db_subnet_group_name                  = aws_db_subnet_group.this.name
   vpc_security_group_ids                = [aws_security_group.db.id]
   parameter_group_name                  = aws_db_parameter_group.pg17.name
@@ -90,9 +90,9 @@ resource "aws_elasticache_replication_group" "redis" {
   engine                     = "redis"
   engine_version             = "7.1"
   node_type                  = var.redis_node_type
-  num_cache_clusters         = 2
-  automatic_failover_enabled = true
-  multi_az_enabled           = true
+  num_cache_clusters         = local.ha ? 2 : 1
+  automatic_failover_enabled = local.ha
+  multi_az_enabled           = local.ha
   subnet_group_name          = aws_elasticache_subnet_group.this.name
   security_group_ids         = [aws_security_group.redis.id]
   at_rest_encryption_enabled = true
