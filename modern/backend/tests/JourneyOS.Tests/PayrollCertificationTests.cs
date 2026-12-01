@@ -29,6 +29,25 @@ public sealed class PayrollCertificationTests(GdsFixture fx)
         });
     }
 
+    [Fact]
+    public async Task DEF014_concurrent_branch_creates_all_succeed_with_distinct_ids()
+    {
+        var gate = new TaskCompletionSource();
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var tasks = Enumerable.Range(0, 8).Select(async i =>
+        {
+            var c = fx.Factory.Admin();
+            await gate.Task;
+            var r = await c.PostAsJsonAsync("/api/admin/team-access/v26/branches", new { name = $"Cert Branch {tag} {i}", code = $"C{tag.ToUpperInvariant()}{i}" });
+            return (r.StatusCode, Body: await r.Content.ReadAsStringAsync());
+        }).ToList();
+        gate.SetResult();
+        var res = await Task.WhenAll(tasks);
+        Assert.All(res, r => Assert.True(r.StatusCode == HttpStatusCode.OK, $"{(int)r.StatusCode} {r.Body}"));
+        var ids = await fx.Sql(db => db.Branches.AsNoTracking().Where(b => b.Name.StartsWith($"Cert Branch {tag}")).Select(b => b.Id).ToListAsync());
+        Assert.Equal(8, ids.Distinct().Count());
+    }
+
     [Theory]
     [InlineData(6)]
     [InlineData(12)]

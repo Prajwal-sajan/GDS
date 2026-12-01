@@ -167,7 +167,8 @@ public static class TeamAccessEndpoints
         g.MapPost(V26 + "/branches", async (HttpContext h, GdsDbContext db, JsonObject? body) =>
         {
             var a = await ActorOf(db, h.User); Require(a, "settings.modify"); AllowBranchEdit(a);
-            var row = new Branch { TenantId = db.CurrentTenantId, Id = (await db.Branches.IgnoreQueryFilters().MaxAsync(x => (long?)x.Id) ?? 0) + 1 };
+            // DEF-014: max(id)+1 raced between concurrent creates; draw from the shared id sequence instead.
+            var row = new Branch { TenantId = db.CurrentTenantId, Id = await db.Database.SqlQueryRaw<long>("SELECT nextval('master_ids') AS \"Value\"").SingleAsync() };
             await BranchInput(db, body ?? new JsonObject(), row, null);
             db.Branches.Add(row);
             Audit(db, a.Name, "branch-created", row.Id.ToString(), new { created = true, code = row.Code });
