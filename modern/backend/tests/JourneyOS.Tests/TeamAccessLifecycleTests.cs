@@ -71,6 +71,14 @@ public sealed class TeamAccessLifecycleTests(GdsFixture fx)
         await Ok(await c.DeleteAsync($"{V28}/rules/{rid}"));
         await Ok(await c.DeleteAsync($"{V28}/groups/{gid}"));
 
+        // Role matrix batch: optimistic concurrency on the revision, unknown/owner roles rejected, DB doc updated.
+        var rev = (long)(await Ok(await c.GetAsync(V26)))["matrix_revision"]!;
+        Assert.Equal(HttpStatusCode.Conflict, (await c.PutAsJsonAsync($"{V26}/roles/batch", new { base_revision = rev + 99, roles = new[] { new { key, matrix = new { } } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"{V26}/roles/batch", new { roles = new[] { new { key = "owner", matrix = new { } } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"{V26}/roles/batch", new { roles = new[] { new { key = "no_such_role", matrix = new { } } } })).StatusCode);
+        var batch = await Ok(await c.PutAsJsonAsync($"{V26}/roles/batch", new { base_revision = rev, roles = new[] { new { key, matrix = new { } } } }));
+        Assert.True((bool)batch["saved"]!);
+
         // User archive releases branch and role; then both can be deleted
         await Ok(await c.DeleteAsync($"{V26}/users/{uid}"));
         Assert.NotNull(await fx.Sql(db => db.Users.Where(u => u.Id == uid).Select(u => u.DeletedAt).SingleAsync()));

@@ -13,7 +13,8 @@ All races release their requests on a shared gate. Each oracle reads Postgres af
 | Manual advance recovery | 10 × ₹100 | Exactly ₹1000 recovered (no lost update) | **Verified after DEF-019** |
 | Branch create | 8 | 8 distinct ids, all 200 | **Verified after DEF-014** |
 | Staff create vs `master_ids` | — | No PK collision | **Verified after DEF-011** |
-| Hold expiry vs confirm | — | — | **Not started** (background workers disabled in tests) |
+| Hold expiry vs confirm | `HoldExpirySweeper.SweepAsync` racing confirm, 8 rounds | Each hold ends either Confirmed (1 booking, 1 booked allocation) or Expired (410, 0 bookings, 0 allocations); never a half state | **Verified** (`WorkerResilienceTests.Hold_expiry_sweeper_racing_confirm_never_yields_a_half_state`) |
+| Outbox dispatchers | 2 instances × 4 concurrent passes | Exactly one delivery attempt per message (`FOR UPDATE SKIP LOCKED` lease) | **Verified** (`WorkerResilienceTests`) |
 
 ## Mechanisms in the product
 - **Seats:** DB-level exclusion and transactional seat locking.

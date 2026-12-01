@@ -66,7 +66,7 @@ jobs:
         with: { dotnet-version: "10.0.x" }
       - run: >
           dotnet test tests/JourneyOS.Tests
-          --filter "FullyQualifiedName~SeatInventoryCertificationTests|FullyQualifiedName~BookingPaymentCertificationTests|FullyQualifiedName~EndpointInventoryAndIsolationTests|FullyQualifiedName~AuthorizationMatrixTests|FullyQualifiedName~TenantIsolationTests|FullyQualifiedName~FinancialPropertyTests|FullyQualifiedName~IndependentReconciliationTests|FullyQualifiedName~PayrollCertificationTests|FullyQualifiedName~BusinessSimulationTests|FullyQualifiedName~TeamAccessLifecycleTests|FullyQualifiedName~VehicleDetailLifecycleTests|FullyQualifiedName~ReconciliationLifecycleTests|FullyQualifiedName~TripSheetLifecycleTests|FullyQualifiedName~RedisOutageTests"
+          --filter "FullyQualifiedName~SeatInventoryCertificationTests|FullyQualifiedName~BookingPaymentCertificationTests|FullyQualifiedName~EndpointInventoryAndIsolationTests|FullyQualifiedName~AuthorizationMatrixTests|FullyQualifiedName~TenantIsolationTests|FullyQualifiedName~FinancialPropertyTests|FullyQualifiedName~IndependentReconciliationTests|FullyQualifiedName~PayrollCertificationTests|FullyQualifiedName~BusinessSimulationTests|FullyQualifiedName~TeamAccessLifecycleTests|FullyQualifiedName~VehicleDetailLifecycleTests|FullyQualifiedName~ReconciliationLifecycleTests|FullyQualifiedName~TripSheetLifecycleTests|FullyQualifiedName~RedisOutageTests|FullyQualifiedName~WorkerResilienceTests|FullyQualifiedName~EndpointCoverageTests|FullyQualifiedName~OperationsEndpointCoverageTests"
           --logger "trx;LogFileName=qa-cert.trx" --results-directory TestResults
       - uses: actions/upload-artifact@v4
         if: always()
@@ -76,6 +76,49 @@ jobs:
       - name: UI control inventory is regenerated
         working-directory: modern
         run: node qa/scripts/ui-inventory.mjs
+
+  visual-regression:
+    # Pixel baselines for 15 key screens, rendered in the pinned Linux Playwright image (same image as modern/scripts/visual-baselines.ps1).
+    # Deterministic data: legacy import with a fixed as-of date + frozen browser clock. Diffs are uploaded on failure.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_DB: journeyos, POSTGRES_USER: journeyos, POSTGRES_PASSWORD: journeyos_dev }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U journeyos" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7.4
+        ports: ["6380:6379"]
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      OTA_RATINGS_CREDENTIAL_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - name: Migrate + seed deterministic data
+        working-directory: modern/backend
+        run: |
+          dotnet build src/JourneyOS.Api -c Release
+          dotnet run --no-build -c Release --project src/JourneyOS.Api -- migrate
+          dotnet run --no-build -c Release --project src/JourneyOS.Api -- import-legacy "$GITHUB_WORKSPACE/data/db.json" demo 2026-11-18
+      - name: Start API
+        working-directory: modern/backend
+        run: |
+          nohup dotnet run --no-build -c Release --project src/JourneyOS.Api --urls http://0.0.0.0:5080 > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:5080/health/ready && break; sleep 2; done
+          curl -fs http://127.0.0.1:5080/health/ready
+      - name: Visual regression (pinned Playwright image)
+        working-directory: modern/frontend
+        run: |
+          docker run --rm --network host -v "$PWD:/work" -w /work --ipc=host mcr.microsoft.com/playwright:v1.55.1-noble \
+            bash -lc "npm ci --no-audit --no-fund && npm run build && JOURNEYOS_API=http://127.0.0.1:5080 npx playwright test -c playwright.visual.config.ts"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: visual-diffs, path: "modern/frontend/test-results\nmodern/backend/api.log" }
 
   secrets-scan:
     runs-on: ubuntu-latest

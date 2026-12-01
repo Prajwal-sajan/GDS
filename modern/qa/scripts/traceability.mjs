@@ -16,7 +16,27 @@ const csvRows = (p) => {
 // Split sources into per-test units so references are attributed to a test name, not just a file.
 const units = [];
 for (const f of walk(join(root, "backend", "tests"), /\.cs$/)) {
-  const text = readFileSync(f, "utf8"); const cls = f.split(/[\\/]/).pop().replace(/\.cs$/, "");
+  let text = readFileSync(f, "utf8"); const cls = f.split(/[\\/]/).pop().replace(/\.cs$/, "");
+  // Expand interpolated path constants (e.g. const string V26 = "/api/admin/team-access/v26") so $"{V26}/users" is attributed.
+  for (const decl of text.matchAll(/const string ([^;]+);/g))
+    for (const m of decl[1].matchAll(/(\w+)\s*=\s*"(\/[^"]*)"/g)) text = text.replaceAll(`{${m[1]}}`, m[2]);
+  // ...and local URL variables (var u = $"/api/admin/vehicles/{id}/documents"; ... $"{u}/{sid}/file"), each scoped
+  // from its declaration to the next re-declaration of the same name.
+  const decls = [...text.matchAll(/var (\w+) = \$?"(\/[^"]*)";/g)];
+  if (decls.length) {
+    let out = text.slice(0, decls[0].index);
+    decls.forEach((d, i) => {
+      const end = decls[i + 1]?.index ?? text.length;
+      let seg = text.slice(d.index, end);
+      for (let j = i; j >= 0; j--) { // nearest preceding declaration of each name wins
+        const p = decls[j];
+        if (decls.slice(j + 1, i + 1).some((q) => q[1] === p[1])) continue;
+        seg = seg.replaceAll(`{${p[1]}}`, p[2]);
+      }
+      out += seg;
+    });
+    text = out;
+  }
   const re = /\[(Fact|Theory)[^\]]*\][\s\S]*?public async Task (\w+)|\[(Fact|Theory)[^\]]*\][\s\S]*?public void (\w+)/g;
   const marks = [...text.matchAll(re)].map((m) => ({ name: m[2] || m[4], at: m.index }));
   marks.forEach((m, i) => units.push({ id: `${cls}.${m.name}`, kind: "backend", body: text.slice(m.at, marks[i + 1]?.at ?? text.length) }));
@@ -29,7 +49,8 @@ for (const f of walk(join(root, "frontend", "e2e"), /\.ts$/)) {
 
 const api = csvRows(join(root, "qa", "evidence", "api-endpoints.csv"));
 const toRe = (path) => {
-  const parts = path.replace(/^\//, "").split("/").map((s) => /^\{.*\}$/.test(s) ? "[^/\"'`?\\s]+" : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  // Group-root endpoints are inventoried with a trailing "/" (e.g. /reconciliation/invoices/) but called without it.
+  const parts = path.replace(/^\//, "").replace(/\/$/, "").split("/").map((s) => /^\{.*\}$/.test(s) ? "(?:\\{[^}]*\\}|[^/\"'`?\\s{}])+" : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return new RegExp(`/${parts.join("/")}(?=[?"'\`/\\s]|$)`);
 };
 const out = ["requirement_id,method,path,policy,backend_tests,e2e_tests,coverage"];
