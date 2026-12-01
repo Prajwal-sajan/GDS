@@ -67,6 +67,45 @@ public sealed class EndpointInventoryAndIsolationTests(GdsFixture fx)
     }
 
     [Fact]
+    public async Task Every_admin_get_answers_owner_without_server_error()
+    {
+        var v = await fx.Sql(async db =>
+        {
+            var b = await db.Bookings.Include(x => x.Passengers).Where(x => x.Status == "CONFIRMED" && x.ContactMobile != null).OrderBy(x => x.Id).FirstAsync();
+            return new { b.Pnr, b.TripId, Phone = b.ContactMobile!, b.Id, RouteId = await db.Trips.Where(t => t.Id == b.TripId).Select(t => t.RouteId).FirstAsync() };
+        });
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["id"] = v.TripId.ToString(), ["tripId"] = v.TripId.ToString(), ["sid"] = v.TripId.ToString(), ["pnr"] = v.Pnr,
+            ["phone"] = v.Phone, ["bookingId"] = v.Id.ToString(), ["routeId"] = v.RouteId.ToString(),
+        };
+        var day = GdsFixture.Today.AddDays(1).ToString("yyyy-MM-dd");
+        var gets = Endpoints()
+            .Where(e => e.RoutePattern.RawText!.TrimStart('/').StartsWith("api/admin", StringComparison.OrdinalIgnoreCase)
+                        && (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("GET") ?? false))
+            .Select(e => "/" + e.RoutePattern.RawText!.TrimStart('/')).Distinct().OrderBy(p => p).ToList();
+        var owner = fx.Factory.Admin();
+        var failures = new List<string>();
+        foreach (var pattern in gets)
+        {
+            var url = Regex.Replace(pattern, @"\{\*?(\w+)(:[^}]*)?\??\}", m => Uri.EscapeDataString(values.TryGetValue(m.Groups[1].Value, out var s) ? s : v.TripId.ToString()));
+            // Typical list filters; unknown query keys are ignored by minimal APIs.
+            url += (url.Contains('?') ? "&" : "?") + $"date={day}&from={day}&to={day}";
+            using var r = await owner.GetAsync(url);
+            if ((int)r.StatusCode >= 500) { failures.Add($"{(int)r.StatusCode} {url}: {Trim(await r.Content.ReadAsStringAsync())}"); continue; }
+            var ct = r.Content.Headers.ContentType?.MediaType ?? "";
+            if (r.IsSuccessStatusCode && ct.Contains("json"))
+            {
+                var body = await r.Content.ReadAsStringAsync();
+                try { System.Text.Json.JsonDocument.Parse(body).Dispose(); } catch (Exception ex) { failures.Add($"invalid JSON {url}: {ex.Message}"); }
+            }
+        }
+        Assert.True(failures.Count == 0, $"{failures.Count}/{gets.Count} GETs failed:\n" + string.Join("\n", failures));
+    }
+
+    private static string Trim(string s) => s.Length > 240 ? s[..240] : s;
+
+    [Fact]
     public async Task Other_tenant_cannot_read_demo_resources_through_any_parameterised_get()
     {
         var v = await fx.Sql(async db =>

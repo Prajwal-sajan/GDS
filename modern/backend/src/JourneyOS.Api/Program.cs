@@ -201,11 +201,21 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
             if (e is Npgsql.NpgsqlException or System.Net.Sockets.SocketException or TimeoutException) return true;
         return false;
     }
+    // DEF-012: a constraint/concurrency rejection is a conflict, not an outage. Reporting it as 503 "store unavailable"
+    // makes partners retry blindly and pages on-call for a non-incident.
+    static string? Conflict(Exception? e)
+    {
+        for (; e is not null; e = e.InnerException)
+            if (e is Npgsql.PostgresException pg && pg.SqlState is "23505" or "23P01" or "40001" or "40P01") return pg.SqlState;
+        return null;
+    }
     var (status, code, msg) = ex switch
     {
         GdsException g => (g.HttpStatus, g.Code, g.Message),
         BadHttpRequestException b => (400, "BAD_REQUEST", b.Message),
         FormatException => (400, "BAD_REQUEST", "Invalid date or number format"),
+        _ when Conflict(ex) is { } st => (409, "CONFLICT", st is "23505" or "23P01"
+            ? "The change conflicts with a concurrent update; reload and try again" : "Concurrent update detected; no change was committed. Retry"),
         _ when StoreDown(ex) => (503, "STORE_UNAVAILABLE", "Booking store temporarily unavailable; no change was committed"),
         _ => (500, "INTERNAL", "Unexpected error"),
     };

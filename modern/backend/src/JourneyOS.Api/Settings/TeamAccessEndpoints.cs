@@ -526,7 +526,11 @@ public static class TeamAccessEndpoints
         if (role is not ("driver" or "helper" or "conductor" or "manager" or "owner")) return;
         var cur = (await db.Staff.ToListAsync()).FirstOrDefault(s => NormPhone(s.Phone) == NormPhone(u.Phone));
         if (cur is null)
-            db.Staff.Add(new Staff { Id = (await db.Staff.IgnoreQueryFilters().MaxAsync(x => (long?)x.Id) ?? 0) + 1, TenantId = db.CurrentTenantId, Name = u.Name, Phone = u.Phone, Role = role, Status = "active", SalaryType = "monthly", SalaryAmount = 0 });
+        {
+            // DEF-011: max(id)+1 raced with concurrent creates and with OperationsService, which draws staff ids from master_ids.
+            var id = await db.Database.SqlQueryRaw<long>("SELECT nextval('master_ids') AS \"Value\"").SingleAsync();
+            db.Staff.Add(new Staff { Id = id, TenantId = db.CurrentTenantId, Name = u.Name, Phone = u.Phone, Role = role, Status = "active", SalaryType = "monthly", SalaryAmount = 0 });
+        }
         else cur.Name = u.Name;
     }
 

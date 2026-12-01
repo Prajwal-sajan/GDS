@@ -33,6 +33,18 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
 
     private static GdsException NotFound(string what) => new("NOT_FOUND", $"{what} not found", 404);
 
+    /// <summary>
+    /// DEF-013: payout generation checks for overlapping periods and numbers payouts by reading then writing. Without a lock two
+    /// concurrent requests could both pass the overlap check (paying the same days and recovering the same advance twice).
+    /// Every payroll money mutation therefore runs in one transaction holding a per-tenant advisory lock.
+    /// </summary>
+    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> LockAsync()
+    {
+        var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext('payroll'), {(int)T})");
+        return tx;
+    }
+
     // ---------- attendance ----------
     public async Task<object> AttendanceAsync(DateOnly? from, DateOnly? to, long? staffId)
     {
@@ -180,6 +192,7 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
     public async Task<object> GeneratePayoutsAsync(PayoutGenerateInput i, string actor)
     {
         if (i.To < i.From) throw new GdsException("VALIDATION", "Period end is before start");
+        await using var tx = await LockAsync();
         var ids = i.StaffIds ?? [];
         // Audit P-02: a second payout over an overlapping period paid the same days twice and recovered advances twice.
         var clash = await db.StaffPayouts.Where(p => ids.Contains(p.StaffId) && p.PeriodStart <= i.To && p.PeriodEnd >= i.From).Select(p => p.PayoutNo).FirstOrDefaultAsync();
@@ -211,33 +224,39 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
         await db.SaveChangesAsync();
         foreach (var p in created) Audit(actor, "PAYOUT_GENERATE", "payout", p.Id, new { p.PayoutNo, p.StaffId, p.Gross, p.AdvancesRecovered, p.Reimbursements, p.Net });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         var staff = await db.Staff.AsNoTracking().ToDictionaryAsync(s => s.Id);
         return new { created = created.Count, payouts = created.Select(p => Payout(p, staff.GetValueOrDefault(p.StaffId))) };
     }
 
     public async Task<object> ApprovePayoutAsync(long id, string actor)
     {
+        await using var tx = await LockAsync();
         var p = await db.StaffPayouts.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Payout");
         if (p.Status == "paid") throw new GdsException("PAYOUT_PAID", "Payout is already paid", 409);
         p.Status = "approved"; p.ApprovedBy = actor;
         Audit(actor, "PAYOUT_APPROVE", "payout", id, new { p.PayoutNo, p.Net });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Payout(p, null);
     }
 
     public async Task<object> PayPayoutAsync(long id, PayoutPayInput i, string actor)
     {
+        await using var tx = await LockAsync();
         var p = await db.StaffPayouts.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Payout");
         if (p.Status == "paid") throw new GdsException("PAYOUT_PAID", "Payout is already paid", 409);
         p.Status = "paid"; p.PaidAt = Today; p.PaymentMode = i.PaymentMode ?? "bank"; p.Reference = i.Reference;
         foreach (var r in await db.StaffReimbursements.Where(r => r.StaffId == p.StaffId && r.Status == "in_payout").ToListAsync()) r.Status = "paid";
         Audit(actor, "PAYOUT_PAY", "payout", id, new { p.PayoutNo, p.Net, p.PaymentMode, p.Reference });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Payout(p, null);
     }
 
     public async Task<object> AdjustPayoutAsync(long id, PayoutAdjustInput i, string actor)
     {
+        await using var tx = await LockAsync();
         var p = await db.StaffPayouts.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Payout");
         if (p.Status == "paid") throw new GdsException("PAYOUT_PAID", "Paid payouts cannot be adjusted", 409);
         if (i.Gross is < 0 || i.Deductions is < 0) throw new GdsException("VALIDATION", "Amounts cannot be negative");
@@ -246,11 +265,13 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
         if (p.Net < 0) throw new GdsException("VALIDATION", "Deductions exceed the payout; net pay cannot be negative");
         Audit(actor, "PAYOUT_ADJUST", "payout", id, i);
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return Payout(p, null);
     }
 
     public async Task DeletePayoutAsync(long id, string actor)
     {
+        await using var tx = await LockAsync();
         var p = await db.StaffPayouts.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Payout");
         if (p.Status == "paid") throw new GdsException("PAYOUT_PAID", "Paid payouts cannot be deleted", 409);
         // Audit P-01: generation marked advances recovered and reimbursements in_payout; deleting the payout must give both back,
@@ -267,6 +288,7 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
         db.StaffPayouts.Remove(p);
         Audit(actor, "PAYOUT_DELETE", "payout", id, new { p.PayoutNo, p.StaffId, p.Net });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
     }
 
     public async Task<object> LedgerAsync(long id)

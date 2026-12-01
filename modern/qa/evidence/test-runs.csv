@@ -6,3 +6,8 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,backend,FULL suite (133 tests),133,0,Passed,Passed,run-tests.ps1 (2m28s)
 2026-12-01,e2e,FULL suite before DEF-006/007/008 fixes,28,3,Failed,Failed,run-e2e.ps1
 2026-12-01,e2e,FULL suite after fixes (login limit 500 on local API),31,0,Passed,Passed,run-e2e.ps1 (2.1m)
+2026-12-01,backend,Every_admin_get_answers_owner_without_server_error,1,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,BusinessSimulationTests (seeds 7/31337 x60 steps),2,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,PayrollCertificationTests (pre-fix),2,1,Failed,Failed DEF-012/013,run-tests.ps1 filter
+2026-12-01,backend,PayrollCertificationTests + outage 503 (post-fix),5,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,full suite cycle 2,140,0,Passed,Passed,run-tests.ps1
