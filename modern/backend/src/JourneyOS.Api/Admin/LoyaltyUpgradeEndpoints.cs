@@ -48,7 +48,7 @@ public static class LoyaltyUpgradeEndpoints
         if (c.B.Status != "CONFIRMED" || c.P.Status != "CONFIRMED") throw Err(409, "Only confirmed paid active passengers qualify");
         if (c.T.Status != "active") throw Err(409, "Trip is unavailable");
         var st = c.R.Stages.FirstOrDefault(s => s.Id == c.B.BoardingStageId) ?? throw Err(409, "Boarding stage is not configured");
-        var when = TripClock.ToUtc(TripClock.Local(c.T.TravelDate, st.Day, st.Time), (await inv.TenantAsync()).TimeZone);
+        var when = new TripTimetable(c.T).StageUtc(st, (await inv.TenantAsync()).TimeZone); // honours trip delays/stage overrides
         const int mins = 20;
         if (when <= now || (when - now).TotalMinutes > mins) throw Err(409, $"Seat upgrades are offered only within {mins} minutes before boarding");
         var cust = c.B.ContactMobile is { } m ? await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Phone == m) : null;

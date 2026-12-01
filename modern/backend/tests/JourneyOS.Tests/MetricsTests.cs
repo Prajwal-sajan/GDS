@@ -29,7 +29,9 @@ public sealed class MetricsTests(GdsFixture fx)
         Assert.Matches(@"gds_holds_total\{[^}]*channel=""redbus""[^}]*\} [1-9]", text);
         Assert.Matches(@"gds_errors_total\{[^}]*code=""SEAT_UNAVAILABLE""", text);
         Assert.Contains("http_server_request_duration_seconds", text);
-        Assert.DoesNotContain(trip.Seats[0]!["name"]!.ToString() + "\"", text); // no seat/PNR-level labels
+        // no seat/PNR-level labels (label-based: a bare seat name such as "1" also occurs inside le="0.01" buckets)
+        Assert.DoesNotMatch(@"[{,](seat|seat_name|pnr|block_key)=""", text);
+        Assert.DoesNotMatch(@"[{,](?!le=)\w+=""" + System.Text.RegularExpressions.Regex.Escape(trip.Seats[0]!["name"]!.ToString()) + @"""", text);
 
         // release the hold so shared trips stay clean
         var key = (await first.Content.ReadFromJsonAsync<System.Text.Json.Nodes.JsonObject>())!["blockKey"]!.ToString();

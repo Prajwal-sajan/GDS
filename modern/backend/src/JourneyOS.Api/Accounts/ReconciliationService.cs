@@ -137,6 +137,11 @@ public sealed class ReconciliationService(GdsDbContext db, TimeProvider clock)
         var ids = bookings.Select(b => b.Id).ToList();
         var fin = await db.BookingFinances.AsNoTracking().Where(f => ids.Contains(f.BookingId)).ToDictionaryAsync(f => f.BookingId);
         var byPnr = bookings.ToDictionary(b => b.Pnr, StringComparer.OrdinalIgnoreCase);
+        // OTA DOJ is the boarding date at the passenger's source city (RedBus search contract), not the trip's origin date.
+        var routeIds = bookings.Select(b => b.Trip!.RouteId).Distinct().ToList();
+        var stopDay = (await db.RouteStops.AsNoTracking().Where(s => routeIds.Contains(s.RouteId)).Select(s => new { s.RouteId, s.Sequence, s.Day }).ToListAsync())
+            .ToDictionary(s => (s.RouteId, s.Sequence), s => s.Day);
+        DateOnly BoardingDate(Booking b) => b.Trip!.TravelDate.AddDays(stopDay.GetValueOrDefault((b.Trip.RouteId, b.FromSeq), 1) - 1);
 
         foreach (var l in inv.Lines)
         {
@@ -149,11 +154,19 @@ public sealed class ReconciliationService(GdsDbContext db, TimeProvider clock)
             fin.TryGetValue(b.Id, out var f);
             var oursCancelled = b.Status == "CANCELLED";
             var invCancelled = l.Section is "pax_cancelled" or "bus_cancelled";
-            if (invCancelled != oursCancelled) flags.Add("status");
+            // A partial cancellation appears as a pax_cancelled line (cancelled seats) plus a sold line (remaining seats).
+            var statusOk = l.Section switch
+            {
+                "pax_cancelled" => oursCancelled || b.Status == "PARTIALLY_CANCELLED",
+                "bus_cancelled" => oursCancelled,
+                "sold" => !oursCancelled,
+                _ => invCancelled == oursCancelled,
+            };
+            if (!statusOk) flags.Add("status");
             if (b.Channel != "redbus") flags.Add("channel");
             var ourCharge = b.Passengers.Sum(p => p.CancellationCharge);
-            if (l.Section == "pax_cancelled" && oursCancelled && l.CancellationCharge is { } cc && Math.Abs(ourCharge - cc) > tol) flags.Add("cancellation_charge");
-            if (l.Doj is { } doj && b.Trip!.TravelDate != doj) flags.Add("doj");
+            if (l.Section == "pax_cancelled" && (oursCancelled || b.Status == "PARTIALLY_CANCELLED") && l.CancellationCharge is { } cc && Math.Abs(ourCharge - cc) > tol) flags.Add("cancellation_charge");
+            if (l.Doj is { } doj && BoardingDate(b) != doj) flags.Add("doj");
             var expectedFare = f?.NetFare ?? b.TotalFare;
             var expectedTax = f?.Gst;
             var takeHome = f?.OtaTakeHome ?? (f is { OtaCommission: { } c, OtaCommissionGst: { } cg, OperatorOffer: { } o } ? b.TotalFare - c - cg - o : null);
@@ -167,7 +180,7 @@ public sealed class ReconciliationService(GdsDbContext db, TimeProvider clock)
             if (!hasEvidence) flags.Add("gds_settlement_evidence_missing");
             var mismatch = flags.Any(Definitive.Contains);
             var verified = hasEvidence && !mismatch && l.Section == "sold" && b.Status == "CONFIRMED";
-            l.ExpectedDoj = b.Trip!.TravelDate; l.ExpectedFare = expectedFare; l.ExpectedTax = expectedTax; l.ExpectedTakeHome = takeHome; l.Delta = delta;
+            l.ExpectedDoj = BoardingDate(b); l.ExpectedFare = expectedFare; l.ExpectedTax = expectedTax; l.ExpectedTakeHome = takeHome; l.Delta = delta;
             Set(l, b, mismatch ? "mismatched" : verified ? "matched" : "needs_review", flags,
                 mismatch ? string.Join(", ", flags.Where(Definitive.Contains)) : !hasEvidence ? "GDS settlement evidence incomplete — financial fields left unverified" : verified ? "Verified against recorded GDS evidence" : "Needs review");
         }
@@ -177,7 +190,7 @@ public sealed class ReconciliationService(GdsDbContext db, TimeProvider clock)
         foreach (var b in bookings.Where(b => b.Channel == "redbus" && b.Trip!.TravelDate >= inv.PeriodStart && b.Trip.TravelDate <= inv.PeriodEnd && !invoicePnrs.Contains(b.Pnr)))
         {
             fin.TryGetValue(b.Id, out var f);
-            var l = new OtaInvoiceLine { LineKey = $"missing:{b.Id}", Pnr = b.Pnr, Section = "missing_in_ota", ExpectedDoj = b.Trip!.TravelDate, ExpectedFare = f?.NetFare ?? b.TotalFare };
+            var l = new OtaInvoiceLine { LineKey = $"missing:{b.Id}", Pnr = b.Pnr, Section = "missing_in_ota", ExpectedDoj = BoardingDate(b), ExpectedFare = f?.NetFare ?? b.TotalFare };
             Set(l, b, "unmatched_gds", ["missing_in_ota"], "GDS RedBus PNR absent from uploaded statement");
             inv.Lines.Add(l);
         }

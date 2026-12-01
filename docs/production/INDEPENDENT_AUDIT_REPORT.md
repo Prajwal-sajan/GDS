@@ -61,6 +61,39 @@ The audit **disproved** the previous "internal backlog closed" claim. It found 6
   - There is no disaster-recovery rehearsal across availability zones.
 - **The GST rate inference (A-06):** GST is derived as `total − Σbase` per booking. That is correct for this dataset (a uniform 5%), but finance should confirm it before the repair is run on production data.
 
+## Follow-up verification (2026-12-01)
+Items from the list above that were closed locally, with evidence:
+
+| Item | Result | Evidence |
+|---|---|---|
+| Concurrent browser sessions | **Verified.** Two agent browsers raced for one seat, and a staff counter raced an agent browser. Exactly one sale was made each time and the loser got an error. | `e2e/audit-concurrency.spec.ts` (3 tests, passing); commit `288731c` |
+| Sell tickets screen | **Verified** by click-through: nav → service → seat → passenger → book, with the agent ledger checked. | same |
+| Stale browser specs | Repointed to the panels' current routes. The "User activation" screen was only reachable by URL; it is now linked from Settings. | `e2e/business.spec.ts` |
+| Redis outage | **Verified.** With Redis stopped, readiness stays at 200 with `degraded=true`, and the full RedBus flow passes (search, block, duplicate block refused, confirm, idempotent confirm, partial/full cancel). After restart the API reconnects within 60 s and the flow passes again. | `modern/scripts/redis-outage-drill.ps1` |
+| Time-zone / overnight routes | **2 defects fixed (T-03).** The refund quote and the loyalty-upgrade window read the bare route template and ignored per-trip delays and stage overrides; the actual cancellation used the effective timetable. On a delayed trip, staff were quoted a refund that differed from the amount paid. | `TimeEdgeTests` T01–T04 |
+| OTA invoice matching | **2 false-mismatch defects fixed (T-05).** (1) Every legitimate partial cancellation was flagged as a `status` mismatch. (2) RedBus `doj` is the boarding date, so day-2 pickups were always flagged as a `doj` mismatch; matching now uses the boarding date. | `TimeEdgeTests.T05` |
+| Test hygiene | The metrics PII assertion failed whenever the chosen seat was named `1` (it matched `le="1"`). It now checks label names instead. | `MetricsTests` |
+
+- **Backend suite:** 115/115.
+- **Browser:**
+  - `audit-concurrency` + `business` specs pass, but not yet in one run: the three Accounts tests were each confirmed in a separate run.
+  - A full 17-test run in one pass trips the login rate limit (`Auth:LoginPerMinute=20`, HTTP 429), as designed. The test environment needs a higher limit.
+
+**Residual design limits (accepted, not defects):**
+- While Redis is down, cache invalidations are skipped. After reconnect, a stale entry is bounded by its TTL: seat layout 10 s, search 30 s, city catalogue 10 min.
+- An OTA invoice with *several* `pax_cancelled` lines for one PNR compares each line against the booking's total cancellation charge, so it may need manual review.
+
+**Still not verifiable locally:**
+- staging infrastructure, load and restore drills, and staging browser runs;
+- the RedBus sandbox and certification;
+- a payment gateway;
+- real notification delivery;
+- finance GST sign-off;
+- the H-08 and MFA decisions;
+- operator UAT.
+
+CRM, Sarathi (answers were confirmed only against live data in the browser), payroll and most report formulas still rely on the existing tests only.
+
 ## Remaining risks and open decisions
 - **H-08: no double-entry journal.** Money correctness is enforced by check constraints and reconciliation tests, not by a balanced ledger. A-01 is exactly the class of bug a journal would have prevented structurally.
 - **MFA** is not implemented for staff or owners.

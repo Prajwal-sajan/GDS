@@ -63,7 +63,8 @@ public static partial class BookingActionsEndpoints
             var route = await inv.LoadRouteAsync(trip.RouteId);
             var tz = (await inv.TenantAsync()).TimeZone;
             var bp = route.Stages.First(s => s.Id == b.BoardingStageId);
-            var hrs = (TripClock.ToUtc(TripClock.Local(trip.TravelDate, bp.Day, bp.Time), tz) - DateTime.UtcNow).TotalHours;
+            // Must match InventoryService.CancelAsync exactly: read through the trip's effective timetable (delays/stage overrides).
+            var hrs = (new TripTimetable(trip).StageUtc(bp, tz) - DateTime.UtcNow).TotalHours;
             var pct = by == "operator" ? 100m : 100m - CancellationPolicy.ChargePercent(b.CancellationPolicy, hrs);
             var paid = b.Passengers.Where(p => p.Status == "CONFIRMED").Sum(p => p.Fare);
             return Results.Ok(new { refund_pct = pct, paid, refund = Math.Round(paid * pct / 100m, 2), hours_before = Math.Round(hrs, 1),
