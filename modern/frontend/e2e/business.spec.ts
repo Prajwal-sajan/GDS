@@ -234,7 +234,7 @@ test("accounts receivables: channel filter, ledger dialog records a confirmed pa
 // the snapshot guards layout/styling, not numbers. Regenerate intentionally with: npx playwright test --update-snapshots
 test("visual: login screen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("form.login")).toHaveScreenshot("login.png", { maxDiffPixelRatio: 0.01 });
+  await expect(page.locator("form.auth-card")).toHaveScreenshot("login.png", { maxDiffPixelRatio: 0.01 });
 });
 
 test("visual: reports shell with data masked", async ({ page, request }) => {

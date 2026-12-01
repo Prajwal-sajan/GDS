@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { activate, api, ApiError, getKey, login, logout, setKey, type Attempt, type Me, type OutboxRow, type RedBusStatus, type TripRow } from "./api";
 
 import { CommsPanel, CrmPanel, LedgerPanel, ReportsPanel, SarathiPanel, UsersPanel } from "./Business";
@@ -66,7 +66,7 @@ export default function App() {
       .finally(() => clearTimeout(timer));
     return () => { stale = true; clearTimeout(timer); ctl.abort(); };
   }, [key, signOut, meTry]);
-  if (!key) return <div className="interim"><Login onLogin={(k) => { setKey(k); setKeyState(k); }} /></div>;
+  if (!key) return <Login onLogin={(k) => { setKey(k); setKeyState(k); }} />;
   if (meError) return (
     <div className="interim"><div className="login"><h2>Cannot reach JourneyOS</h2><p className="err">{meError}</p>
       <button onClick={() => setMeTry((n) => n + 1)}>Retry</button> <button onClick={signOut}>Sign out</button></div></div>
@@ -172,38 +172,67 @@ function Login({ onLogin }: { onLogin: (k: string) => void }) {
   const [mode, setMode] = useState<"user" | "invite" | "key">("user");
   const [f, setF] = useState({ tenant: "demo", phone: "", password: "", key: "", code: "", confirm: "" });
   const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const submit = async () => {
     setError(undefined);
     if (mode === "key") { if (f.key.trim()) onLogin(f.key.trim()); return; }
+    setBusy(true);
     try {
       if (mode === "invite") {
         if (f.password !== f.confirm) throw new Error("Passwords do not match");
         onLogin((await activate(f.tenant, f.phone, f.code, f.password)).token);
       } else onLogin((await login(f.tenant, f.phone, f.password)).token);
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e);
+      setError(m === "HTTP 429" ? "Too many attempts. Please wait a minute and try again." : m);
+    } finally { setBusy(false); }
   };
+  const field = (label: string, input: ReactNode) => <label className="auth-field"><span>{label}</span>{input}</label>;
+  const titles = { user: ["Welcome back", "Sign in to manage your fleet, schedules and bookings."], invite: ["Activate your account", "Use the one-time code from your administrator."], key: ["Service access", "For automation and break-glass access only."] } as const;
   return (
-    <form className="login" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <h1>JourneyOS</h1>
-      <div className="row">
-        <button type="button" className={mode === "user" ? "active" : "link"} onClick={() => setMode("user")}>User sign-in</button>
-        <button type="button" className={mode === "invite" ? "active" : "link"} onClick={() => setMode("invite")}>Activate with invite code</button>
-        <button type="button" className={mode === "key" ? "active" : "link"} onClick={() => setMode("key")}>Service key</button>
-      </div>
-      {mode !== "key" ? <>
-        <label>Operator code<input value={f.tenant} onChange={(e) => setF({ ...f, tenant: e.target.value })} aria-label="Operator code" /></label>
-        <label>Phone<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="numeric" aria-label="Phone" required /></label>
-        {mode === "invite" && <label>Invite code<input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} autoComplete="one-time-code" aria-label="Invite code" required /></label>}
-        <label>{mode === "invite" ? "New password (min 10)" : "Password"}<input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} aria-label="Password" required minLength={mode === "invite" ? 10 : undefined} autoComplete={mode === "invite" ? "new-password" : "current-password"} /></label>
-        {mode === "invite" && <label>Confirm password<input type="password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} aria-label="Confirm password" required autoComplete="new-password" /></label>}
-        {mode === "invite" && <p className="muted">Your administrator gives you a one-time code (valid 72 h). You choose your own password.</p>}
-      </> : <>
-        <label>Admin key<input type="password" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} autoComplete="off" aria-label="Admin key" /></label>
-        <p className="muted">Service keys are for automation and break-glass access.</p>
-      </>}
-      <button type="submit">{mode === "invite" ? "Activate & sign in" : "Sign in"}</button>
-      {error && <p className="error" role="alert">{error}</p>}
-    </form>
+    <div className="auth">
+      <aside className="auth-brand" aria-hidden="true">
+        <div className="auth-logo"><span>J</span>JourneyOS</div>
+        <div className="auth-pitch">
+          <h2>Run every departure<br />from one place.</h2>
+          <p>Inventory, OTA sync, crew, accounts and passenger care — live and in sync.</p>
+          <ul>
+            <li>Real-time seat inventory across channels</li>
+            <li>Automated OTA reconciliation</li>
+            <li>Payroll, CRM and loyalty built in</li>
+          </ul>
+        </div>
+        <small>© {new Date().getFullYear()} JourneyOS</small>
+      </aside>
+      <main className="auth-main">
+        <form className="auth-card" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <h1>JourneyOS</h1>
+          <div className="auth-head"><h2>{titles[mode][0]}</h2><p>{titles[mode][1]}</p></div>
+          <div className="auth-tabs">
+            <button type="button" aria-pressed={mode === "user"} className={mode === "user" ? "active" : ""} onClick={() => setMode("user")}>User sign-in</button>
+            <button type="button" aria-pressed={mode === "invite"} className={mode === "invite" ? "active" : ""} onClick={() => setMode("invite")}>Activate with invite code</button>
+            <button type="button" aria-pressed={mode === "key"} className={mode === "key" ? "active" : ""} onClick={() => setMode("key")}>Service key</button>
+          </div>
+          {mode !== "key" ? <>
+            {field("Operator code", <input value={f.tenant} onChange={(e) => setF({ ...f, tenant: e.target.value })} aria-label="Operator code" autoComplete="organization" />)}
+            {field("Phone", <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="numeric" aria-label="Phone" placeholder="10-digit mobile" autoComplete="tel" required autoFocus />)}
+            {mode === "invite" && field("Invite code", <input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} autoComplete="one-time-code" aria-label="Invite code" required />)}
+            {field(mode === "invite" ? "New password (min 10)" : "Password", <div className="auth-pw">
+              <input type={showPw ? "text" : "password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} aria-label="Password" required minLength={mode === "invite" ? 10 : undefined} autoComplete={mode === "invite" ? "new-password" : "current-password"} />
+              <button type="button" className="auth-eye" onClick={() => setShowPw(!showPw)} aria-label={showPw ? "Hide password" : "Show password"}>{showPw ? "Hide" : "Show"}</button>
+            </div>)}
+            {mode === "invite" && field("Confirm password", <input type="password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} aria-label="Confirm password" required autoComplete="new-password" />)}
+            {mode === "invite" && <p className="auth-note">Codes are valid for 72 hours. You choose your own password.</p>}
+          </> : <>
+            {field("Admin key", <input type="password" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} autoComplete="off" aria-label="Admin key" />)}
+          </>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button type="submit" className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "invite" ? "Activate & sign in" : "Sign in"}</button>
+          <p className="auth-foot">Protected by session encryption · Need access? Contact your administrator.</p>
+        </form>
+      </main>
+    </div>
   );
 }
 
