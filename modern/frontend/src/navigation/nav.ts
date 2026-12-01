@@ -33,6 +33,8 @@ export const SUB: NavItem[] = [
 export interface SettingsItem { key: string; label: string; desc: string; icon: string; color: string; roles: Role[] }
 export const SETTINGS_MENU: SettingsItem[] = [
   { key: "team-access", label: "Team & access", desc: "Staff, agents, branches and who can do what", icon: "users", color: "violet", roles: ADMIN },
+  // Audit: invite codes are the only way to activate users while SMS OTP is unavailable; the screen had become reachable by URL only.
+  { key: "user-activation", label: "User activation", desc: "Issue one-time invite codes so users set their own password", icon: "lock", color: "violet", roles: ADMIN },
   { key: "branding", label: "Branding", desc: "Logo, colors, fonts & signin page", icon: "brush", color: "pink", roles: ADMIN },
   { key: "configuration", label: "Configuration", desc: "Notifications, alerts, loyalty & bot settings", icon: "sliders", color: "gray", roles: ADMIN },
   { key: "integrations", label: "Integrations", desc: "RedBus provider, outbox, resync & delivery attempts", icon: "key", color: "violet", roles: ALL },

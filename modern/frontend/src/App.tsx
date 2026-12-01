@@ -150,7 +150,7 @@ function resolveView(seg: string[], me: Me, signOut: () => void): { el?: JSX.Ele
     [/^settings\/whatsapp$/, ["owner", "admin"], () => <WhatsAppPage />, true],
     [/^settings\/switch-user$/, ALL_R, () => <SwitchUserPage />, true],
     [/^settings\/team-access(\/.*)?$/, ["owner", "admin"], () => <TeamAccessPage key={path} parts={seg.slice(2)} />, true],
-    [/^settings\/users-legacy-panel$/, ["owner", "admin"], () => <UsersPanel me={me} />],
+    [/^settings\/(users-legacy-panel|user-activation)$/, ["owner", "admin"], () => <UsersPanel me={me} />],
     [/^settings\/integrations$/, ALL_R, () => <>{integ}<RedBusPanel onUnauthorized={signOut} /></>],
     [/^settings\/integrations\/outbox$/, ALL_R, () => <>{integ}<OutboxPanel /></>],
   ];

@@ -71,16 +71,16 @@ test("CRM search validates input and never lists customers without a query", asy
 
 test("reports, Sarathi and users render from live data", async ({ page, request }) => {
   await signInUser(page, await provision(request, "admin"));
-  await page.goto("/#/dailyops");
+  await page.goto("/#/dailyops-panel");
   await expect(page.getByTestId("kpi-Seats")).toBeVisible();
   await page.getByLabel("Report").selectOption("daily-ops");
   await expect(page.getByRole("heading", { name: "Fleet" })).toBeVisible();
 
   await open(page, "sarathi");
   await page.getByRole("button", { name: "How many passengers travelled this week?" }).click();
-  await expect(page.getByTestId("sarathi-answer")).toContainText("passengers travelled in the last 7 days");
+  await expect(page.getByText(/\d+ passengers travelled in the last 7 days on \d+ trips/)).toBeVisible();
 
-  await open(page, "users");
+  await page.goto("/#/settings/user-activation");
   await expect(page.getByRole("cell", { name: "booking_executive" })).toBeVisible(); // imported legacy role shown alongside mapped role
 });
 
@@ -89,7 +89,7 @@ test("admin issues invite; user activates with own password; code is single-use"
   const u = await request.post(`${API}/api/admin/iam/users`, { headers: { "X-Admin-Key": KEY }, data: { phone, name: `E2E Invitee ${phone}`, role: "accounts", status: "ACTIVE" } });
   expect(u.ok()).toBeTruthy();
   await signInUser(page, await provision(request, "admin"));
-  await open(page, "users");
+  await page.goto("/#/settings/user-activation");
   await page.getByRole("row", { name: new RegExp(phone) }).getByRole("button", { name: "Issue invite" }).click();
   const code = ((await page.getByTestId("invite-code").locator("code").textContent()) ?? "").trim();
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
@@ -115,7 +115,7 @@ test("admin issues invite; user activates with own password; code is single-use"
 
 test("profit report states its expense basis", async ({ page, request }) => {
   await signInUser(page, await provision(request, "admin"));
-  await page.goto("/#/dailyops");
+  await page.goto("/#/dailyops-panel");
   await expect(page.getByTestId("expense-basis")).toContainText("route-template estimate");
 });
 
@@ -239,7 +239,7 @@ test("visual: login screen", async ({ page }) => {
 
 test("visual: reports shell with data masked", async ({ page, request }) => {
   await signInUser(page, await provision(request, "viewer"));
-  await page.goto("/#/dailyops");
+  await page.goto("/#/dailyops-panel");
   await expect(page.getByTestId("kpi-Seats")).toBeVisible();
   await expect(page).toHaveScreenshot("reports.png", {
     fullPage: false, maxDiffPixelRatio: 0.02,
