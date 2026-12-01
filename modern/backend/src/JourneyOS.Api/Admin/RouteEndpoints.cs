@@ -142,8 +142,11 @@ public static class RouteEndpoints
             var r = await s.DuplicateRouteAsync(id, i.ServiceNumber, h.User.Identity!.Name!);
             return Results.Ok(new { id = r.Id, serviceNumber = r.ServiceNumber, status = r.Status });
         }).RequireAuthorization(Policies.Operations);
-        g.MapPost("/routes/{id:long}/delete-otp", (long id, StepUpService otp, HttpContext h) =>
-            Results.Ok(otp.Request(h.User.Identity!.Name!, $"route_delete_{id}"))).RequireAuthorization(Policies.Operations);
+        // DEF-021: an OTP was issued for routes that do not exist.
+        g.MapPost("/routes/{id:long}/delete-otp", async (long id, StepUpService otp, GdsDbContext db, HttpContext h) =>
+            await db.Routes.AnyAsync(r => r.Id == id)
+                ? Results.Ok(otp.Request(h.User.Identity!.Name!, $"route_delete_{id}"))
+                : throw new GdsException("NOT_FOUND", "Route not found", 404)).RequireAuthorization(Policies.Operations);
         g.MapDelete("/routes/{id:long}", async (long id, string? otp, StepUpService step, RouteEditService s, HttpContext h) =>
         {
             if (!step.Check(h.User.Identity!.Name!, $"route_delete_{id}", otp)) throw new GdsException("FORBIDDEN", "Valid OTP required to delete route", 403);

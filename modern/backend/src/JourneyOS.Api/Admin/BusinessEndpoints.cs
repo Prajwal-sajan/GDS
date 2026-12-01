@@ -195,6 +195,8 @@ public static class BusinessEndpoints
         });
         ac.MapPost("/ledger", async (LedgerInput i, GdsDbContext db, ReportsService s, HttpContext h) =>
         {
+            // DEF-020: a missing channelKey crashed with 500 (null dereference) instead of a validation error.
+            if (string.IsNullOrWhiteSpace(i.ChannelKey)) throw new GdsException("VALIDATION", "channelKey is required");
             await s.LedgerAsync(i.ChannelKey); // validates key format
             if (i.Type is not ("credit" or "debit")) throw new GdsException("VALIDATION", "type must be credit or debit");
             if (i.Amount <= 0 || i.Amount > 100_000_000) throw new GdsException("VALIDATION", "Amount must be positive");

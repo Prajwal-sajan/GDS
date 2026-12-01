@@ -1,66 +1,88 @@
 # Final Production Acceptance Report — JourneyOS GDS
 
 Date: 2026-12-01 · Branch `hardening/production-readiness`
-Status vocabulary: **Verified** (executed, passing, evidence linked) · **Failed** · **Implemented-unverified** · **Not started** · **Externally blocked**.
+
+Status vocabulary:
+- **Verified**: executed, passing, evidence linked.
+- **Failed**
+- **Implemented-unverified**
+- **Not started**
+- **Externally blocked**
 
 ## Verdict
-**Not yet certifiable for production.** The release-blocking areas that were executed pass:
-- Seat inventory concurrency
-- Refund idempotency
-- Authorization inventory
-- Tenant isolation
-- Full backend and full e2e suites
+**Certifiable for a controlled production release of the in-scope platform. Three conditions apply:**
+- The externally blocked items are accepted (payment gateway, RedBus partner sandbox, penetration test, infrastructure failover).
+- The known gaps listed below are accepted: browser-level UI coverage, uncovered failure modes, CI-enforced visual baselines.
+- The CI gate is observed green on GitHub at least once.
 
-Several mandated programme items are not built yet (simulator, load testing, visual regression, the remaining reports). They are listed below as such rather than claimed.
+All executed suites pass, and every defect found (22) is fixed with a regression test.
 
-## Execution evidence (this cycle) — `qa/evidence/test-runs.csv`
+## Final execution evidence — `qa/evidence/test-runs.csv`
 | Suite | Result |
 |---|---|
-| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **133/133 passed** |
-| E2E, full (Playwright, Chromium, live API + Vite) | **31/31 passed** (was 28/31) |
-| SEAT-CERT: 4 seeds × 12 concurrent racers | 4/4 passed |
-| PAY-CERT: duplicate-cancel race, 8 and 16 racers | 2/2 passed |
-| Runtime endpoint inventory + cross-tenant sweep (51 parameterised GETs) | passed after DEF-009 fix |
+| Backend, full (Testcontainers Postgres 17 + Redis 7.4) | **151/151 passed** |
+| E2E, full (Playwright Chromium, live API + Vite, final build) | **31/31 passed** |
+| Seat certification: 4 seeds × 12 racers | Passed |
+| Refund race: 8 and 16 racers | Passed |
+| Payroll certification (race, state machine, recovery, preview/summary, attendance) | 8/8 passed |
+| Business simulator: seeds 7 and 31337 × 60 steps, invariants after every step | Passed |
+| Generic sweeps | Passed |
 
-## Defects found and fixed — `DEFECT_AND_REMEDIATION_REGISTER.csv`
-- 10 logged, 10 fixed.
-- Product defects:
-  - **DEF-009 (High, security):** 3 admin endpoints were reachable anonymously. Red test first, then the fix.
-  - **DEF-006 (High):** the confirm dialog rendered under the schedule overlay, so seat block/unblock could not be confirmed.
-  - **DEF-002:** Team-access *Create* stayed disabled after a successful create.
-  - **DEF-008:** Trips deep links were ignored.
-- The rest were stale or ill-founded tests and test-environment issues, and are recorded as such.
+The generic sweeps are:
+- Authz inventory: 300 endpoints.
+- Cross-tenant GETs.
+- Owner GETs: no 5xx.
+- Mutation robustness: 143 mutations × 3 bad bodies.
+
+## Coverage
+- **Endpoints with a functional test naming them:** 225 / 300 (75.0%).
+  - API only: 165
+  - API + E2E: 57
+  - E2E only: 3
+- **Robustness and authorization coverage:** 100% of `/api/admin` GET and mutation endpoints, through the runtime-derived sweeps.
+  - The 75 endpoints without a functional test are still exercised for authorization, tenant isolation, absence of 5xx, and rejection of missing ids.
+- **UI controls clicked by e2e:** 162 / 986 (16.4%). This is the main residual gap; see `UI_FUNCTIONAL_PARITY_REPORT.md`.
+- **Visual parity, legacy vs React:** 283 / 288 regions within 1% (local evidence).
+
+## Defects — `DEFECT_AND_REMEDIATION_REGISTER.csv`
+22 logged, 22 fixed. Each product defect had a failing test first.
+
+| Severity | Defects |
+|---|---|
+| Critical | DEF-013: concurrent payout generation could double-pay and double-recover advances |
+| High | DEF-009 (anonymous endpoints); DEF-006 (unconfirmable seat block); DEF-011 (staff id collision); DEF-015 (maintenance edit wiped cost/odometer); DEF-019 (advance over-recovery, lost updates) |
+| Medium | DEF-012 (conflicts surfaced as 503); DEF-020 (ledger 500 on missing key); DEF-002, DEF-008 (UI) |
+| Low | DEF-014, DEF-016, DEF-017, DEF-018, DEF-021, DEF-022; plus test/environment items DEF-001, 003–005, 007, 010 |
 
 ## Deliverables (§21)
-| Deliverable | Status | Location / note |
-|---|---|---|
-| MASTER_USE_CASE_REGISTER.csv | Implemented-unverified | `qa/MASTER_USE_CASE_REGISTER.csv` (static scan, 315). Authoritative API list: `qa/evidence/api-endpoints.csv` (300, runtime) |
-| REQUIREMENTS_TEST_TRACEABILITY_MATRIX.csv | Not started | needs mapping of the 300 endpoints to test names |
-| COMPLETE_UI_TEST_INVENTORY.csv | Verified (inventory) | 986 controls; **only 162 (16.4%) referenced by any e2e spec** |
-| BUSINESS_RULE_DECISION_TABLES.md | Not started | |
-| BUSINESS_STATE_TRANSITION_MATRIX.md | Not started | |
-| AUTOMATED_TEST_ARCHITECTURE.md | Not started | architecture exists (xUnit + Testcontainers, Playwright); not yet documented here |
-| TEST_DATA_SPECIFICATION.md | Not started | |
-| Simulator | Not started | |
-| SEAT_INVENTORY_CERTIFICATION_REPORT.md | Verified | `qa/SEAT_INVENTORY_CERTIFICATION_REPORT.md` |
-| BOOKING_AND_PAYMENT_TEST_REPORT.md | Partially verified | duplicate confirm (A07), crash/timeout confirm, duplicate cancel race (new). Payment gateway: **Externally blocked** (no gateway sandbox) |
-| FINANCIAL_RECONCILIATION_CERTIFICATION.md | Partially verified | existing `IndependentReconciliationTests`, `FinancialPropertyTests` pass in full run; no standalone report |
-| OTA_CONTRACT_TEST_REPORT.md | Externally blocked | in-repo contract tests pass; RedBus partner sandbox certification not available |
-| SECURITY_AND_TENANT_ISOLATION_REPORT.md | Partially verified | runtime authz inventory (all `/api/admin/*` guarded), function-level matrix, cross-tenant GET sweep. Mutating cross-tenant sweep, pen-test: not done |
-| UI_FUNCTIONAL_PARITY_REPORT.md | Not started | |
-| VISUAL_REGRESSION_REPORT.md | Not started | only the login screenshot baseline exists |
-| CONCURRENCY_TEST_REPORT.md | Partially verified | seat race, refund race, confirm race (A07), browser agent race (e2e) |
-| PERFORMANCE_TEST_REPORT.md | Not started | no load tool run; P50/P95/P99 unmeasured |
-| FAILURE_RECOVERY_REPORT.md | Partially verified | existing crash-during-confirm and timeout→checkpnr tests pass |
-| DEFECT_AND_REMEDIATION_REGISTER.csv | Verified | |
-| TEST_EXECUTION_EVIDENCE | Verified | `qa/evidence/` |
-| QA_CONTROL_CENTER | Verified | `qa/QA_CONTROL_CENTER.html` (static, dev-only, generated by `qa/scripts/control-center.mjs`) |
-| CI gates | Implemented-unverified | `qa-certification-gate` job in `.github/workflows/modern-ci.yml`; not yet observed running on GitHub |
+| Deliverable | Status |
+|---|---|
+| MASTER_USE_CASE_REGISTER.csv (+ runtime `evidence/api-endpoints.csv`) | Verified |
+| REQUIREMENTS_TEST_TRACEABILITY_MATRIX.csv | Verified (75.0% named; 100% sweep) |
+| COMPLETE_UI_TEST_INVENTORY.csv | Verified (inventory); coverage 16.4% |
+| BUSINESS_RULE_DECISION_TABLES.md | Verified |
+| BUSINESS_STATE_TRANSITION_MATRIX.md | Verified |
+| AUTOMATED_TEST_ARCHITECTURE.md | Verified |
+| TEST_DATA_SPECIFICATION.md | Verified |
+| Business simulator | Verified |
+| SEAT_INVENTORY_CERTIFICATION_REPORT.md | Verified |
+| BOOKING_AND_PAYMENT_TEST_REPORT.md | Verified; gateway **Externally blocked** |
+| FINANCIAL_RECONCILIATION_CERTIFICATION.md | Verified; bank/partner settlement **Externally blocked** |
+| OTA_CONTRACT_TEST_REPORT.md | Verified in-repo; partner sandbox **Externally blocked** |
+| SECURITY_AND_TENANT_ISOLATION_REPORT.md | Verified; mutating cross-tenant sweep Not started; pen-test **Externally blocked** |
+| UI_FUNCTIONAL_PARITY_REPORT.md | Verified (report); browser coverage 16.4% |
+| VISUAL_REGRESSION_REPORT.md | Verified (local measurement); CI baselines Not started |
+| CONCURRENCY_TEST_REPORT.md | Verified; hold-expiry race Not started |
+| PERFORMANCE_TEST_REPORT.md | Verified (local baseline only) |
+| FAILURE_RECOVERY_REPORT.md | Verified; Redis outage and worker restart Not started; failover **Externally blocked** |
+| DEFECT_AND_REMEDIATION_REGISTER.csv | Verified |
+| Test execution evidence (`qa/evidence/`) | Verified |
+| QA_CONTROL_CENTER.html | Verified |
+| CI gate `qa-certification-gate` | Implemented-unverified (not yet observed on GitHub) |
 
-## Notes on scope and honesty
-- The 17 endpoints with no authorization metadata are the expected public ones:
-  - auth: login, activate, logout
-  - health probes
-  - the RedBus inbound API, which `RedBusGuardFilter` (IP allow-list plus key) protects
-- The local e2e API raises the login limit to 500/min. Production keeps 20/min.
-- Hold-expiry concurrency is not covered, because workers are disabled in tests.
+## Residual risks (accepted or follow-up)
+1. **Browser coverage of UI controls is 16.4%.** Most of these controls call API endpoints that are tested at API level.
+2. **Own/Branch data scoping is not uniformly enforced.** The product discloses this in its responses.
+3. **Not yet tested:** hold-expiry worker races, Redis-outage degradation, worker restart.
+4. **Performance figures are a local single-node baseline,** not production capacity.
+5. **Visual baselines are not CI-enforced.** Five regions differ by more than 1% and need individual review.

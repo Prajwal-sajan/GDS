@@ -1,0 +1,14 @@
+# Failure and Recovery Report
+
+| Failure | Expected behaviour | Evidence | Status |
+|---|---|---|---|
+| PostgreSQL unavailable | 503 STORE_UNAVAILABLE, no partial commit | `OperationsTests.Postgres_unavailable_returns_503_without_partial_commit` | **Verified** |
+| Constraint / serialization / deadlock conflict | 409 CONFLICT (not 503) | DEF-012; payroll race | **Verified (fixed)** |
+| Crash during confirm | No double sale; `checkpnr` resolves | `FailureAndParserTests` | **Verified** |
+| Partner timeout on confirm | Idempotent retry | A07 / failure tests | **Verified** |
+| Corrupt or encrypted PDF upload | 422 with reason; nothing stored | `ReconciliationLifecycleTests` | **Verified** |
+| Malformed or wrong-typed JSON on any admin mutation | 4xx, never 5xx | Mutation sweep (DEF-020) | **Verified (fixed)** |
+| Schema migration upgrade path | Migrates forward cleanly | `MigrationUpgradeTests` | **Verified** |
+| Redis outage | Degraded caching, API still serves | — | Not started |
+| Hold-expiry worker crash / restart | Holds released after restart | — | Not started |
+| Region / node failover | — | Infra not provisioned | **Externally blocked** |

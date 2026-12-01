@@ -739,6 +739,8 @@ public static class SettingsEndpoints
         g.MapDelete("/settings/branding/assets/{asset}", async (string asset, HttpContext h, GdsDbContext db) =>
         {
             var a = await ActorOf(db, h.User); Require(a, "settings.modify");
+            // DEF-022: unknown asset names were accepted (200) on delete; validate like upload does.
+            if (asset is not ("mobile_logo" or "desktop_logo" or "dark_logo" or "favicon" or "signin_background")) throw Fail("Unknown branding asset");
             var existing = await Obj(db, "branding"); var assets = existing["assets"] as JsonObject ?? new JsonObject();
             if (!assets.ContainsKey(asset)) return J(new JsonObject { ["success"] = true });
             assets.Remove(asset); existing["assets"] = assets.DeepClone(); await SetDoc(db, "branding", existing);

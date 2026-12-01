@@ -105,6 +105,40 @@ public sealed class EndpointInventoryAndIsolationTests(GdsFixture fx)
 
     private static string Trim(string s) => s.Length > 240 ? s[..240] : s;
 
+    /// <summary>
+    /// ROBUSTNESS sweep over every admin mutation (POST/PUT/PATCH/DELETE): called by the owner with non-existent identifiers and
+    /// with an empty, a malformed-JSON and a wrong-typed body. Oracle: never 5xx (bad input is the client's fault → 4xx), and no
+    /// mutation against a non-existent id may succeed with 2xx. Session/identity and outbound-integration endpoints are excluded
+    /// because they act on the caller or contact third parties.
+    /// </summary>
+    [Fact]
+    public async Task Every_admin_mutation_rejects_bad_input_and_missing_ids_without_server_error()
+    {
+        var skip = new Regex(@"/(auth|switch-user|logout|sessions|impersonat|whatsapp/onboarding|subscriptions/\{[^}]+\}/test|ota-ratings/refresh|redbus/resync|integrations/.*/(sync|resync|push|test))", RegexOptions.IgnoreCase);
+        var muts = Endpoints()
+            .Where(e => e.RoutePattern.RawText!.TrimStart('/').StartsWith("api/admin", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Where(m => m is "POST" or "PUT" or "PATCH" or "DELETE")
+                .Select(m => (Method: m, Path: "/" + e.RoutePattern.RawText!.TrimStart('/'))))
+            .Where(x => !skip.IsMatch(x.Path)).Distinct().OrderBy(x => x.Path).ToList();
+        var owner = fx.Factory.Admin();
+        var failures = new List<string>();
+        var bodies = new (string Label, string? Json)[] { ("empty", "{}"), ("malformed", "{\"a\":"), ("wrongtype", "[1,2,3]") };
+        foreach (var (method, pattern) in muts)
+        {
+            var hasParam = pattern.Contains('{');
+            var url = Regex.Replace(pattern, @"\{\*?(\w+)(:[^}]*)?\??\}", m => m.Groups[2].Value.Contains("long") || m.Groups[2].Value.Contains("int") ? "999999999" : "zz-nonexistent-qa");
+            foreach (var (label, json) in bodies)
+            {
+                using var req = new HttpRequestMessage(new HttpMethod(method), url) { Content = new StringContent(json ?? "", Encoding.UTF8, "application/json") };
+                using var r = await owner.SendAsync(req);
+                var code = (int)r.StatusCode;
+                if (code >= 500) failures.Add($"{code} {method} {url} [{label}]: {Trim(await r.Content.ReadAsStringAsync())}");
+                else if (hasParam && r.IsSuccessStatusCode && label == "empty") failures.Add($"{code} {method} {url} [{label}] succeeded for a non-existent id");
+            }
+        }
+        Assert.True(failures.Count == 0, $"{failures.Count} problems across {muts.Count} mutations:\n" + string.Join("\n", failures));
+    }
+
     [Fact]
     public async Task Other_tenant_cannot_read_demo_resources_through_any_parameterised_get()
     {
