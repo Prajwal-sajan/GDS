@@ -1,5 +1,5 @@
 /* SaveTrip screenshot-first Schedules v6. All selectors scoped to avoid changing Routes v5. */
-.sx-schedules,.sx-backdrop,.sx-popoverlay{font-family:Inter,Arial,system-ui,sans-serif;color:#122342;--sx-blue:#2865f5;--sx-indigo:#4842f4;--sx-purple:#8033fb;--sx-line:#dee7fb;--sx-muted:#8294b4;--sx-soft:#f7faff}
+.sx-schedules,.sx-backdrop,.sx-popoverlay{font-family:var(--font-ui);color:#122342;--sx-blue:#2865f5;--sx-indigo:#4842f4;--sx-purple:#8033fb;--sx-line:#dee7fb;--sx-muted:#8294b4;--sx-soft:#f7faff}
 .sx-schedules *, .sx-backdrop *, .sx-popoverlay *{box-sizing:border-box}
 .sx-schedules .sx-svg,.sx-backdrop .sx-svg{display:inline-block;vertical-align:-.19em;flex:none}
 .sx-schedules button,.sx-backdrop button{cursor:pointer;font:inherit}

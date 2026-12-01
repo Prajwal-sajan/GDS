@@ -1,5 +1,5 @@
 /* CRM v8 screenshot-first visual layer. Every selector is scoped to cv8. */
-.cv8-page {color:#101a2f;font-family:Poppins,Arial,sans-serif;min-height:calc(100vh - 180px)}
+.cv8-page {color:#101a2f;font-family:var(--font-ui);min-height:calc(100vh - 180px)}
 .cv8-page button,.cv8-overlay button{font:inherit;cursor:pointer}
 .cv8-searchpanel{background:white;border:1px solid #e0e5f0;border-radius:23px;box-shadow:0 2px 4px #142b4b1c;margin:2px 0 22px;padding:17px 18px 10px}
 .cv8-search-main{display:flex;align-items:center;gap:15px;flex-wrap:wrap;min-height:63px}
@@ -38,7 +38,7 @@
 .cv8-pax{display:flex;align-items:flex-start;gap:10px;min-width:225px}.cv8-pax>div{display:flex;flex-direction:column;gap:4px}.cv8-initial{height:39px;width:39px;border-radius:50%;background:#ff7100;color:#fff;display:grid;place-items:center;flex:none}.cv8-pax .cv8-tiny-blue{width:33px;height:33px;border-radius:8px;flex:none}
 .cv8-muted{font-size:11px;color:#8a9db7;margin-top:4px}.cv8-link{display:inline-flex;align-items:center;gap:5px;color:#236cf0;background:none;border:0;padding:0;font-size:15px;font-weight:700}.cv8-route{max-width:210px;line-height:1.8;color:#314057}.cv8-route span{color:#9dabbf;margin:0 8px}.cv8-small-btn{border:1px solid #cfe0ff;background:#eef5ff;color:#1e63ee;border-radius:12px;padding:7px}.cv8-none{text-align:center;color:#8496b0;padding:30px!important}
 /* Booking overlay and independent scroll regions */
-body.cv8-locked{overflow:hidden}.cv8-overlay{position:fixed;inset:0;background:#000c;display:flex;justify-content:center;align-items:center;z-index:2000;padding:18px 28px;font-family:Poppins,Arial,sans-serif;color:#17213a}
+body.cv8-locked{overflow:hidden}.cv8-overlay{position:fixed;inset:0;background:#000c;display:flex;justify-content:center;align-items:center;z-index:2000;padding:18px 28px;font-family:var(--font-ui);color:#17213a}
 .cv8-dialog{width:min(1710px,100%);height:min(835px,96vh);min-height:450px;border-radius:18px;background:white;display:flex;flex-direction:column;box-shadow:0 16px 45px #0004;overflow:hidden;position:relative}
 .cv8-dialog-hd{flex:none;padding:22px 36px 15px;position:relative}.cv8-dialog-hd h2{font-size:23px;line-height:1.3;letter-spacing:-.4px;margin:0 0 8px;font-weight:700}.cv8-dialog-hd>div{font-size:16px;color:#72819c}.cv8-dialog-close{position:absolute;top:23px;right:25px;width:53px;height:53px;border:1px solid #e1e6ee;background:#fff;border-radius:50%;box-shadow:0 2px 4px #1720391c;color:#92a0b0;display:grid;place-items:center}
 .cv8-dialog-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:8px 35px 14px;overflow:hidden}

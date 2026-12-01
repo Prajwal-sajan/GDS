@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as signalR from "@microsoft/signalr";
-import { api, ApiError, getKey, type Assignment, type Fare, type InvoiceLine, type InvoiceRow, type RouteRow, type SeatRow, type Staff, type TripRow, type Vehicle } from "./api";
+import { api, ApiError, fresh, getKey, type Assignment, type Fare, type InvoiceLine, type InvoiceRow, type RouteRow, type SeatRow, type Staff, type TripRow, type Vehicle } from "./api";
 
 export const err = (e: unknown) => (e instanceof ApiError ? `Error ${e.status}: ${e.message}` : e instanceof Error ? e.message : String(e));
 export const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -9,12 +9,15 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
   const seq = useRef(0);
+  const first = useRef(true);
   const reload = useCallback(async () => {
     const mine = ++seq.current; // ignore responses that arrive after a newer request (e.g. date changed quickly)
     setError(undefined);
-    try { const d = await fn(); if (mine === seq.current) setData(d); } catch (e) { if (mine === seq.current) setError(err(e)); }
+    const initial = first.current; first.current = false;
+    try { const d = await (initial ? fn() : fresh(fn)); if (mine === seq.current) setData(d); } catch (e) { if (mine === seq.current) setError(err(e)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+  useEffect(() => { first.current = true; }, [reload]);
   useEffect(() => { void reload(); }, [reload]);
   return { data, error, reload };
 }

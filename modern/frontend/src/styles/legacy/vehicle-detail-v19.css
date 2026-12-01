@@ -1,4 +1,4 @@
-.vd19-root{--v19-ink:#172338;--v19-muted:#697e9d;--v19-line:#e0e8f2;--v19-canvas:#f3f6fa;--v19-purple:#5139fb;font-family:Inter,Poppins,Arial,system-ui,sans-serif;color:var(--v19-ink);font-size:16px;min-width:0}
+.vd19-root{--v19-ink:#172338;--v19-muted:#697e9d;--v19-line:#e0e8f2;--v19-canvas:#f3f6fa;--v19-purple:#5139fb;font-family:var(--font-ui);color:var(--v19-ink);font-size:16px;min-width:0}
 .vd19-root *{box-sizing:border-box}
 .vd19-root button,.vd19-root input,.vd19-root textarea,.vd19-root select{font:inherit}
 .vd19-root button{cursor:pointer}

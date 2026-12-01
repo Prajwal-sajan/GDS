@@ -1,5 +1,5 @@
 /* v40 Import Pickup Chart and print/share modal; scoped and isolated from GDS. */
-.pc40-overlay{font-family:Inter,Poppins,"Segoe UI",Arial,sans-serif;position:fixed;inset:0;z-index:420;
+.pc40-overlay{font-family:var(--font-ui);position:fixed;inset:0;z-index:420;
  background:#0c0f17ba;display:flex;align-items:center;justify-content:center;
  box-sizing:border-box;padding:22px;color:#13203a}
 .pc40-overlay *, .pc40-overlay *:before,.pc40-overlay *:after{box-sizing:border-box}

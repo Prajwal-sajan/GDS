@@ -219,7 +219,7 @@
 .sx48-cities .sx-light-card .sx-table{min-width:750px}
 .sx48-cities .sx-light-card .sx-table th{color:#5451e8;font-size:12px}
 .sx48-cities .sx-light-card .sx-table td{min-height:59px;padding:12px 10px}
-.sx48-cities .sx48-route-pairs td small{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.sx48-cities .sx48-route-pairs td small{font-family:var(--font-mono);font-size:12px}
 .sx48-cities .sx48-route-kind{display:block;width:fit-content;padding:4px 9px;background:#edf0ff;color:#4545e3;border-radius:18px;font-size:10px;font-weight:720}
 .sx48-cities .sx48-route-pairs input[type=number]{border:1px solid #d1deff;border-radius:23px;width:115px;min-height:40px;padding:7px 14px;font-size:13px}
 .sx48-cities .sx48-route-pairs button{border:1px solid #ffadb6;background:#fff;color:#dc2343;border-radius:9px;padding:7px}

@@ -1,4 +1,4 @@
-.ac10-root .rpt21-root{font-family:Poppins,Inter,Arial,sans-serif;color:#15243d;font-size:14px;max-width:100%;padding:2px 0 20px;--rpt21-line:#e1e9f3;--rpt21-soft:#e8edf5;--rpt21-blue:#2462f6}
+.ac10-root .rpt21-root{font-family:var(--font-ui);color:#15243d;font-size:14px;max-width:100%;padding:2px 0 20px;--rpt21-line:#e1e9f3;--rpt21-soft:#e8edf5;--rpt21-blue:#2462f6}
 .ac10-root .rpt21-top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin:7px 0 18px}
 .ac10-root .rpt21-heading{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .ac10-root .rpt21-heading h1{font-size:22px;color:#09162c;font-weight:600;line-height:1.2;margin:0;white-space:nowrap;letter-spacing:-.4px}

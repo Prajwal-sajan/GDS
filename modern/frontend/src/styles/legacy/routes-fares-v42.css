@@ -33,7 +33,7 @@
 .rv-root .rv-faretable .rv-btn.icon.danger{color:#ec2829;border:0;background:transparent;}
 .rv-root .rf42-previewpanel {display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:14px!important;background:#fff;border:1px solid #e0e7f2;border-radius:16px;overflow:visible!important;}
 .rv-root .rf42-previewpanel .rf42-bus,.rv-root .rf42-rule-diagram .rf42-bus{zoom:1!important;transform:none!important;}
-.rv-root .rf42-bus {display:flex;align-items:flex-start;justify-content:center;gap:15px;min-width:516px;width:max-content;font-family:Arial,sans-serif;}
+.rv-root .rf42-bus {display:flex;align-items:flex-start;justify-content:center;gap:15px;min-width:516px;width:max-content;font-family:var(--font-ui);}
 .rv-root .rf42-deck {position:relative;width:251px;flex:none;min-height:606px;padding:14px 12px 19px;border:3px solid #97a6bf;border-radius:32px;background:linear-gradient(170deg,#fafdff,#eef3fd 75%);box-shadow:inset 0 0 0 1px #f0f3fb;}
 .rv-root .rf42-deckhead{height:68px;position:relative;display:flex;align-items:center;justify-content:flex-start;padding:0 4px;font-weight:800;font-size:13px;color:#394b68;border-bottom:1px dashed #c4cddd;margin-bottom:16px;}
 .rv-root .rf42-wheel{position:absolute;right:12px;top:5px;display:block;width:46px;height:46px;border-radius:50%;filter:drop-shadow(1px 3px 4px #70839d);}

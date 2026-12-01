@@ -1,4 +1,12 @@
 /* :root font/colour now come from the vendored legacy CSS (Poppins) */
+/* One typeface for the whole app: every legacy stylesheet refers to these variables. */
+:root {
+  --font-ui: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+html, body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, input, select, textarea, optgroup { font-family: inherit; }
+code, kbd, pre, samp { font-family: var(--font-mono); }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .interim { padding: 24px; max-width: 1280px; margin: 0 auto; }

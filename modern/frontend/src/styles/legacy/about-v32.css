@@ -1,5 +1,5 @@
 /* About v32 — screenshot-matched operator product, version and PWA panels. */
-.ab32-route{font-family:Poppins,Inter,system-ui,sans-serif;width:100%;min-width:0}
+.ab32-route{font-family:var(--font-ui);width:100%;min-width:0}
 .ab32-page{min-height:calc(100vh - 144px);padding:34px 24px 28px;box-sizing:border-box;
  background:radial-gradient(ellipse 62% 37% at 13% 2%,rgba(222,246,255,.53),transparent),
  radial-gradient(ellipse 52% 46% at 95% 90%,rgba(238,229,255,.55),transparent),
@@ -54,7 +54,7 @@ a.ab32-feature:hover{transform:translateY(-1px);border-color:#8472f5;box-shadow:
 .ab32-symbol-commit{color:#853bff;background:#f3eaff}
 .ab32-row-label{color:#647693;font-size:13px;font-weight:750;letter-spacing:.02em;flex:1;min-width:85px}
 .ab32-value,.ab32-row-commit{font-size:17px;font-weight:550;color:#31415c;text-align:right;word-break:break-word}
-.ab32-row:first-child .ab32-value{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;font-size:17px;color:#17203b}
+.ab32-row:first-child .ab32-value{font-family:var(--font-mono);font-weight:700;font-size:17px;color:#17203b}
 .ab32-row-commit{display:inline-flex;align-items:center;gap:7px;color:#813cff;text-decoration:none;font-size:15px;font-weight:700}
 .ab32-row-commit:hover{text-decoration:underline}
 .ab32-row-commit svg{width:17px;height:17px}

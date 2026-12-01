@@ -1,6 +1,6 @@
 /* WhatsApp setup v33: screenshot-specific, no generic settings cards.
    Existing global top bar and settings dropdown are reused unchanged. */
-.wa33-route{font-family:Poppins,Inter,system-ui,sans-serif;color:#1d3456;width:100%;min-height:calc(100vh - 145px)}
+.wa33-route{font-family:var(--font-ui);color:#1d3456;width:100%;min-height:calc(100vh - 145px)}
 .wa33-page{background:#fff;min-height:calc(100vh - 145px);box-sizing:border-box;padding:32px 24px 80px}
 .wa33-container{max-width:1020px;margin:0 auto}
 .wa33-head{display:flex;align-items:center;gap:16px;margin:0 0 27px}

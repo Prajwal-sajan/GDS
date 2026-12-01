@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { Me } from "../api";
+import { prefetchRoute, type Me } from "../api";
 import { NavSvg, UiIcon } from "../components/ui/icons";
 import { toast } from "../components/ui/feedback";
 import { LANGUAGES, SETTINGS_MENU, SUB, TOP, sectionOf, settingsHref, type Role } from "../navigation/nav";
@@ -32,6 +32,17 @@ export function AppShell({ me, seg, onSignOut, children }: { me: Me; seg: string
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", esc); };
   }, []);
   useEffect(() => { setOpen(null); }, [seg.join("/")]);
+  // Instant tabs: warm every previously visited tab's data when idle, and a tab's data when its link is hovered/focused.
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const t = w.requestIdleCallback ? w.requestIdleCallback(() => prefetchRoute()) : window.setTimeout(() => prefetchRoute(), 800);
+    const hover = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='#/']") as HTMLAnchorElement | null;
+      if (a) prefetchRoute(a.getAttribute("href")!);
+    };
+    document.addEventListener("pointerover", hover); document.addEventListener("focusin", hover);
+    return () => { if (!w.requestIdleCallback) clearTimeout(t); document.removeEventListener("pointerover", hover); document.removeEventListener("focusin", hover); };
+  }, []);
   useEffect(() => {
     const label = [...TOP, ...SUB].find((x) => x.key === (sub || top))?.label ?? "Settings";
     document.title = `${label} · JourneyOS`;

@@ -12,7 +12,7 @@
 .sx-modal.sxp-active>nav button.on{color:white;border-color:#535bea;background:linear-gradient(110deg,#3562ec,#9655fa);box-shadow:0 5px 15px #544cf23b}
 .sx-modal.sxp-active>nav button .sx-svg{width:22px;height:22px}
 .sx-modal.sxp-active>main{padding:0;background:#fff;overflow:auto;scrollbar-color:#a5a5a5 #f3f3f3}
-.sxp-v18{font-family:Inter,Poppins,Arial,system-ui,sans-serif;color:#172336;min-height:100%;font-size:15px}
+.sxp-v18{font-family:var(--font-ui);color:#172336;min-height:100%;font-size:15px}
 .sxp-v18 .sxp-ic{vertical-align:middle;display:inline-block;flex:none}
 .sxp-banner{padding:13px 17px 10px;background:linear-gradient(100deg,#f0f3fc,#fff 70%);border-bottom:1px solid #e4e8f0}
 .sxp-banner-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}

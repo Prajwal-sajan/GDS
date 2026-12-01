@@ -1,5 +1,5 @@
 /* Accounts → OTA Invoice Verifier v43. Photo-reference spacing, badges, gradients, SVGs and no clipped comparison fields. */
-.ota43-root{font-family:Poppins,Arial,sans-serif;color:#132139;font-size:14px;line-height:1.45;max-width:1740px;margin:auto}
+.ota43-root{font-family:var(--font-ui);color:#132139;font-size:14px;line-height:1.45;max-width:1740px;margin:auto}
 .ota43-root *{box-sizing:border-box}
 .ota43-root button,.ota43-root input{font-family:inherit}
 .ota43-root svg{flex:none;vertical-align:middle}
@@ -111,7 +111,7 @@
 .ota43-root .ota43-title>span{padding:17px;background:linear-gradient(130deg,#3289ff,#332ce5);color:#fff;border-radius:17px;box-shadow:0 5px 12px #426dff54}
 .ota43-root .ota43-title small{font-weight:700;letter-spacing:1.2px;margin-bottom:3px}
 .ota43-root .ota43-title h2{font-weight:600}
-.ota43-root .ota43-ledger td code,.ota43-root .ota43-pnr{font-family:Consolas,monospace;font-size:13px}
+.ota43-root .ota43-ledger td code,.ota43-root .ota43-pnr{font-family:var(--font-mono);font-size:13px}
 .ota43-root .ota43-ledger td .ota43-btn{margin:0 5px 0 0}
 .ota43-root .ota43-empty{padding:38px 24px;text-align:center;color:#7b8da6}
 .ota43-root .ota43-empty b{display:block;color:#243c5e;font-size:15px;margin:14px 0 5px}

@@ -1,7 +1,7 @@
 /* Staff v11 — visual metrics measured from seven SaveTrip staff reference screenshots.
    Inter (system fallback) / Poppins, 1px cool borders, #2865ef controls, #633df4 violet.
    Scoped to .sp-* to avoid changing Routes, Accounts, Schedules and Vehicles. */
-.sp-root,.sp-native-page,.sp-overlay{font-family:Inter,Poppins,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#17263f;font-size:15px}
+.sp-root,.sp-native-page,.sp-overlay{font-family:var(--font-ui);color:#17263f;font-size:15px}
 .sp-root *, .sp-native-page *, .sp-overlay *{box-sizing:border-box}
 .sp-icon{flex-shrink:0;vertical-align:middle}
 .sp-staff-top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:8px 0 26px}

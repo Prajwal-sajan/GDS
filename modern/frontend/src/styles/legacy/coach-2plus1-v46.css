@@ -83,7 +83,7 @@
 .vp-overlay-coach .cv46-kind.sleeper{color:#7c14ba;background:#f3e4ff}
 .vp-overlay-coach .cv46-kind.back_exit,.vp-overlay-coach .cv46-kind.ee_exit,.vp-overlay-coach .cv46-kind.roof_exit{color:#bc1b25;background:#ffe1e1}
 .vp-overlay-coach .cv46-orientation{background:#e4eaff;color:#3745b0;border-radius:7px;display:inline-flex;align-items:center;gap:5px;padding:7px 10px;white-space:nowrap;font-size:14px}
-.vp-overlay-coach .cv46-grid-pos{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;color:#54617a;white-space:nowrap}
+.vp-overlay-coach .cv46-grid-pos{font-family:var(--font-mono);font-size:14px;color:#54617a;white-space:nowrap}
 .vp-overlay-coach .cv46-dash{color:#96a3b7}
 .vp-overlay-coach .cv46-remove{border:0;background:transparent;color:#f21729;padding:8px;display:inline-grid;place-items:center}
 .vp-overlay-coach .cv46-remove:disabled{color:#ef5260;opacity:.45;cursor:not-allowed}

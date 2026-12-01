@@ -65,7 +65,74 @@ export async function activate(tenant: string, phone: string, code: string, pass
 }
 export const logout = () => fetch("/api/auth/logout", { method: "POST", headers: authHeaders() }).catch(() => undefined);
 
+// Stale-while-revalidate GET cache: revisiting a tab renders the last response immediately while a background
+// request refreshes it. Any mutation (non-GET) clears the cache so user edits are never shown stale.
+const CACHE_MAX_AGE_MS = 5 * 60_000;
+const getCache = new Map<string, { at: number; data: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+let cacheGen = 0;
+export const clearApiCache = () => { cacheGen++; getCache.clear(); inflight.clear(); prefetchedAt.clear(); };
+
+let bypassDepth = 0;
+/** Run fn so that GETs it issues synchronously skip the cache (explicit refresh / reload). */
+export function fresh<T>(fn: () => T): T { bypassDepth++; try { return fn(); } finally { bypassDepth--; } }
+
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  if (method !== "GET") {
+    clearApiCache();
+    return send<T>(method, url, body);
+  }
+  const key = `${getKey()}|${localStorage.getItem("viewAs") ?? ""}|${url}`;
+  const fetchFresh = () => {
+    let p = inflight.get(key) as Promise<T> | undefined;
+    if (!p) {
+      const gen = cacheGen;
+      p = send<T>("GET", url).then(
+        (data) => { if (gen === cacheGen) { getCache.set(key, { at: Date.now(), data }); inflight.delete(key); } return data; },
+        (err) => { if (gen === cacheGen) { getCache.delete(key); inflight.delete(key); } throw err; });
+      inflight.set(key, p);
+    }
+    return p;
+  };
+  const hit = getCache.get(key);
+  learnRouteUrl(url);
+  if (hit && bypassDepth === 0 && Date.now() - hit.at < CACHE_MAX_AGE_MS) {
+    fetchFresh().catch(() => undefined);
+    return structuredClone(hit.data) as T;
+  }
+  return fetchFresh();
+}
+
+// Route → GET URLs learned from previous visits, so tabs can be prefetched on idle / nav hover and open instantly.
+const ROUTE_URLS_KEY = "journeyos.routeUrls";
+const routeOf = (hash: string) => hash.replace(/^#\/?/, "").split(/[?]/)[0].split("/").slice(0, 2).join("/");
+let routeChangedAt = Date.now();
+if (typeof window !== "undefined") window.addEventListener("hashchange", () => { routeChangedAt = Date.now(); });
+function readRouteUrls(): Record<string, string[]> {
+  try { return JSON.parse(localStorage.getItem(ROUTE_URLS_KEY) ?? "{}"); } catch { return {}; }
+}
+function learnRouteUrl(url: string) {
+  if (typeof window === "undefined" || Date.now() - routeChangedAt > 3000) return; // only a tab's initial loads
+  const route = routeOf(location.hash);
+  const all = readRouteUrls();
+  const list = all[route] ?? [];
+  if (list.includes(url)) return;
+  all[route] = [...list, url].slice(-12);
+  localStorage.setItem(ROUTE_URLS_KEY, JSON.stringify(all));
+}
+/** Warm the GET cache for a tab (href like "#/gds/routes"), or for every learned tab when omitted. */
+const prefetchedAt = new Map<string, number>();
+export function prefetchRoute(href?: string) {
+  if (!getKey()) return;
+  const route = href ? routeOf(href) : "*";
+  if (Date.now() - (prefetchedAt.get(route) ?? 0) < 15_000) return;
+  prefetchedAt.set(route, Date.now());
+  const all = readRouteUrls();
+  const urls = href ? all[route] ?? [] : Object.values(all).flat();
+  for (const u of new Set(urls)) call("GET", u).catch(() => undefined);
+}
+
+async function send<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: { ...authHeaders(), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },

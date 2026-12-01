@@ -1,5 +1,5 @@
 /* Scoped SaveTrip Trips visual reconstruction v13. Other GDS modules unaffected. */
-.tp13-root{--tp13-blue:#2864f0;--tp13-purple:#615bee;--tp13-border:#d5dcff;--tp13-ink:#101c35;--tp13-muted:#8191aa;--tp13-green:#00aa52;--tp13-orange:#ff7800;font-family:Poppins,Inter,'Segoe UI',sans-serif;color:var(--tp13-ink);width:100%;min-width:0;padding:8px 0 48px}
+.tp13-root{--tp13-blue:#2864f0;--tp13-purple:#615bee;--tp13-border:#d5dcff;--tp13-ink:#101c35;--tp13-muted:#8191aa;--tp13-green:#00aa52;--tp13-orange:#ff7800;font-family:var(--font-ui);color:var(--tp13-ink);width:100%;min-width:0;padding:8px 0 48px}
 .tp13-root *{box-sizing:border-box}
 .tp13-root .tp13-icon{width:19px;height:19px;flex:0 0 auto;display:inline-block;vertical-align:middle}
 .tp13-root button,.tp13-root input,.tp13-root select{font:inherit}

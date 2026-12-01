@@ -1,6 +1,6 @@
 /* v39 screenshot parity — global in-trip booking notice + animated loyalty upgrade badge */
 .b39-notice-stack{position:fixed;top:16px;right:35px;z-index:10000;width:min(640px,calc(100vw - 26px));
- display:flex;flex-direction:column;align-items:stretch;gap:12px;pointer-events:none;font-family:Inter,Poppins,'Segoe UI',sans-serif}
+ display:flex;flex-direction:column;align-items:stretch;gap:12px;pointer-events:none;font-family:var(--font-ui)}
 .b39-card{pointer-events:auto;position:relative;min-height:166px;
  display:grid;grid-template-columns:42px minmax(0,1fr) 30px;align-items:start;gap:15px;
  padding:19px 21px 19px 15px;background:#fff;border:1px solid #c0d9ff;

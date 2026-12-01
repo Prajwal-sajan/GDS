@@ -2,7 +2,7 @@
 .ticket41-overlay{--t41-bg:#f9fafc;--t41-paper:#fff;--t41-text:#0c1b31;--t41-muted:#5e6e86;
  --t41-edge:#e1e5ec;--t41-field:#f4f5f7;position:fixed;inset:0;z-index:540;
  background:var(--t41-bg);color:var(--t41-text);overflow:auto;overflow-x:hidden;
- font-family:Inter,"Segoe UI",Arial,sans-serif;overscroll-behavior:contain}
+ font-family:var(--font-ui);overscroll-behavior:contain}
 .ticket41-overlay *,.ticket41-overlay *:before,.ticket41-overlay *:after{box-sizing:border-box}
 .ticket41-overlay button,.ticket41-overlay input,.ticket41-overlay select{font-family:inherit}
 .ticket41-overlay button{cursor:pointer}

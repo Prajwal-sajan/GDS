@@ -1,6 +1,6 @@
 /* Loyalty Program / Switch User v34 — exact visual structure from 5 screenshots.
  * Existing operator header is retained for loyalty; switch-user gets bare backbar. */
-.lv34-container{font-family:Poppins,Inter,system-ui,sans-serif;min-width:0}
+.lv34-container{font-family:var(--font-ui);min-width:0}
 .lv34-root{background:radial-gradient(ellipse 58% 18% at 3% 3%,#fff6e7 0,transparent 87%),linear-gradient(180deg,#fffdf8,#fff 52%);min-height:calc(100vh - 140px);padding-bottom:50px;color:#1e293e}
 .lv34-root button,.su34-route button{font-family:inherit;cursor:pointer}
 .lv34-top{background:#fff;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #fff0cf;padding:15px max(22px,calc((100% - 1200px)/2));gap:18px}
@@ -137,7 +137,7 @@ body.su34-active .iconic-app-header{display:none!important}
 body.su34-active .app{background:#f8f9fa}
 body.su34-active .page{padding:0!important;max-width:none!important}
 body.su34-active .app main.page[data-content]{padding:0!important}
-.su34-page{font-family:Poppins,Inter,system-ui,sans-serif;min-height:100vh;background:#f8f9fa;color:#08192f}
+.su34-page{font-family:var(--font-ui);min-height:100vh;background:#f8f9fa;color:#08192f}
 .su34-top{height:79px;background:#fff;border-bottom:1px solid #e6eaf0;display:flex;align-items:center;gap:13px;padding:0 32px}
 .su34-top>a{color:#6f7b8a;display:inline-flex}
 .su34-top>a svg{height:28px;width:28px}

@@ -1,4 +1,4 @@
-.ac10-root .fop-v20{--fop-blue:#2361f4;--fop-dark:#14223b;--fop-muted:#6d82a3;--fop-line:#e3e9f1;color:var(--fop-dark);font-family:Inter,Arial,system-ui,sans-serif;font-size:15px;width:100%;min-width:0;padding:2px 0 24px}
+.ac10-root .fop-v20{--fop-blue:#2361f4;--fop-dark:#14223b;--fop-muted:#6d82a3;--fop-line:#e3e9f1;color:var(--fop-dark);font-family:var(--font-ui);font-size:15px;width:100%;min-width:0;padding:2px 0 24px}
 .ac10-root .fop-v20 .fop-i{display:inline-block;vertical-align:middle;flex:none}
 .ac10-root .fop-title-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:8px 0 16px}
 .ac10-root .fop-title-left{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-width:0}
