@@ -1,5 +1,5 @@
 # Regenerates (or verifies) the CI visual baselines inside the same Linux Playwright image CI uses, so font rasterisation matches.
-# Prereqs: API running on :5080 against a DB seeded with `import-legacy data/db.json demo 2026-11-18` (see modern-ci.yml visual-regression).
+# Prereqs: API running against a DB seeded ONLY from the anonymised fixture: `pwsh modern/scripts/cert-env.ps1` (port 5081).
 # Usage:  pwsh modern/scripts/visual-baselines.ps1            -> verify
 #         pwsh modern/scripts/visual-baselines.ps1 -Update    -> rewrite e2e/visual-baselines.spec.ts-snapshots/*-linux.png
 param([switch]$Update, [int]$ApiPort = 5080)
