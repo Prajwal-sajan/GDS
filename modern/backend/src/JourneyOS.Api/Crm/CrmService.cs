@@ -21,6 +21,11 @@ public sealed partial class CrmService(GdsDbContext db, TimeProvider clock)
 {
     public static readonly string[] CallStatuses = ["answered", "missed", "busy", "not_reachable", "logged"];
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
+    private async Task<DateOnly> LocalTodayAsync()
+    {
+        var tz = await db.Tenants.AsNoTracking().Where(t => t.Id == db.CurrentTenantId).Select(t => t.TimeZone).FirstAsync();
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(Now, TimeZoneInfo.FindSystemTimeZoneById(tz)));
+    }
     private long T => db.CurrentTenantId;
 
     [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]+$")] private static partial Regex EmailRx();
@@ -80,16 +85,18 @@ public sealed partial class CrmService(GdsDbContext db, TimeProvider clock)
         var customers = new List<object>();
         foreach (var phone in phones)
         {
-            var mine = await db.Bookings.AsNoTracking().Where(b => b.ContactMobile == phone).Select(b => new { b.Status, b.TotalFare, b.TripId, b.Trip!.TravelDate }).ToListAsync();
+            // Audit C-01: spend counts confirmed passengers only (TotalFare keeps cancelled seats after a partial cancellation).
+            var mine = await db.Bookings.AsNoTracking().Where(b => b.ContactMobile == phone)
+                .Select(b => new { b.Status, Spend = b.Passengers.Where(p => p.Status == "CONFIRMED").Sum(p => p.Fare), b.TripId, b.Trip!.TravelDate }).ToListAsync();
             var loyalty = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Phone == phone);
             var conf = mine.Where(b => b.Status != "CANCELLED").ToList();
-            var today = DateOnly.FromDateTime(Now);
+            var today = await LocalTodayAsync(); // Audit C-02: was the UTC date, wrong between 00:00 and 05:30 IST
             var name = match.First(b => b.ContactMobile == phone).Passengers.FirstOrDefault(p => p.IsPrimary)?.Name ?? loyalty?.Name ?? "";
             customers.Add(new
             {
                 phone = Mask(phone, canSeePhone), phoneKey = canSeePhone ? phone : null, name, tier = loyalty?.Tier ?? "Bronze", miles = loyalty?.Miles ?? 0,
                 totalTrips = conf.Count, totalBookings = mine.Count, cancelled = mine.Count - conf.Count, upcoming = conf.Count(b => b.TravelDate >= today),
-                cancellationPct = mine.Count > 0 ? Math.Round(100m * (mine.Count - conf.Count) / mine.Count, 2) : 0, spend = conf.Sum(b => b.TotalFare),
+                cancellationPct = mine.Count > 0 ? Math.Round(100m * (mine.Count - conf.Count) / mine.Count, 2) : 0, spend = conf.Sum(b => b.Spend),
                 lastTravel = mine.Count > 0 ? mine.Max(b => b.TravelDate) : (DateOnly?)null,
                 bookings = await DisplayAsync(match.Where(b => b.ContactMobile == phone).ToList(), canSeePhone),
             });

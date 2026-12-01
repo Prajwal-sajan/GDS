@@ -181,6 +181,9 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
     {
         if (i.To < i.From) throw new GdsException("VALIDATION", "Period end is before start");
         var ids = i.StaffIds ?? [];
+        // Audit P-02: a second payout over an overlapping period paid the same days twice and recovered advances twice.
+        var clash = await db.StaffPayouts.Where(p => ids.Contains(p.StaffId) && p.PeriodStart <= i.To && p.PeriodEnd >= i.From).Select(p => p.PayoutNo).FirstOrDefaultAsync();
+        if (clash is not null) throw new GdsException("PAYOUT_OVERLAP", $"A payout ({clash}) already covers part of this period for one of the selected staff", 409);
         var seq = await db.StaffPayouts.CountAsync() + 1;
         var created = new List<StaffPayout>();
         foreach (var s in await db.Staff.Where(x => ids.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync())
@@ -240,6 +243,7 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
         if (i.Gross is < 0 || i.Deductions is < 0) throw new GdsException("VALIDATION", "Amounts cannot be negative");
         p.Gross = i.Gross ?? p.Gross; p.Deductions = i.Deductions ?? p.Deductions;
         p.Net = p.Gross - p.Deductions - p.AdvancesRecovered + (p.Reimbursements ?? 0); p.Status = "draft";
+        if (p.Net < 0) throw new GdsException("VALIDATION", "Deductions exceed the payout; net pay cannot be negative");
         Audit(actor, "PAYOUT_ADJUST", "payout", id, i);
         await db.SaveChangesAsync();
         return Payout(p, null);
@@ -249,6 +253,17 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
     {
         var p = await db.StaffPayouts.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Payout");
         if (p.Status == "paid") throw new GdsException("PAYOUT_PAID", "Paid payouts cannot be deleted", 409);
+        // Audit P-01: generation marked advances recovered and reimbursements in_payout; deleting the payout must give both back,
+        // otherwise the advance is written off and the reimbursement is never paid.
+        var restore = p.AdvancesRecovered;
+        foreach (var a in await db.StaffAdvances.Where(a => a.StaffId == p.StaffId && a.AmountRecovered > 0).OrderByDescending(a => a.Id).ToListAsync())
+        {
+            if (restore <= 0) break;
+            var back = Math.Min(a.AmountRecovered, restore);
+            a.AmountRecovered -= back; restore -= back;
+            if (a.AmountRecovered < a.Amount) a.Status = "disbursed";
+        }
+        foreach (var r in await db.StaffReimbursements.Where(r => r.StaffId == p.StaffId && r.Status == "in_payout").ToListAsync()) r.Status = "approved";
         db.StaffPayouts.Remove(p);
         Audit(actor, "PAYOUT_DELETE", "payout", id, new { p.PayoutNo, p.StaffId, p.Net });
         await db.SaveChangesAsync();

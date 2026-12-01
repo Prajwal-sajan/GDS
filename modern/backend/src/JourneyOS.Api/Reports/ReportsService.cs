@@ -263,6 +263,8 @@ public sealed class ReportsService(GdsDbContext db, TimeProvider clock)
         var dayEnd = dayStart.AddDays(1);
         var issued = await db.Bookings.AsNoTracking().Where(b => b.DateOfIssue >= dayStart && b.DateOfIssue < dayEnd).Include(b => b.Passengers).ToListAsync();
         var issuedLive = issued.Where(b => b.Status != "CANCELLED").ToList();
+        // Audit R-01: amounts from confirmed passengers, consistent with the seat count (TotalFare keeps partially cancelled seats).
+        static decimal Paid(Booking b) => b.Passengers.Where(p => p.Status == "CONFIRMED").Sum(p => p.Fare);
         var next7 = Enumerable.Range(0, 7).Select(i => date.AddDays(i)).Select(d =>
         {
             var ts = trips.Where(t => t.Value.Date == d && t.Value.Status == "active").ToList();
@@ -287,9 +289,9 @@ public sealed class ReportsService(GdsDbContext db, TimeProvider clock)
             date,
             fleet = new { trips = fleet, summary = new { trips = fleet.Count, running = fleet.Count(f => f.status == "active"), withoutBus = fleet.Count(f => f.status == "active" && f.vehicle is null),
                 seats = fleet.Sum(f => f.seats), capacity = fleet.Sum(f => f.capacity) } },
-            earnings = new { bookings = issuedLive.Count, seats = issuedLive.Sum(b => b.Passengers.Count(p => p.Status == "CONFIRMED")), amount = issuedLive.Sum(b => b.TotalFare),
+            earnings = new { bookings = issuedLive.Count, seats = issuedLive.Sum(b => b.Passengers.Count(p => p.Status == "CONFIRMED")), amount = issuedLive.Sum(Paid),
                 cancelledToday = issued.Count - issuedLive.Count,
-                byChannel = issuedLive.GroupBy(b => b.Channel).Select(g => new { channel = g.Key, bookings = g.Count(), amount = g.Sum(b => b.TotalFare) }), next7 },
+                byChannel = issuedLive.GroupBy(b => b.Channel).Select(g => new { channel = g.Key, bookings = g.Count(), amount = g.Sum(Paid) }), next7 },
             passengers = new { noShowsYesterday = noShows },
             compliance = new { vehicleDocuments = vehDocs.Concat(vehExpiry).OrderBy(x => x.expiryDate), licences },
             ratings = new { average = ratings.Count > 0 ? R2((decimal)ratings.Average(r => r.Rating)) : (decimal?)null, count = ratings.Count,

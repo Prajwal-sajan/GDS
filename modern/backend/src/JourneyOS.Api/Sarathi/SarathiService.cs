@@ -29,11 +29,12 @@ public sealed class SarathiService(GdsDbContext db, ReportsService reports, Time
     {
         if (q.Contains("yesterday")) return (today.AddDays(-1), today.AddDays(-1), "yesterday");
         if (q.Contains("today")) return (today, today, "today");
-        if (q.Contains("last month") || q.Contains("past month") || q.Contains("30 days")) return (today.AddDays(-30), today, "the last 30 days");
+        if (q.Contains("last month") || q.Contains("past month") || q.Contains("30 days")) return (today.AddDays(-29), today, "the last 30 days"); // inclusive: 30 calendar days
         if (q.Contains("tomorrow")) return (today.AddDays(1), today.AddDays(1), "tomorrow");
         return (today.AddDays(-6), today, "the last 7 days");
     }
 
+    private static bool Revenue(string q) => q.Contains("revenue") || q.Contains("sales") || q.Contains("earn") || q.Contains("income") || System.Text.RegularExpressions.Regex.IsMatch(q, @"\basp\b");
     private static string Inr(decimal n) => "₹" + Math.Round(n).ToString("#,##0", CultureInfo.GetCultureInfo("en-IN"));
     private static JsonNode J(object o) => JsonSerializer.SerializeToNode(o, Web)!;
     private static decimal D(JsonNode? n) => n?.GetValue<decimal>() ?? 0;
@@ -49,6 +50,9 @@ public sealed class SarathiService(GdsDbContext db, ReportsService reports, Time
         JsonArray Table(Func<JsonNode, object> f) => new(rows.Select(r => J(f(r!))).ToArray());
         string P = $"{from:yyyy-MM-dd}..{to:yyyy-MM-dd}";
 
+        // Audit S-02: "Which services are running late today?" used to fall into the best-service branch and answer a different question.
+        if (System.Text.RegularExpressions.Regex.IsMatch(q, @"\b(late|delay|delayed|running|on time|eta)\b"))
+            return new("Sarathi has no live running-status data. Check Daily Ops → Trip sheet for recorded arrival/departure times and delays.", [], "unsupported", P);
         if (q.Contains("occupan"))
             return new($"Average occupancy for {label} was {D(t["occupancyPct"])}% across {D(t["trips"])} trips.",
                 Table(r => new { date = (string)r["date"]!, occupancy = $"{D(r["occupancyPct"])}%", trips = D(r["trips"]) }), "occupancy", P);
@@ -56,7 +60,7 @@ public sealed class SarathiService(GdsDbContext db, ReportsService reports, Time
         {
             var c = J(await reports.CancellationsReportAsync(from, to));
             var cr = c["rows"]!.AsArray();
-            return new($"{cr.Count} cancellations in {label}; cancellation charges {Inr(D(t["cancelCharges"]))} (ex-GST), refunds {Inr(D(t["refunds"]))}.",
+            return new($"{cr.Count} cancellations on trips travelling {label}; cancellation charges {Inr(D(t["cancelCharges"]))} (ex-GST), refunds {Inr(D(t["refunds"]))}.",
                 new JsonArray(cr.Take(15).Select(x => x!.DeepClone()).ToArray()), "cancellations", P);
         }
         if (System.Text.RegularExpressions.Regex.IsMatch(q, "no.?show"))
@@ -73,6 +77,10 @@ public sealed class SarathiService(GdsDbContext db, ReportsService reports, Time
             return new($"For {label}: net sales {Inr(D(t["netSales"]))}, expenses {Inr(D(t["expense"]))}, profit {Inr(D(t["profit"]))}.{caveat}",
                 Table(r => new { date = (string)r["date"]!, netSales = D(r["netSales"]), expense = D(r["expense"]), profit = D(r["profit"]) }), "profit", P);
         }
+        // Audit S-01: revenue must win over "seats" — "What was yesterday's revenue and how many seats were sold?" answered passengers only.
+        if (Revenue(q) && !q.Contains("channel") && !q.Contains("service") && !q.Contains("route"))
+            return new($"Net sales for {label}: {Inr(D(t["netSales"]))} from {D(t["seats"])} seats (ASP {Inr(D(t["asp"]))}).",
+                Table(r => new { date = (string)r["date"]!, netSales = D(r["netSales"]), seats = D(r["seats"]), asp = D(r["asp"]) }), "revenue", P);
         if (q.Contains("passenger") || q.Contains("travelled") || q.Contains("traveled") || q.Contains("seats"))
         {
             var trips = D(t["trips"]);
@@ -101,7 +109,7 @@ public sealed class SarathiService(GdsDbContext db, ReportsService reports, Time
             foreach (var l in ops["licences"]!.AsArray()) table.Add(J(new { owner = (string?)l!["name"], document = "Driving licence", expiry = (string?)l["licenseExpiry"], state = (string?)l["state"] }));
             return new($"{table.Count} documents expired or expiring within 30 days.", table, "documents", $"{today:yyyy-MM-dd}+30d");
         }
-        if (q.Contains("revenue") || q.Contains("sales") || q.Contains("earn") || q.Contains("income") || q.Contains("asp"))
+        if (Revenue(q))
             return new($"Net sales for {label}: {Inr(D(t["netSales"]))} from {D(t["seats"])} seats (ASP {Inr(D(t["asp"]))}).",
                 Table(r => new { date = (string)r["date"]!, netSales = D(r["netSales"]), seats = D(r["seats"]), asp = D(r["asp"]) }), "revenue", P);
         return new("I can answer questions on passengers, revenue, occupancy, cancellations, no-shows, profit, channels, services and expiring documents. Try \"How many passengers travelled this week?\"",

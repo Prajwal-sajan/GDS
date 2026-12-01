@@ -94,6 +94,32 @@ Items from the list above that were closed locally, with evidence:
 
 CRM, Sarathi (answers were confirmed only against live data in the browser), payroll and most report formulas still rely on the existing tests only.
 
+## Independent re-check: reports, CRM, payroll, Sarathi (2026-12-01)
+Each expected value is recomputed from raw rows with separately written queries (`IndependentReconciliationTests`). The four defect tests were confirmed to **fail on the pre-fix code** and pass after the fixes.
+
+| ID | Area | Finding | Fix |
+|---|---|---|---|
+| R-01 | Trip P&L / analytics | **Held.** Seats, net sales, ex-GST cancellation charges, expense lines, profit, occupancy and ASP match raw rows. | — |
+| R-02 | Daily Ops earnings | Amount used `Booking.TotalFare`, which still includes seats removed by a partial cancellation, while the seat count excluded them. Revenue per seat was inflated. | Sum confirmed passengers' fares |
+| R-03 | Cancellations report | **Held.** Charges, refunds, seats and PNR counts match, and Σ cancellation refunds = Σ refund rows. | — |
+| C-01 | CRM spend | Same `TotalFare` defect: customer spend overstated after a partial cancellation. | Confirmed passengers' fares only |
+| C-02 | CRM "upcoming" | Used the UTC date, so between 00:00 and 05:30 IST today's trips were misclassified. | Tenant-local date |
+| P-01 | Payroll delete | Deleting an unpaid payout left its advance marked recovered and its reimbursement `in_payout`. The advance was silently written off and the reimbursement never paid. *Legacy had the same defect.* | Restore both on delete |
+| P-02 | Payroll generate | A second payout for an overlapping period paid the same days twice and recovered advances twice. | 409 `PAYOUT_OVERLAP` |
+| P-03 | Payroll adjust | Deductions could drive net pay negative. | Rejected |
+| S-01 | Sarathi | "What was yesterday's revenue and how many seats were sold?" (a built-in suggestion) answered passengers instead of revenue. | Revenue intent takes priority |
+| S-02 | Sarathi | "Which services are running late today?" (a built-in suggestion) answered "best service", a different metric. | Explicit *unsupported* answer |
+| S-03 | Sarathi | "Last 30 days" covered 31 days. Cancellation wording implied cancellation date, but the figures are by travel date. | 30 inclusive days; wording corrected |
+
+The payroll ledger was reconciled to Σcredits − Σdebits. Sarathi figures match the analytics report exactly.
+
+**Open decisions (not changed):**
+- **Pay before approval:** payroll allows paying a draft payout without approval (legacy behaviour). Making approval mandatory is a business decision.
+- **Monthly staff in attendance:** auto-generated attendance for monthly-salaried staff carries the full monthly salary per day. Payout gross is correct (it uses salary × days / 30), but the staff ledger's duty credits are overstated for monthly staff. This needs a decision on the legacy rule.
+- **Reimbursements on payment:** paying a payout marks *all* of that staff member's `in_payout` reimbursements paid, because reimbursements are not linked to a specific payout.
+
+Backend suite: **121/121**.
+
 ## Remaining risks and open decisions
 - **H-08: no double-entry journal.** Money correctness is enforced by check constraints and reconciliation tests, not by a balanced ledger. A-01 is exactly the class of bug a journal would have prevented structurally.
 - **MFA** is not implemented for staff or owners.
