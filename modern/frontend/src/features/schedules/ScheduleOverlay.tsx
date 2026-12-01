@@ -244,7 +244,7 @@ async function showEditHistory(id: number) {
     await infoDialog("Edit history", history.length ? (
       <div className="sx-table-outer" data-sx-edithistory-table=""><table className="sx-table">
         <thead><tr><th>When</th><th>Section</th><th>By</th><th>Changes</th></tr></thead>
-        <tbody>{history.map((h: ScheduleEditRow, i) => <tr key={i}><td>{fdt(h.at)}</td><td>{h.section}</td><td>{h.name || h.by}</td><td><code style={{ whiteSpace: "pre-wrap", fontSize: 11 }}>{JSON.stringify(h.changes)}</code></td></tr>)}</tbody>
+        <tbody>{history.map((h: ScheduleEditRow, i) => <tr key={i}><td>{fdt(h.at)}</td><td>{h.section}</td><td>{h.name || h.by}</td><td><code style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-11)" }}>{JSON.stringify(h.changes)}</code></td></tr>)}</tbody>
       </table></div>
     ) : <p className="muted">No edits recorded for this schedule yet.</p>, "lg");
   } catch (e) { toastError(e); }

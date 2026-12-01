@@ -58,7 +58,7 @@ function StpModal({ title, subtitle, wide, onClose, children }: { title: string;
   return createPortal(
     <div className="stp-modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`stp-modal ${wide ? "stp-modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="stp-modal-head"><div><h3 style={{ margin: 0, fontSize: 23 }}>{title}</h3>{subtitle && <p className="stp-muted" style={{ margin: "8px 0 0" }}>{subtitle}</p>}</div>
+        <div className="stp-modal-head"><div><h3 style={{ margin: 0, fontSize: "var(--fs-17)" }}>{title}</h3>{subtitle && <p className="stp-muted" style={{ margin: "8px 0 0" }}>{subtitle}</p>}</div>
           <button className="stp-modal-close" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div>
         <div className="stp-modal-body stp-work-modal-body">{children}</div>
         <footer className="stp-modal-foot"><button type="button" className="stp-btn" onClick={onClose}>Close</button></footer>

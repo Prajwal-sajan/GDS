@@ -3,7 +3,30 @@
 :root {
   --font-ui: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* Product type scale — reference: Schedule › Bookings. All legacy stylesheets use these tokens (scripts/type-scale.mjs). */
+  --fs-10: 10px; /* micro tag / badge */
+  --fs-11: 11px; /* meta, caption, table header */
+  --fs-12: 12px; /* label, table cell */
+  --fs-13: 13px; /* body, controls, tabs */
+  --fs-15: 15px; /* emphasis, section heading */
+  --fs-17: 17px; /* dialog / card title */
+  --fs-20: 20px; /* page display */
+  --fs-24: 24px; /* hero KPI figure, icon glyph */
 }
+/* Popups follow the Schedule › Bookings hierarchy: title 17 · section 15 · hero figures 20. Scoped token remap,
+   so every overlay / modal / dialog / drawer inherits it without per-screen overrides. */
+[role="dialog"], [aria-modal="true"], .sx-backdrop,
+[class*="overlay"], [class*="modal"], [class*="dialog"], [class*="drawer"], [class*="popover"], [class*="sheet"] {
+  --fs-20: var(--fs-17);
+  --fs-24: 20px;
+}
+/* Browser-relative defaults (small = "smaller", h3 = 1.17em) produced off-scale sizes such as 8.3 / 10.8 / 15.2 px. */
+:where(small) { font-size: var(--fs-11); }
+:where(h1) { font-size: var(--fs-20); }
+:where(h2) { font-size: var(--fs-17); }
+:where(h3) { font-size: var(--fs-15); }
+:where(h4, h5, h6) { font-size: var(--fs-13); }
+:where(code, kbd, samp, pre) { font-size: var(--fs-12); }
 html, body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 button, input, select, textarea, optgroup { font-family: inherit; }
 code, kbd, pre, samp { font-family: var(--font-mono); }
