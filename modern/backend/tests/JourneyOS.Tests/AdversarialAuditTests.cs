@@ -223,8 +223,18 @@ public sealed class AdversarialAuditTests(GdsFixture fx)
     {
         var (id, phone) = await Agent(commission: 0m);
         var agent = await Login(phone);
-        var f = await FindTrip(Rb, 1);
-        var tripId = await TripOf(f);
+        // The OTA inventory's underlying trip may depart today (multi-day services); boarding at its first pickup then depends on
+        // the wall clock. Pick an inventory whose trip starts on a future date so the test is deterministic.
+        var skip = new HashSet<long>();
+        Found f; long tripId;
+        while (true)
+        {
+            f = await FindTrip(Rb, 1, t => !skip.Contains((long)t["id"]!));
+            tripId = await TripOf(f);
+            var td = await fx.Sql(db => db.Trips.Where(t => t.Id == tripId).Select(t => t.TravelDate).FirstAsync());
+            if (td > GdsFixture.Today) break;
+            skip.Add(f.InventoryId);
+        }
         var date = await fx.Sql(db => db.Trips.Where(t => t.Id == tripId).Select(t => t.TravelDate).FirstAsync());
         var routeId = await fx.Sql(db => db.Trips.Where(t => t.Id == tripId).Select(t => t.RouteId).FirstAsync());
         var svcs = (await agent.GetJson($"/api/admin/agent/services?date={date:yyyy-MM-dd}")).AsArray();

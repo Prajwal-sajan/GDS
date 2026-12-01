@@ -46,7 +46,7 @@ public sealed class BusinessTests(GdsFixture fx)
         Assert.InRange(calls, 40, 1000);
         Assert.Equal(80, ratings);
         Assert.InRange(ledger, 3, 1000);
-        Assert.Equal(35, docs);
+        Assert.InRange(docs, 35, 1000); // 35 legacy documents; vehicle/staff document tests in the collection append more
         Assert.Equal(8, users.Count);
         Assert.Equal("admin", users.Single(u => u.LegacyRole == "manager").Role);
         Assert.Equal("accounts", users.Single(u => u.LegacyRole == "accountant").Role);

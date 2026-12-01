@@ -13,3 +13,7 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,backend,full suite cycle 2,140,0,Passed,Passed,run-tests.ps1
 2026-12-01,backend,PayrollCertificationTests incl DEF014 concurrent branch create,5,0,Passed,Passed,run-tests.ps1 filter
 2026-12-01,e2e,full suite cycle 2,31,0,Passed,Passed,run-e2e.ps1
+2026-12-01,backend,TeamAccessLifecycleTests,1,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,VehicleDetailLifecycleTests (pre-fix),2,1,Failed,Failed DEF-015,run-tests.ps1 filter
+2026-12-01,backend,VehicleDetailLifecycleTests (post-fix),3,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,full suite cycle 3,145,0,Passed,Passed,run-tests.ps1

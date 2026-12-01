@@ -288,8 +288,11 @@ public static class VehicleDetailEndpoints
             return Results.Bytes(d.FileData, d.FileType ?? "application/octet-stream");
         }).RequireAuthorization(Policies.Operations);
 
-        static void ApplyMaint(VehicleMaintenance r, MaintenanceInput b, bool create)
+        // DEF-015: a partial PUT used to null odometer/next-due-km and zero the cost when those keys were absent.
+        // Fields are now applied when creating or when the key is present in the request (explicit null still clears).
+        static void ApplyMaint(VehicleMaintenance r, MaintenanceInput b, bool create, Func<string, bool>? present = null)
         {
+            bool P(string k) => create || present is null || present(k);
             if (b.Type is not null) { if (b.Type is not ("service" or "repair" or "inspection" or "reminder")) throw Bad("Invalid maintenance type"); r.Type = b.Type; }
             if (b.Label is not null || create)
             {
@@ -297,11 +300,13 @@ public static class VehicleDetailEndpoints
                 if (l == "" || l.Length > 120) throw Bad("Maintenance description required (max 120 characters)");
                 r.Label = l;
             }
-            if (b.ServiceDate is not null || create) r.ServiceDate = Date(b.ServiceDate, "service_date");
-            if (b.NextDueDate is not null || create) r.NextDueDate = Date(b.NextDueDate, "next_due_date");
+            if (b.ServiceDate is not null || P("serviceDate")) r.ServiceDate = Date(b.ServiceDate, "service_date");
+            if (b.NextDueDate is not null || P("nextDueDate")) r.NextDueDate = Date(b.NextDueDate, "next_due_date");
             foreach (var (val, label) in new[] { (b.OdometerKm, "odometer_km"), (b.NextDueKm, "next_due_km"), (b.Cost, "cost") })
                 if (val is < 0 or > 100_000_000) throw Bad("Invalid " + label);
-            r.OdometerKm = b.OdometerKm; r.NextDueKm = b.NextDueKm; r.Cost = b.Cost ?? 0;
+            if (P("odometerKm")) r.OdometerKm = b.OdometerKm;
+            if (P("nextDueKm")) r.NextDueKm = b.NextDueKm;
+            if (P("cost")) r.Cost = b.Cost ?? 0;
             if (b.Notes is not null) r.Notes = b.Notes.Length > 3000 ? b.Notes[..3000] : b.Notes;
             if (!string.IsNullOrEmpty(b.FileData)) { var f = File(b.FileData, b.FileName); r.FileName = f.Name; r.FileType = f.Type; r.FileData = f.Bytes; }
         }
@@ -321,10 +326,12 @@ public static class VehicleDetailEndpoints
         async Task<VehicleMaintenance> ActiveRec(GdsDbContext db, long id, long rid) =>
             await db.VehicleMaintenance.FirstOrDefaultAsync(r => r.Id == rid && r.VehicleId == id && r.ArchivedAt == null) ?? throw Bad("Maintenance record not found", 404);
 
-        g.MapPut("/maintenance/{rid:long}", async (long id, long rid, MaintenanceInput b, GdsDbContext db, HttpContext h) =>
+        g.MapPut("/maintenance/{rid:long}", async (long id, long rid, JsonObject raw, GdsDbContext db, HttpContext h) =>
         {
             var r = await ActiveRec(db, id, rid);
-            ApplyMaint(r, b, false); r.UpdatedAt = DateTime.UtcNow;
+            var b = raw.Deserialize<MaintenanceInput>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? throw Bad("Invalid maintenance record");
+            var keys = raw.Select(kv => kv.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            ApplyMaint(r, b, false, keys.Contains); r.UpdatedAt = DateTime.UtcNow;
             Audit(db, h, id, "maintenance", new { action = "update", record_id = rid });
             await db.SaveChangesAsync();
             return Results.Ok(new { record = Maint(r) });
@@ -342,6 +349,7 @@ public static class VehicleDetailEndpoints
         {
             var r = await db.VehicleMaintenance.AsNoTracking().FirstOrDefaultAsync(x => x.Id == rid && x.VehicleId == id);
             if (r?.FileData is null) throw Bad("Maintenance attachment not found", 404);
+            h.Response.Headers["X-Content-Type-Options"] = "nosniff";
             h.Response.Headers.ContentDisposition = $"inline; filename=\"{Regex.Replace(r.FileName ?? "attachment", @"[^A-Za-z0-9._-]", "_")}\"";
             return Results.Bytes(r.FileData, r.FileType ?? "application/octet-stream");
         }).RequireAuthorization(Policies.Operations);
