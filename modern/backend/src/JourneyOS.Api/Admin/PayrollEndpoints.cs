@@ -340,11 +340,16 @@ public sealed class PayrollService(GdsDbContext db, TimeProvider clock)
     public async Task<StaffAdvance> RecoverAdvanceAsync(long id, decimal amount, string actor)
     {
         if (!(amount > 0)) throw new GdsException("VALIDATION", "Recovery amount must be positive");
+        // DEF-019: over-recovery was silently clamped (audit recorded the requested amount) and concurrent recoveries could lose updates.
+        await using var tx = await LockAsync();
         var a = await db.StaffAdvances.FirstOrDefaultAsync(x => x.Id == id) ?? throw NotFound("Advance");
-        a.AmountRecovered = Math.Min(a.Amount, a.AmountRecovered + amount);
+        var outstanding = a.Amount - a.AmountRecovered;
+        if (amount > outstanding) throw new GdsException("VALIDATION", $"Recovery exceeds the outstanding advance ({outstanding:0.##})");
+        a.AmountRecovered += amount;
         if (a.AmountRecovered >= a.Amount) a.Status = "recovered";
         Audit(actor, "ADVANCE_RECOVER", "advance", id, new { amount, a.AmountRecovered });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return a;
     }
 

@@ -20,3 +20,6 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,backend,ReconciliationLifecycleTests,1,0,Passed,Passed,run-tests.ps1 filter
 2026-12-01,backend,TripSheetLifecycleTests,1,0,Passed,Passed,run-tests.ps1 filter
 2026-12-01,backend,full suite cycle 4,147,0,Passed,Passed,run-tests.ps1
+2026-12-01,backend,PayrollCertificationTests (pre-fix DEF-019),7,1,Failed,Failed DEF-019,run-tests.ps1 filter
+2026-12-01,backend,PayrollCertificationTests (post-fix),8,0,Passed,Passed,run-tests.ps1 filter
+2026-12-01,backend,full suite cycle 5,150,0,Passed,Passed,run-tests.ps1

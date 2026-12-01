@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using JourneyOS.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -118,5 +119,81 @@ public sealed class PayrollCertificationTests(GdsFixture fx)
         var adv = await fx.Sql(db => db.StaffAdvances.AsNoTracking().SingleAsync(a => a.Id == advId));
         Assert.Equal(0m, adv.AmountRecovered);
         Assert.Equal("disbursed", adv.Status);
+    }
+
+    [Fact]
+    public async Task Manual_advance_recovery_is_exact_rejects_over_recovery_and_is_race_safe()
+    {
+        var (_, advId) = await NewStaffWithAdvance(10000m, 3000m);
+        var c = fx.Factory.Admin();
+        var u = $"/api/admin/payroll/advances/{advId}/recover";
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync(u, new { amount = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync(u, new { amount = 3000.01m })).StatusCode); // more than outstanding
+        Assert.Equal(0m, await fx.Sql(db => db.StaffAdvances.Where(a => a.Id == advId).Select(a => a.AmountRecovered).SingleAsync()));
+
+        // 10 concurrent recoveries of 100 must total exactly 1000 (no lost update).
+        var gate = new TaskCompletionSource();
+        var tasks = Enumerable.Range(0, 10).Select(async _ => { var cc = fx.Factory.Admin(); await gate.Task; return (await cc.PostAsJsonAsync(u, new { amount = 100 })).StatusCode; }).ToList();
+        gate.SetResult();
+        var st = await Task.WhenAll(tasks);
+        Assert.All(st, s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal(1000m, await fx.Sql(db => db.StaffAdvances.Where(a => a.Id == advId).Select(a => a.AmountRecovered).SingleAsync()));
+
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync(u, new { amount = 2000 })).StatusCode);
+        var adv = await fx.Sql(db => db.StaffAdvances.AsNoTracking().SingleAsync(a => a.Id == advId));
+        Assert.Equal(3000m, adv.AmountRecovered);
+        Assert.Equal("recovered", adv.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync(u, new { amount = 1 })).StatusCode); // nothing outstanding
+    }
+
+    [Fact]
+    public async Task Preview_matches_independent_salary_oracle_and_summary_tracks_paid_net()
+    {
+        var (staffId, _) = await NewStaffWithAdvance(30000m, 4000m);
+        var c = fx.Factory.Admin();
+        var from = GdsFixture.Today.AddDays(-30); var to = GdsFixture.Today.AddDays(-1);
+        var pv = await c.GetJson($"/api/admin/payroll/payouts/preview?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+        var row = pv["rows"]!.AsArray().Single(r => (long)r!["staff_id"]! == staffId)!;
+        Assert.Equal(30000m, (decimal)row["gross"]!);            // salary × 30 days / 30
+        Assert.Equal(4000m, (decimal)row["advances_outstanding"]!);
+
+        var before = await c.GetJson("/api/admin/payroll/payouts/summary");
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/admin/payroll/payouts/generate", new { from, to, staffIds = new[] { staffId }, deductAdvances = true })).StatusCode);
+        var id = await fx.Sql(db => db.StaffPayouts.Where(p => p.StaffId == staffId).Select(p => p.Id).SingleAsync());
+        var mid = await c.GetJson("/api/admin/payroll/payouts/summary");
+        Assert.Equal((decimal)before["total_pending_approval"]! + 26000m, (decimal)mid["total_pending_approval"]!);
+        await c.PostAsync($"/api/admin/payroll/payouts/{id}/approve", null);
+        await c.PostAsJsonAsync($"/api/admin/payroll/payouts/{id}/pay", new { paymentMode = "bank" });
+        var after = await c.GetJson("/api/admin/payroll/payouts/summary");
+        Assert.Equal((decimal)before["total_paid_this_month"]! + 26000m, (decimal)after["total_paid_this_month"]!);
+        Assert.Equal((decimal)before["total_pending_approval"]!, (decimal)after["total_pending_approval"]!);
+
+        // Period now paid → staff leaves the preview.
+        var pv2 = await c.GetJson($"/api/admin/payroll/payouts/preview?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+        Assert.DoesNotContain(pv2["rows"]!.AsArray(), r => (long)r!["staff_id"]! == staffId);
+    }
+
+    [Fact]
+    public async Task Attendance_generation_is_idempotent()
+    {
+        var c = fx.Factory.Admin();
+        var from = GdsFixture.Today.AddDays(-7); var to = GdsFixture.Today;
+        var preexisting = await fx.Sql(db => db.StaffAttendance.Select(a => a.Id).ToListAsync());
+        try
+        {
+        var r1 = await c.PostAsJsonAsync("/api/admin/payroll/attendance/generate", new { from, to });
+        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+        var count = await fx.Sql(db => db.StaffAttendance.CountAsync(a => a.Date >= from && a.Date <= to));
+        var again = JsonNode.Parse(await (await c.PostAsJsonAsync("/api/admin/payroll/attendance/generate", new { from, to })).Content.ReadAsStringAsync())!;
+        Assert.Equal(0, (int)again["generated"]!);
+        Assert.Equal(count, await fx.Sql(db => db.StaffAttendance.CountAsync(a => a.Date >= from && a.Date <= to)));
+        // (staff, date) unique
+        Assert.Equal(0, await fx.Sql(db => db.StaffAttendance.GroupBy(a => new { a.StaffId, a.Date }).CountAsync(g => g.Count() > 1)));
+        }
+        finally
+        {
+            // Isolation: legacy-import tests assert exact auto-attendance counts.
+            await fx.Sql(db => db.StaffAttendance.Where(a => !preexisting.Contains(a.Id)).ExecuteDeleteAsync());
+        }
     }
 }
