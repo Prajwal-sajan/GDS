@@ -90,4 +90,6 @@ public static class Policies
     public const string Reports = "reports";
     public const string Iam = "iam";
     public const string Self = "self";
+    /// <summary>Signed-in agent acting only as itself (identity from the session's phone claim, never the request body).</summary>
+    public const string AgentSelf = "agent.self";
 }

@@ -102,7 +102,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Crm, p => p.RequireRole("owner", "admin", "ops"))
     .AddPolicy(Policies.Reports, p => p.RequireRole("owner", "admin", "accounts", "ops", "viewer"))
     .AddPolicy(Policies.Iam, p => p.RequireRole("owner", "admin"))
-    .AddPolicy(Policies.Self, p => p.RequireAuthenticatedUser());
+    .AddPolicy(Policies.Self, p => p.RequireAuthenticatedUser())
+    .AddPolicy(Policies.AgentSelf, p => p.RequireRole("agent").RequireClaim("phone"));
 
 builder.Services.AddRateLimiter(o =>
 {

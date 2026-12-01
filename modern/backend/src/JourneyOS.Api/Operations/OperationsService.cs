@@ -25,6 +25,8 @@ public sealed record RouteSettingsInput(string? Name = null, string? AltName = n
 public sealed record CounterPassenger(string Seat, string Name, int Age, string Gender, string? Mobile, string? Email, bool Primary);
 public sealed record CounterBookingInput(long TripId, long BoardingPointId, long DroppingPointId, List<CounterPassenger> Passengers,
     string PaymentMethod, string? PaymentReference, string Channel = "counter", string? AgentPhone = null);
+/// <summary>Agent self-service booking: deliberately has no channel / agent / payment fields (server-forced).</summary>
+public sealed record AgentBookingInput(long TripId, long BoardingPointId, long DroppingPointId, List<CounterPassenger> Passengers);
 
 /// <summary>Operator-side master data and operations. Every mutation is transactional, audited and cache-invalidating.</summary>
 public sealed class OperationsService(GdsDbContext db, InventoryService inventory, RedBusQueryService rbq, RedBusNotifier notifier,

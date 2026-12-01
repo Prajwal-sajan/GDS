@@ -63,6 +63,22 @@ public static class OperationsEndpoints
             var pay = await db.Payments.AsNoTracking().Where(p => p.BookingId == b.Id).ToListAsync();
             return Results.Ok(new { b.Pnr, b.Status, b.TotalFare, b.Channel, payments = pay.Select(p => new { p.Amount, p.Method, p.Status }) });
         }).RequireAuthorization(ops);
+        // H-20 agent self-service: the agent sells only as itself, on its own credit; channel/agent/payment are server-forced.
+        var ag = g.MapGroup("/agent").RequireAuthorization(Policies.AgentSelf).WithTags("Agent");
+        ag.MapPost("/bookings", async (AgentBookingInput i, OperationsService s, HttpContext h) =>
+        {
+            var phone = h.User.FindFirst("phone")!.Value;
+            var b = await s.CounterBookAsync(new CounterBookingInput(i.TripId, i.BoardingPointId, i.DroppingPointId, i.Passengers,
+                "agent_credit", null, "agent", phone), Actor(h));
+            return Results.Ok(new { b.Pnr, b.Status, b.TotalFare, b.Channel });
+        });
+        ag.MapGet("/bookings", async (GdsDbContext db, HttpContext h) =>
+        {
+            var phone = h.User.FindFirst("phone")!.Value;
+            return Results.Ok(await db.Bookings.AsNoTracking().Where(b => b.Channel == "agent" && b.AgentPhone == phone)
+                .OrderByDescending(b => b.Id).Take(500).Select(b => new { b.Pnr, b.Status, b.TotalFare, b.TripId }).ToListAsync());
+        });
+
         g.MapGet("/bookings/{pnr}", async (string pnr, GdsDbContext db) =>
         {
             var b = await db.Bookings.AsNoTracking().Include(x => x.Passengers).FirstOrDefaultAsync(x => x.Pnr == pnr);

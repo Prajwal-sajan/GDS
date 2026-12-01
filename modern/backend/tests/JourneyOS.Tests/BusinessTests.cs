@@ -543,6 +543,44 @@ public sealed class BusinessTests(GdsFixture fx)
     }
 
     [Fact]
+    public async Task Agent_self_service_sells_only_as_itself_on_own_credit()
+    {
+        var (_, agentPhone) = await CreateUser("agent", commission: 5m);
+        var (_, otherPhone) = await CreateUser("agent", commission: 5m);
+        var f = await FindTrip(Rb, 2);
+        var tripId = await fx.Sql(db => db.OtaInventories.Where(i => i.Id == f.InventoryId).Select(i => i.TripId).FirstAsync());
+        var agent = await Login(agentPhone);
+        // Body tries to impersonate another agent and pay cash: those fields are not part of the contract and are ignored.
+        var (s, b) = await agent.Post("/api/admin/agent/bookings", new
+        {
+            tripId, boardingPointId = f.Bp, droppingPointId = f.Dp, channel = "counter", paymentMethod = "cash", agentPhone = otherPhone,
+            passengers = new[] { new { seat = (string)f.Seats[0]!["name"]!, name = "Self Pax", age = 40, gender = "F", mobile = "9000000004", email = (string?)null, primary = true } },
+        });
+        Assert.True(s == HttpStatusCode.OK, b?.ToJsonString());
+        var pnr = (string)b!["pnr"]!;
+        Assert.Equal("agent", (string)b["channel"]!);
+        var (booking, pays) = await fx.Sql(async db =>
+        {
+            var x = await db.Bookings.AsNoTracking().FirstAsync(y => y.Pnr == pnr);
+            return (x, await db.Payments.AsNoTracking().Where(p => p.BookingId == x.Id).ToListAsync());
+        });
+        Assert.Equal(agentPhone, booking.AgentPhone);
+        Assert.All(pays, p => Assert.Equal("agent_credit", p.Method));
+        Assert.Single((await Admin.GetJson($"/api/admin/accounts/ledger?channelKey=agent:{agentPhone}"))["entries"]!.AsArray());
+        Assert.Empty((await Admin.GetJson($"/api/admin/accounts/ledger?channelKey=agent:{otherPhone}"))["entries"]!.AsArray());
+
+        Assert.Contains((await agent.GetJson("/api/admin/agent/bookings")).AsArray(), x => (string)x!["pnr"]! == pnr);
+        var other = await Login(otherPhone);
+        Assert.DoesNotContain((await other.GetJson("/api/admin/agent/bookings")).AsArray(), x => (string)x!["pnr"]! == pnr);
+
+        // Non-agents (including staff/owner) cannot use the agent endpoint; agents still cannot use the staff counter.
+        Assert.Equal(HttpStatusCode.Forbidden, (await Admin.Post("/api/admin/agent/bookings", new { })).Item1);
+        var (_, vp) = await CreateUser("viewer");
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Login(vp)).Post("/api/admin/agent/bookings", new { })).Item1);
+        Assert.Equal(HttpStatusCode.Forbidden, (await agent.Post("/api/admin/bookings/counter", new { })).Item1);
+    }
+
+    [Fact]
     public async Task Concurrent_agent_credit_sales_cannot_exceed_credit_limit_and_refused_seats_are_released()
     {
         var (agentId, agentPhone) = await CreateUser("agent", commission: 0m);

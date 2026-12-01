@@ -32,6 +32,12 @@ public sealed class AuthorizationMatrixTests(GdsFixture fx)
         ("POST", "/api/admin/view-as", "server re-checks eligibility (View_as_switches_identity_only_for_eligible_targets_and_keeps_real_user)"),
     ];
 
+    // Agent-only self-service (H-20): skipped for the agent role, still enforced for viewer.
+    private static readonly (string Method, string Pattern, string Why)[] AgentSelf =
+    [
+        ("POST", "/api/admin/agent/bookings", "sells only as itself on agent_credit (Agent_self_service_sells_only_as_itself_on_own_credit)"),
+    ];
+
     private async Task<HttpClient> Session(string role)
     {
         var admin = fx.Factory.Admin();
@@ -81,7 +87,7 @@ public sealed class AuthorizationMatrixTests(GdsFixture fx)
         var v = await Values();
         var endpoints = MutatingAdminEndpoints();
         Assert.True(endpoints.Count > 50, $"endpoint discovery looks broken: {endpoints.Count}");
-        var allowed = SelfService.Select(s => (s.Method, s.Pattern)).ToHashSet();
+        var allowed = SelfService.Concat(role == "agent" ? AgentSelf : []).Select(s => (s.Method, s.Pattern)).ToHashSet();
         var gaps = new List<string>();
         foreach (var (m, p) in endpoints)
         {
