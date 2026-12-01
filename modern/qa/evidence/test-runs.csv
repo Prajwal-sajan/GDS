@@ -41,3 +41,5 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,qa,seed leak gate (975 real phones / emails / ids vs fixture),1,0,Passed,13 synthetic demo numbers only,seed-leak-check.mjs
 2026-12-02,e2e,full browser suite on cert-env (anon seed) pre-fix DEF-026,78,4,Failed,74 passed,run-e2e.ps1 JOURNEYOS_API=:5081 E2E_PORT=5174
 2026-12-02,e2e,4 previously failing tests re-run post-fix,4,0,Passed,Passed,run-e2e.ps1 -Grep
+2026-12-02,visual,15 visual baselines verify on fresh cert-env,15,0,Passed,Passed,visual-baselines.ps1 -ApiPort 5081
+2026-12-02,inventory,screen inventory before-set,282,0,Passed,6 roles x 47 pages,CAPTURE_INVENTORY=before

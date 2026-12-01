@@ -1,0 +1,283 @@
+role,page,state,heading,controls,file
+owner,#/trips,rendered,"",18,owner/trips.jpg
+owner,#/gds/schedules,rendered,"",90,owner/gds_schedules.jpg
+owner,#/gds/deleted,rendered,"",17,owner/gds_deleted.jpg
+owner,#/gds/routes,rendered,"",74,owner/gds_routes.jpg
+owner,#/gds/routes/:route,rendered,"View Route VIEWING",71,owner/gds_routes__route.jpg
+owner,#/crm,rendered,"",21,owner/crm.jpg
+owner,#/fleet/vehicles,rendered,"",93,owner/fleet_vehicles.jpg
+owner,#/fleet/coaches,rendered,"",46,owner/fleet_coaches.jpg
+owner,#/fleet/staff,rendered,"",158,owner/fleet_staff.jpg
+owner,#/fleet/attendance,rendered,"Attendance",26,owner/fleet_attendance.jpg
+owner,#/fleet/advances,rendered,"Advances",33,owner/fleet_advances.jpg
+owner,#/fleet/reimbursements,rendered,"Reimbursements",23,owner/fleet_reimbursements.jpg
+owner,#/fleet/payouts,rendered,"Payouts",25,owner/fleet_payouts.jpg
+owner,#/accounts/analytics,rendered,"",39,owner/accounts_analytics.jpg
+owner,#/accounts/transactions,rendered,"",38,owner/accounts_transactions.jpg
+owner,#/accounts/reports,rendered,"Reports",37,owner/accounts_reports.jpg
+owner,#/accounts/receivables,rendered,"",62,owner/accounts_receivables.jpg
+owner,#/accounts/invoices,rendered,"—",31,owner/accounts_invoices.jpg
+owner,#/accounts/agent-settings,rendered,"",35,owner/accounts_agent-settings.jpg
+owner,#/accounts/coupons,rendered,"Loyalty Coupons",30,owner/accounts_coupons.jpg
+owner,#/accounts/reconciliation,rendered,"Uploaded Invoices",24,owner/accounts_reconciliation.jpg
+owner,#/dailyops,rendered,"Daily Operations Report",19,owner/dailyops.jpg
+owner,#/sarathi,rendered,"Hi  I'm Sarathi",22,owner/sarathi.jpg
+owner,#/chats,rendered,"",52,owner/chats.jpg
+owner,#/calls,rendered,"",172,owner/calls.jpg
+owner,#/settings/about,rendered,"JourneyOS Operator",14,owner/settings_about.jpg
+owner,#/settings/loyalty-program/miles,rendered,"Loyalty Program",36,owner/settings_loyalty-program_miles.jpg
+owner,#/settings/loyalty-program/upgrades,rendered,"Loyalty Program",36,owner/settings_loyalty-program_upgrades.jpg
+owner,#/settings/configuration,rendered,"Configuration",25,owner/settings_configuration.jpg
+owner,#/settings/configuration/office,rendered,"Configuration",22,owner/settings_configuration_office.jpg
+owner,#/settings/configuration/vehicle,rendered,"Configuration",31,owner/settings_configuration_vehicle.jpg
+owner,#/settings/configuration/expenses,rendered,"Configuration",21,owner/settings_configuration_expenses.jpg
+owner,#/settings/configuration/seats,rendered,"Configuration",32,owner/settings_configuration_seats.jpg
+owner,#/settings/configuration/monitoring,rendered,"Configuration",31,owner/settings_configuration_monitoring.jpg
+owner,#/settings/configuration/notifications,rendered,"Configuration",46,owner/settings_configuration_notifications.jpg
+owner,#/settings/configuration/calling,rendered,"Configuration",42,owner/settings_configuration_calling.jpg
+owner,#/settings/configuration/bot,rendered,"Configuration",33,owner/settings_configuration_bot.jpg
+owner,#/settings/branding,rendered,"Branding",31,owner/settings_branding.jpg
+owner,#/settings/change-password,rendered,"Change Password",9,owner/settings_change-password.jpg
+owner,#/settings/my-devices,rendered,"My devices",8,owner/settings_my-devices.jpg
+owner,#/settings/whatsapp,rendered,"WhatsApp",8,owner/settings_whatsapp.jpg
+owner,#/settings/switch-user,rendered,"Switch User",3,owner/settings_switch-user.jpg
+owner,#/settings/team-access/office-staff,rendered,"",43,owner/settings_team-access_office-staff.jpg
+owner,#/settings/team-access/access,rendered,"",842,owner/settings_team-access_access.jpg
+owner,#/settings/team-access/branches,rendered,"",21,owner/settings_team-access_branches.jpg
+owner,#/settings/integrations,rendered,"Outbox",16,owner/settings_integrations.jpg
+owner,#/settings/integrations/outbox,rendered,"",11,owner/settings_integrations_outbox.jpg
+admin,#/trips,rendered,"",18,admin/trips.jpg
+admin,#/gds/schedules,rendered,"",90,admin/gds_schedules.jpg
+admin,#/gds/deleted,rendered,"",17,admin/gds_deleted.jpg
+admin,#/gds/routes,rendered,"",74,admin/gds_routes.jpg
+admin,#/gds/routes/:route,rendered,"View Route VIEWING",71,admin/gds_routes__route.jpg
+admin,#/crm,rendered,"",21,admin/crm.jpg
+admin,#/fleet/vehicles,rendered,"",93,admin/fleet_vehicles.jpg
+admin,#/fleet/coaches,rendered,"",46,admin/fleet_coaches.jpg
+admin,#/fleet/staff,rendered,"",158,admin/fleet_staff.jpg
+admin,#/fleet/attendance,rendered,"Attendance",26,admin/fleet_attendance.jpg
+admin,#/fleet/advances,rendered,"Advances",33,admin/fleet_advances.jpg
+admin,#/fleet/reimbursements,rendered,"Reimbursements",23,admin/fleet_reimbursements.jpg
+admin,#/fleet/payouts,rendered,"Payouts",25,admin/fleet_payouts.jpg
+admin,#/accounts/analytics,rendered,"",39,admin/accounts_analytics.jpg
+admin,#/accounts/transactions,rendered,"",38,admin/accounts_transactions.jpg
+admin,#/accounts/reports,rendered,"Reports",37,admin/accounts_reports.jpg
+admin,#/accounts/receivables,rendered,"",62,admin/accounts_receivables.jpg
+admin,#/accounts/invoices,rendered,"—",31,admin/accounts_invoices.jpg
+admin,#/accounts/agent-settings,rendered,"",35,admin/accounts_agent-settings.jpg
+admin,#/accounts/coupons,rendered,"Loyalty Coupons",30,admin/accounts_coupons.jpg
+admin,#/accounts/reconciliation,rendered,"Uploaded Invoices",24,admin/accounts_reconciliation.jpg
+admin,#/dailyops,rendered,"Daily Operations Report",31,admin/dailyops.jpg
+admin,#/sarathi,rendered,"Hi  I'm Sarathi",22,admin/sarathi.jpg
+admin,#/chats,rendered,"",52,admin/chats.jpg
+admin,#/calls,rendered,"",172,admin/calls.jpg
+admin,#/settings/about,rendered,"JourneyOS Operator",14,admin/settings_about.jpg
+admin,#/settings/loyalty-program/miles,rendered,"Loyalty Program",36,admin/settings_loyalty-program_miles.jpg
+admin,#/settings/loyalty-program/upgrades,rendered,"Loyalty Program",36,admin/settings_loyalty-program_upgrades.jpg
+admin,#/settings/configuration,rendered,"Configuration",25,admin/settings_configuration.jpg
+admin,#/settings/configuration/office,rendered,"Configuration",22,admin/settings_configuration_office.jpg
+admin,#/settings/configuration/vehicle,rendered,"Configuration",31,admin/settings_configuration_vehicle.jpg
+admin,#/settings/configuration/expenses,rendered,"Configuration",21,admin/settings_configuration_expenses.jpg
+admin,#/settings/configuration/seats,rendered,"Configuration",32,admin/settings_configuration_seats.jpg
+admin,#/settings/configuration/monitoring,rendered,"Configuration",31,admin/settings_configuration_monitoring.jpg
+admin,#/settings/configuration/notifications,rendered,"Configuration",46,admin/settings_configuration_notifications.jpg
+admin,#/settings/configuration/calling,rendered,"Configuration",42,admin/settings_configuration_calling.jpg
+admin,#/settings/configuration/bot,rendered,"Configuration",33,admin/settings_configuration_bot.jpg
+admin,#/settings/branding,rendered,"Branding",31,admin/settings_branding.jpg
+admin,#/settings/change-password,rendered,"Change Password",9,admin/settings_change-password.jpg
+admin,#/settings/my-devices,rendered,"My devices",8,admin/settings_my-devices.jpg
+admin,#/settings/whatsapp,rendered,"WhatsApp",8,admin/settings_whatsapp.jpg
+admin,#/settings/switch-user,rendered,"Switch User",3,admin/settings_switch-user.jpg
+admin,#/settings/team-access/office-staff,rendered,"",47,admin/settings_team-access_office-staff.jpg
+admin,#/settings/team-access/access,rendered,"",842,admin/settings_team-access_access.jpg
+admin,#/settings/team-access/branches,rendered,"",21,admin/settings_team-access_branches.jpg
+admin,#/settings/integrations,rendered,"Outbox",16,admin/settings_integrations.jpg
+admin,#/settings/integrations/outbox,rendered,"",11,admin/settings_integrations_outbox.jpg
+ops,#/trips,rendered,"",18,ops/trips.jpg
+ops,#/gds/schedules,rendered,"",90,ops/gds_schedules.jpg
+ops,#/gds/deleted,rendered,"",17,ops/gds_deleted.jpg
+ops,#/gds/routes,rendered,"",74,ops/gds_routes.jpg
+ops,#/gds/routes/:route,rendered,"View Route VIEWING",71,ops/gds_routes__route.jpg
+ops,#/crm,rendered,"",21,ops/crm.jpg
+ops,#/fleet/vehicles,rendered,"",93,ops/fleet_vehicles.jpg
+ops,#/fleet/coaches,rendered,"",46,ops/fleet_coaches.jpg
+ops,#/fleet/staff,rendered,"",158,ops/fleet_staff.jpg
+ops,#/fleet/attendance,rendered,"Attendance",26,ops/fleet_attendance.jpg
+ops,#/fleet/advances,rendered,"Advances",33,ops/fleet_advances.jpg
+ops,#/fleet/reimbursements,rendered,"Reimbursements",23,ops/fleet_reimbursements.jpg
+ops,#/fleet/payouts,rendered,"Payouts",25,ops/fleet_payouts.jpg
+ops,#/accounts/analytics,rendered,"",33,ops/accounts_analytics.jpg
+ops,#/accounts/transactions,access-denied,"",15,ops/accounts_transactions.jpg
+ops,#/accounts/reports,rendered,"Reports",31,ops/accounts_reports.jpg
+ops,#/accounts/receivables,access-denied,"",15,ops/accounts_receivables.jpg
+ops,#/accounts/invoices,access-denied,"",15,ops/accounts_invoices.jpg
+ops,#/accounts/agent-settings,access-denied,"",15,ops/accounts_agent-settings.jpg
+ops,#/accounts/coupons,access-denied,"",15,ops/accounts_coupons.jpg
+ops,#/accounts/reconciliation,access-denied,"",15,ops/accounts_reconciliation.jpg
+ops,#/dailyops,rendered,"Daily Operations Report",31,ops/dailyops.jpg
+ops,#/sarathi,rendered,"Hi  I'm Sarathi",22,ops/sarathi.jpg
+ops,#/chats,rendered,"",52,ops/chats.jpg
+ops,#/calls,rendered,"",172,ops/calls.jpg
+ops,#/settings/about,rendered,"",8,ops/settings_about.jpg
+ops,#/settings/loyalty-program/miles,access-denied,"",7,ops/settings_loyalty-program_miles.jpg
+ops,#/settings/loyalty-program/upgrades,access-denied,"",7,ops/settings_loyalty-program_upgrades.jpg
+ops,#/settings/configuration,access-denied,"",7,ops/settings_configuration.jpg
+ops,#/settings/configuration/office,access-denied,"",7,ops/settings_configuration_office.jpg
+ops,#/settings/configuration/vehicle,access-denied,"",7,ops/settings_configuration_vehicle.jpg
+ops,#/settings/configuration/expenses,access-denied,"",7,ops/settings_configuration_expenses.jpg
+ops,#/settings/configuration/seats,access-denied,"",7,ops/settings_configuration_seats.jpg
+ops,#/settings/configuration/monitoring,access-denied,"",7,ops/settings_configuration_monitoring.jpg
+ops,#/settings/configuration/notifications,access-denied,"",7,ops/settings_configuration_notifications.jpg
+ops,#/settings/configuration/calling,access-denied,"",7,ops/settings_configuration_calling.jpg
+ops,#/settings/configuration/bot,access-denied,"",7,ops/settings_configuration_bot.jpg
+ops,#/settings/branding,access-denied,"",7,ops/settings_branding.jpg
+ops,#/settings/change-password,rendered,"Change Password",9,ops/settings_change-password.jpg
+ops,#/settings/my-devices,rendered,"My devices",8,ops/settings_my-devices.jpg
+ops,#/settings/whatsapp,access-denied,"",7,ops/settings_whatsapp.jpg
+ops,#/settings/switch-user,rendered,"Switch User",3,ops/settings_switch-user.jpg
+ops,#/settings/team-access/office-staff,access-denied,"",7,ops/settings_team-access_office-staff.jpg
+ops,#/settings/team-access/access,access-denied,"",7,ops/settings_team-access_access.jpg
+ops,#/settings/team-access/branches,access-denied,"",7,ops/settings_team-access_branches.jpg
+ops,#/settings/integrations,rendered,"Outbox",16,ops/settings_integrations.jpg
+ops,#/settings/integrations/outbox,rendered,"",11,ops/settings_integrations_outbox.jpg
+accounts,#/trips,rendered,"",16,accounts/trips.jpg
+accounts,#/gds/schedules,rendered,"",86,accounts/gds_schedules.jpg
+accounts,#/gds/deleted,rendered,"",13,accounts/gds_deleted.jpg
+accounts,#/gds/routes,rendered,"",70,accounts/gds_routes.jpg
+accounts,#/gds/routes/:route,rendered,"View Route VIEWING",67,accounts/gds_routes__route.jpg
+accounts,#/crm,rendered,"",17,accounts/crm.jpg
+accounts,#/fleet/vehicles,access-denied,"",11,accounts/fleet_vehicles.jpg
+accounts,#/fleet/coaches,access-denied,"",11,accounts/fleet_coaches.jpg
+accounts,#/fleet/staff,access-denied,"",11,accounts/fleet_staff.jpg
+accounts,#/fleet/attendance,access-denied,"",11,accounts/fleet_attendance.jpg
+accounts,#/fleet/advances,access-denied,"",11,accounts/fleet_advances.jpg
+accounts,#/fleet/reimbursements,access-denied,"",11,accounts/fleet_reimbursements.jpg
+accounts,#/fleet/payouts,access-denied,"",11,accounts/fleet_payouts.jpg
+accounts,#/accounts/analytics,rendered,"",34,accounts/accounts_analytics.jpg
+accounts,#/accounts/transactions,rendered,"",33,accounts/accounts_transactions.jpg
+accounts,#/accounts/reports,rendered,"Reports",32,accounts/accounts_reports.jpg
+accounts,#/accounts/receivables,rendered,"",57,accounts/accounts_receivables.jpg
+accounts,#/accounts/invoices,rendered,"—",26,accounts/accounts_invoices.jpg
+accounts,#/accounts/agent-settings,rendered,"",30,accounts/accounts_agent-settings.jpg
+accounts,#/accounts/coupons,access-denied,"",11,accounts/accounts_coupons.jpg
+accounts,#/accounts/reconciliation,rendered,"Uploaded Invoices",19,accounts/accounts_reconciliation.jpg
+accounts,#/dailyops,rendered,"Daily Operations Report",27,accounts/dailyops.jpg
+accounts,#/sarathi,rendered,"Hi  I'm Sarathi",18,accounts/sarathi.jpg
+accounts,#/chats,access-denied,"",5,accounts/chats.jpg
+accounts,#/calls,access-denied,"",5,accounts/calls.jpg
+accounts,#/settings/about,rendered,"",6,accounts/settings_about.jpg
+accounts,#/settings/loyalty-program/miles,access-denied,"",5,accounts/settings_loyalty-program_miles.jpg
+accounts,#/settings/loyalty-program/upgrades,access-denied,"",5,accounts/settings_loyalty-program_upgrades.jpg
+accounts,#/settings/configuration,access-denied,"",5,accounts/settings_configuration.jpg
+accounts,#/settings/configuration/office,access-denied,"",5,accounts/settings_configuration_office.jpg
+accounts,#/settings/configuration/vehicle,access-denied,"",5,accounts/settings_configuration_vehicle.jpg
+accounts,#/settings/configuration/expenses,access-denied,"",5,accounts/settings_configuration_expenses.jpg
+accounts,#/settings/configuration/seats,access-denied,"",5,accounts/settings_configuration_seats.jpg
+accounts,#/settings/configuration/monitoring,access-denied,"",5,accounts/settings_configuration_monitoring.jpg
+accounts,#/settings/configuration/notifications,access-denied,"",5,accounts/settings_configuration_notifications.jpg
+accounts,#/settings/configuration/calling,access-denied,"",5,accounts/settings_configuration_calling.jpg
+accounts,#/settings/configuration/bot,access-denied,"",5,accounts/settings_configuration_bot.jpg
+accounts,#/settings/branding,access-denied,"",5,accounts/settings_branding.jpg
+accounts,#/settings/change-password,rendered,"Change Password",7,accounts/settings_change-password.jpg
+accounts,#/settings/my-devices,rendered,"My devices",6,accounts/settings_my-devices.jpg
+accounts,#/settings/whatsapp,access-denied,"",5,accounts/settings_whatsapp.jpg
+accounts,#/settings/switch-user,rendered,"Switch User",3,accounts/settings_switch-user.jpg
+accounts,#/settings/team-access/office-staff,access-denied,"",5,accounts/settings_team-access_office-staff.jpg
+accounts,#/settings/team-access/access,access-denied,"",5,accounts/settings_team-access_access.jpg
+accounts,#/settings/team-access/branches,access-denied,"",5,accounts/settings_team-access_branches.jpg
+accounts,#/settings/integrations,rendered,"Outbox",14,accounts/settings_integrations.jpg
+accounts,#/settings/integrations/outbox,rendered,"",9,accounts/settings_integrations_outbox.jpg
+viewer,#/trips,rendered,"",16,viewer/trips.jpg
+viewer,#/gds/schedules,rendered,"",86,viewer/gds_schedules.jpg
+viewer,#/gds/deleted,rendered,"",13,viewer/gds_deleted.jpg
+viewer,#/gds/routes,rendered,"",70,viewer/gds_routes.jpg
+viewer,#/gds/routes/:route,rendered,"View Route VIEWING",67,viewer/gds_routes__route.jpg
+viewer,#/crm,rendered,"",17,viewer/crm.jpg
+viewer,#/fleet/vehicles,access-denied,"",11,viewer/fleet_vehicles.jpg
+viewer,#/fleet/coaches,access-denied,"",11,viewer/fleet_coaches.jpg
+viewer,#/fleet/staff,access-denied,"",11,viewer/fleet_staff.jpg
+viewer,#/fleet/attendance,access-denied,"",11,viewer/fleet_attendance.jpg
+viewer,#/fleet/advances,access-denied,"",11,viewer/fleet_advances.jpg
+viewer,#/fleet/reimbursements,access-denied,"",11,viewer/fleet_reimbursements.jpg
+viewer,#/fleet/payouts,access-denied,"",11,viewer/fleet_payouts.jpg
+viewer,#/accounts/analytics,rendered,"",29,viewer/accounts_analytics.jpg
+viewer,#/accounts/transactions,access-denied,"",11,viewer/accounts_transactions.jpg
+viewer,#/accounts/reports,rendered,"Reports",27,viewer/accounts_reports.jpg
+viewer,#/accounts/receivables,access-denied,"",11,viewer/accounts_receivables.jpg
+viewer,#/accounts/invoices,access-denied,"",11,viewer/accounts_invoices.jpg
+viewer,#/accounts/agent-settings,access-denied,"",11,viewer/accounts_agent-settings.jpg
+viewer,#/accounts/coupons,access-denied,"",11,viewer/accounts_coupons.jpg
+viewer,#/accounts/reconciliation,access-denied,"",11,viewer/accounts_reconciliation.jpg
+viewer,#/dailyops,rendered,"Daily Operations Report",27,viewer/dailyops.jpg
+viewer,#/sarathi,rendered,"Hi  I'm Sarathi",18,viewer/sarathi.jpg
+viewer,#/chats,access-denied,"",5,viewer/chats.jpg
+viewer,#/calls,access-denied,"",5,viewer/calls.jpg
+viewer,#/settings/about,rendered,"",6,viewer/settings_about.jpg
+viewer,#/settings/loyalty-program/miles,access-denied,"",5,viewer/settings_loyalty-program_miles.jpg
+viewer,#/settings/loyalty-program/upgrades,access-denied,"",5,viewer/settings_loyalty-program_upgrades.jpg
+viewer,#/settings/configuration,access-denied,"",5,viewer/settings_configuration.jpg
+viewer,#/settings/configuration/office,access-denied,"",5,viewer/settings_configuration_office.jpg
+viewer,#/settings/configuration/vehicle,access-denied,"",5,viewer/settings_configuration_vehicle.jpg
+viewer,#/settings/configuration/expenses,access-denied,"",5,viewer/settings_configuration_expenses.jpg
+viewer,#/settings/configuration/seats,access-denied,"",5,viewer/settings_configuration_seats.jpg
+viewer,#/settings/configuration/monitoring,access-denied,"",5,viewer/settings_configuration_monitoring.jpg
+viewer,#/settings/configuration/notifications,access-denied,"",5,viewer/settings_configuration_notifications.jpg
+viewer,#/settings/configuration/calling,access-denied,"",5,viewer/settings_configuration_calling.jpg
+viewer,#/settings/configuration/bot,access-denied,"",5,viewer/settings_configuration_bot.jpg
+viewer,#/settings/branding,access-denied,"",5,viewer/settings_branding.jpg
+viewer,#/settings/change-password,rendered,"Change Password",7,viewer/settings_change-password.jpg
+viewer,#/settings/my-devices,rendered,"My devices",6,viewer/settings_my-devices.jpg
+viewer,#/settings/whatsapp,access-denied,"",5,viewer/settings_whatsapp.jpg
+viewer,#/settings/switch-user,rendered,"Switch User",3,viewer/settings_switch-user.jpg
+viewer,#/settings/team-access/office-staff,access-denied,"",5,viewer/settings_team-access_office-staff.jpg
+viewer,#/settings/team-access/access,access-denied,"",5,viewer/settings_team-access_access.jpg
+viewer,#/settings/team-access/branches,access-denied,"",5,viewer/settings_team-access_branches.jpg
+viewer,#/settings/integrations,rendered,"Outbox",14,viewer/settings_integrations.jpg
+viewer,#/settings/integrations/outbox,rendered,"",9,viewer/settings_integrations_outbox.jpg
+agent,#/trips,access-denied,"",4,agent/trips.jpg
+agent,#/gds/schedules,access-denied,"",6,agent/gds_schedules.jpg
+agent,#/gds/deleted,access-denied,"",6,agent/gds_deleted.jpg
+agent,#/gds/routes,access-denied,"",6,agent/gds_routes.jpg
+agent,#/gds/routes/:route,access-denied,"",6,agent/gds_routes__route.jpg
+agent,#/crm,access-denied,"",6,agent/crm.jpg
+agent,#/fleet/vehicles,access-denied,"",6,agent/fleet_vehicles.jpg
+agent,#/fleet/coaches,access-denied,"",6,agent/fleet_coaches.jpg
+agent,#/fleet/staff,access-denied,"",6,agent/fleet_staff.jpg
+agent,#/fleet/attendance,access-denied,"",6,agent/fleet_attendance.jpg
+agent,#/fleet/advances,access-denied,"",6,agent/fleet_advances.jpg
+agent,#/fleet/reimbursements,access-denied,"",6,agent/fleet_reimbursements.jpg
+agent,#/fleet/payouts,access-denied,"",6,agent/fleet_payouts.jpg
+agent,#/accounts/analytics,access-denied,"",6,agent/accounts_analytics.jpg
+agent,#/accounts/transactions,rendered,"My ledger",6,agent/accounts_transactions.jpg
+agent,#/accounts/reports,access-denied,"",6,agent/accounts_reports.jpg
+agent,#/accounts/receivables,access-denied,"",6,agent/accounts_receivables.jpg
+agent,#/accounts/invoices,access-denied,"",6,agent/accounts_invoices.jpg
+agent,#/accounts/agent-settings,access-denied,"",6,agent/accounts_agent-settings.jpg
+agent,#/accounts/coupons,access-denied,"",6,agent/accounts_coupons.jpg
+agent,#/accounts/reconciliation,access-denied,"",6,agent/accounts_reconciliation.jpg
+agent,#/dailyops,access-denied,"",6,agent/dailyops.jpg
+agent,#/sarathi,access-denied,"",6,agent/sarathi.jpg
+agent,#/chats,access-denied,"",4,agent/chats.jpg
+agent,#/calls,access-denied,"",4,agent/calls.jpg
+agent,#/settings/about,rendered,"",5,agent/settings_about.jpg
+agent,#/settings/loyalty-program/miles,access-denied,"",4,agent/settings_loyalty-program_miles.jpg
+agent,#/settings/loyalty-program/upgrades,access-denied,"",4,agent/settings_loyalty-program_upgrades.jpg
+agent,#/settings/configuration,access-denied,"",4,agent/settings_configuration.jpg
+agent,#/settings/configuration/office,access-denied,"",4,agent/settings_configuration_office.jpg
+agent,#/settings/configuration/vehicle,access-denied,"",4,agent/settings_configuration_vehicle.jpg
+agent,#/settings/configuration/expenses,access-denied,"",4,agent/settings_configuration_expenses.jpg
+agent,#/settings/configuration/seats,access-denied,"",4,agent/settings_configuration_seats.jpg
+agent,#/settings/configuration/monitoring,access-denied,"",4,agent/settings_configuration_monitoring.jpg
+agent,#/settings/configuration/notifications,access-denied,"",4,agent/settings_configuration_notifications.jpg
+agent,#/settings/configuration/calling,access-denied,"",4,agent/settings_configuration_calling.jpg
+agent,#/settings/configuration/bot,access-denied,"",4,agent/settings_configuration_bot.jpg
+agent,#/settings/branding,access-denied,"",4,agent/settings_branding.jpg
+agent,#/settings/change-password,rendered,"Change Password",6,agent/settings_change-password.jpg
+agent,#/settings/my-devices,rendered,"My devices",5,agent/settings_my-devices.jpg
+agent,#/settings/whatsapp,access-denied,"",4,agent/settings_whatsapp.jpg
+agent,#/settings/switch-user,access-denied,"",4,agent/settings_switch-user.jpg
+agent,#/settings/team-access/office-staff,access-denied,"",4,agent/settings_team-access_office-staff.jpg
+agent,#/settings/team-access/access,access-denied,"",4,agent/settings_team-access_access.jpg
+agent,#/settings/team-access/branches,access-denied,"",4,agent/settings_team-access_branches.jpg
+agent,#/settings/integrations,access-denied,"",4,agent/settings_integrations.jpg
+agent,#/settings/integrations/outbox,access-denied,"",4,agent/settings_integrations_outbox.jpg

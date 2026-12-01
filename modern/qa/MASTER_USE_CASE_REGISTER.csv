@@ -1,3 +1,35 @@
+id,phase,requirement,status,evidence,notes
+P1-01,1,Backend suite green on frozen baseline,Verified,modern/qa/baseline/clean-acceptance.json,180/180 on clean worktree of beafaea
+P1-02,1,Clean-checkout reproducibility (npm ci + build + tests),Verified,modern/qa/baseline/clean-acceptance.json,Fixed DEF-023 (gitignored seed)
+P1-03,1,Baseline tag,Verified,git tag baseline/v1.0.0 -> beafaea,Annotated + pushed
+P1-04,1,Toolchain/schema inventory,Verified,modern/qa/baseline/clean-acceptance.json,dotnet 10.0.107; node 20.18.1; 27 migrations
+P1-05,1,No real personal data in seed fixture,Verified,modern/qa/scripts/seed-leak-check.mjs,Gate in CI secrets-scan job
+P1-06,1,No real personal data in git history,Owner decision,DEF-024,37 phones in pushed commit dc557dc; history rewrite not authorized
+P1-07,1,External delivery kill switch,Verified,tests/ExternalDeliveryGuardTests.cs,DEF-025; 5 tests
+P1-08,1,Browser e2e on baseline (78 tests incl. 47-page sweep),Verified,evidence/test-runs.csv,"cert-env anon seed: 74/78 then 78/78 after DEF-026 (harness-only fixes, no product change)"
+P1-09,1,15 visual baselines on anonymised data,Verified,scripts/visual-baselines.ps1,"Fresh cert-env: 15/15 match committed baselines; no regeneration needed"
+P1-10,1,Per-module/role screenshot inventory (before set),Verified,baseline/screens/before/inventory.csv,"282 screens = 6 roles x 47 pages; rendered vs access-denied recorded per role"
+P2-01,2,IaC VPC/ALB/ECS Fargate/RDS/ElastiCache/ECR/S3+CloudFront,Implemented-unverified,modern/infra/aws,terraform validate OK offline; never applied
+P2-02,2,Environment isolation dev/qa/staging/prod,Implemented-unverified,modern/infra/aws/*.tfvars.example,Per-env names/tags/state
+P2-03,2,Private non-prod access (WAF allow-list),Implemented-unverified,modern/infra/aws/access.tf,
+P2-04,2,IAM least privilege + GitHub OIDC,Implemented-unverified,modern/infra/aws/cicd.tf,
+P2-05,2,Secrets in Secrets Manager (KMS),Implemented-unverified,modern/infra/aws/data.tf,
+P2-06,2,Backups (AWS Backup + RDS PITR),Implemented-unverified,modern/infra/aws/operations.tf,Restore drill not executed
+P2-07,2,Monitoring/alarms + budgets + anomaly detection,Implemented-unverified,modern/infra/aws/operations.tf,
+P2-08,2,HTTPS (ALB + CloudFront ACM),Implemented-unverified,modern/infra/aws/frontend.tf,Certificates required
+P2-09,2,Gated deploy with migrations,Implemented-unverified,.github/workflows/deploy.yml,actionlint clean; never run
+P2-10,2,Rollback,Implemented-unverified,.github/workflows/rollback.yml,actionlint clean; never run
+P2-11,2,Runbooks + authorization checklist,Verified,modern/ops/runbooks/AWS_OPERATIONS_RUNBOOK.md,Document review only
+P2-12,2,Staging provisioned + deployed,Externally blocked,,Needs AWS account/credentials/billing approval
+P3-01,3,Design tokens + configurable brand (JourneyOS codename),Not started,,
+P3-02,3,Self-hosted fonts / no third-party brand assets,Not started,,index.html loads Google Fonts
+P3-03,3,Original icon set + components + seat map + states,Not started,,
+P3-04,3,Accessibility (contrast/focus/keyboard),Not started,,
+P4-01,4,Full regression vs baseline,Not started,,
+P4-02,4,Reviewed visual diffs (no blind regeneration),Not started,,
+P5-01,5,AWS staging acceptance,Externally blocked,,Depends on P2-12
+X-01,-,Live OTA/payments/notifications,Out of scope (prohibited),,Kill switch default-off outside Dev/Testing
+X-02,-,Payment gateway / RedBus / Meta certification / pen test / legal / operator UAT,Externally blocked,,
 use_case_id,kind,module,method,path,policy,source,test_refs,status
 UC-API-0001,API,Admin,GET,{app}/api/admin/crm/booking/{pnr},,backend/src/JourneyOS.Api/Admin/CrmBookingEndpoints.cs:22,,UNVERIFIED
 UC-API-0002,API,Admin,GET,{app}/api/admin/routes/halts-overview,,backend/src/JourneyOS.Api/Admin/ScheduleInsightsEndpoints.cs:77,,UNVERIFIED

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { PAGES } from "./pages";
 
 /**
  * UI control sweep: on every screen, exercise every distinct visible control (click buttons/tabs/links, type into inputs,
@@ -17,20 +18,6 @@ const EVIDENCE_DIR = join(process.cwd(), "..", "qa", "evidence");
 const EVIDENCE = join(EVIDENCE_DIR, "ui-control-exercise.jsonl");
 const SEL = "button, a[href], input, select, textarea, [role=tab], [role=button], [role=switch]";
 const MAX_STEPS = Number(process.env.SWEEP_MAX_STEPS ?? 160);
-
-const PAGES = [
-  "#/trips", "#/gds/schedules", "#/gds/deleted", "#/gds/routes", "#/gds/routes/:route", "#/crm",
-  "#/fleet/vehicles", "#/fleet/coaches", "#/fleet/staff", "#/fleet/attendance", "#/fleet/advances", "#/fleet/reimbursements", "#/fleet/payouts",
-  "#/accounts/analytics", "#/accounts/transactions", "#/accounts/reports", "#/accounts/receivables", "#/accounts/invoices",
-  "#/accounts/agent-settings", "#/accounts/coupons", "#/accounts/reconciliation",
-  "#/dailyops", "#/sarathi", "#/chats", "#/calls",
-  "#/settings/about", "#/settings/loyalty-program/miles", "#/settings/loyalty-program/upgrades", "#/settings/configuration",
-  "#/settings/configuration/office", "#/settings/configuration/vehicle", "#/settings/configuration/expenses", "#/settings/configuration/seats",
-  "#/settings/configuration/monitoring", "#/settings/configuration/notifications", "#/settings/configuration/calling", "#/settings/configuration/bot",
-  "#/settings/branding", "#/settings/change-password", "#/settings/my-devices", "#/settings/whatsapp", "#/settings/switch-user",
-  "#/settings/team-access/office-staff", "#/settings/team-access/access", "#/settings/team-access/branches",
-  "#/settings/integrations", "#/settings/integrations/outbox",
-];
 
 type Desc = { i: number; tag: string; type: string; hooks: string[]; name: string; aria: string; text: string; href: string; target: string; sig: string };
 
