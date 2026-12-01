@@ -120,7 +120,8 @@ for (const target of PAGES) {
         } else { await el.click({ timeout: 1500 }); action = "click"; }
       } catch { action = action || "not-interactable"; }
       await page.waitForTimeout(action === "click" ? 250 : 50);
-      if (!(await page.locator(".iconic-app-header").isVisible())) { failures.push(`app shell disappeared after ${action} on ${next.sig}`); break; }
+      // Switch User is a full-screen page by design (legacy su34 layout hides the header); its root counts as the shell.
+      if ((await page.locator(".iconic-app-header, [data-su34-root]").filter({ visible: true }).count()) === 0) { failures.push(`app shell disappeared after ${action} on ${next.sig}`); break; }
       if ((await page.evaluate(() => location.hash)) !== hash) {
         await page.evaluate((h) => { location.hash = h; }, hash);
         await page.waitForTimeout(300);

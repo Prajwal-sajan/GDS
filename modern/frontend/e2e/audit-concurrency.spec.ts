@@ -99,7 +99,8 @@ test("agent clicks through Sell tickets: nav → service → seat → passenger 
 });
 
 async function session(browser: Browser, phone: string) {
-  const ctx = await browser.newContext({ baseURL: "http://localhost:5173" });
+  // Same origin as the configured project (E2E_PORT), so cert-env runs never hit a stray dev server on 5173.
+  const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 5173}` });
   const page = await ctx.newPage();
   await signIn(page, phone);
   return { ctx, page };

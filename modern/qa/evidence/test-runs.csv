@@ -39,3 +39,5 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-01,backend,clean-checkout dc557dc (seed gitignored),175,168,Failed,DEF-023 seed missing in clean checkout,clean-acceptance.ps1
 2026-12-01,backend,full suite on anonymised seed + ExternalDeliveryGuardTests,180,0,Passed,Passed,run-tests.ps1
 2026-12-01,qa,seed leak gate (975 real phones / emails / ids vs fixture),1,0,Passed,13 synthetic demo numbers only,seed-leak-check.mjs
+2026-12-02,e2e,full browser suite on cert-env (anon seed) pre-fix DEF-026,78,4,Failed,74 passed,run-e2e.ps1 JOURNEYOS_API=:5081 E2E_PORT=5174
+2026-12-02,e2e,4 previously failing tests re-run post-fix,4,0,Passed,Passed,run-e2e.ps1 -Grep
