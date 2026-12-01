@@ -6,6 +6,11 @@
 **NOT READY for production.**
 **READY FOR CONTROLLED STAGING / UAT**, once the external prerequisites below are supplied.
 
+> **Superseded in part by the [Independent Adversarial Audit](INDEPENDENT_AUDIT_REPORT.md) (2026-12-01).** That audit disproved the claim
+> below that the internal backlog was closed. It found 6 defects, including 4 financial ones; 2 of those corrupted imported historical
+> money (missing GST, unrecorded refunds), and there was 1 legacy regression (agents could not sell). All are fixed in `17caa10`; the
+> suite is now **110/110**. Its release conditions apply in addition to this report.
+
 The internal engineering backlog is closed except for items that need a business decision or a third party. The remaining blockers are external.
 
 ## Internal readiness (evidence)
