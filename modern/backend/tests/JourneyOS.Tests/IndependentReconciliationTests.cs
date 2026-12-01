@@ -45,6 +45,24 @@ public sealed class IndependentReconciliationTests(GdsFixture fx)
 
     // ---------------------------------------------------------------- reports
 
+    /// <summary>Daily Ops renders PNR / check-in counts from /legacy/trips in one round-trip (no per-trip trip-sheet fan-out);
+    /// the counts must equal distinct PNRs / checked-in passengers among CONFIRMED passengers, recomputed from raw rows.</summary>
+    [Fact]
+    public async Task R00_legacy_trips_pnr_and_checkin_counts_match_raw_rows()
+    {
+        var (_, tripId, date, _) = await PartiallyCancelled();
+        var x = await fx.Sql(async db =>
+        {
+            var pax = await (from p in db.BookingPassengers join b in db.Bookings on p.BookingId equals b.Id
+                             where b.TripId == tripId && p.Status == "CONFIRMED" select new { b.Pnr, p.BoardingStatus }).ToListAsync();
+            return new { pnrs = pax.Select(p => p.Pnr).Distinct().Count(), checkedIn = pax.Count(p => string.Equals(p.BoardingStatus, "checked_in", StringComparison.OrdinalIgnoreCase)) };
+        });
+        var row = (await Admin.GetJson($"/api/admin/legacy/trips?date={date:yyyy-MM-dd}"))["trips"]!.AsArray().First(r => (long)r!["id"]! == tripId)!;
+        Assert.True(x.pnrs > 0);
+        Assert.Equal(x.pnrs, (int)row["pnr_count"]!);
+        Assert.Equal(x.checkedIn, (int)row["counts"]!["checked_in"]!);
+    }
+
     [Fact]
     public async Task R01_trip_pnl_and_daily_analytics_reconcile_to_raw_rows()
     {

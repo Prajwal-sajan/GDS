@@ -45,8 +45,9 @@ export function SarathiPage() {
   const main = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    Promise.all([get<Conv[]>("/sarathi/conversations"), get("/sarathi/suggestions")])
-      .then(([c]) => setConvs(Array.isArray(c) ? c : []))
+    // Only conversations are rendered; the suggestions call was awaited but its result discarded, delaying first paint.
+    get<Conv[]>("/sarathi/conversations")
+      .then((c) => setConvs(Array.isArray(c) ? c : []))
       .catch((e: Error) => setLoadError(e.message || "Conversation service unavailable"))
       .finally(() => setReady(true));
   }, []);

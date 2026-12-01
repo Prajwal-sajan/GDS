@@ -84,6 +84,14 @@ body { margin: 0; }
 .interim p.out {text-align:right}
 .login .row button.active {font-weight:600}
 
+/* ── Loading skeletons: keep the layout on screen while data streams in ── */
+.ds-skel { border-radius: 12px; background: linear-gradient(90deg, #eef1f7 0%, #f7f9fc 40%, #eef1f7 80%); background-size: 200% 100%; animation: skel-shimmer 1.2s ease-in-out infinite; }
+.ds-skel-kpi { height: 84px; }
+.ds-skel-table { display: grid; gap: 8px; margin-top: 16px; padding: 14px; border: 1px solid #e6eaf2; border-radius: 16px; background: #fff; }
+.ds-skel-row { height: 44px; border-radius: 10px; }
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .ds-skel { animation: none; } }
+
 /* ── Premium sign-in ─────────────────────────────────────────────── */
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 1.05fr) 1fr; background: #f6f7fb; color: #0f172a; }
 .auth-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 44px 52px; color: #fff;

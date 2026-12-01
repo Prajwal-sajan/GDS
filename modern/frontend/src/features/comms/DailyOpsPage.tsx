@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { fresh } from "../../api";
 import { CalendarPop } from "../../components/ui/NiceDate";
 import { Modal, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { usePermissions } from "../../auth/permissions";
@@ -122,30 +123,51 @@ function OtaPanel({ provider: initial, providers, canConfigure, canEdit, onCance
 type View = "overview" | "action" | "all" | "unrated" | "rank";
 interface Data { d: any; calls: any; chats: any; ratings: any[]; providers: Providers | null; canConfigure: boolean }
 const safe = (u: string) => get(u).catch(() => null);
+/** Last loaded data per date: reopening the tab (or flipping back to a date) paints instantly, then revalidates. */
+const dailyCache = new Map<string, Data>();
+const EMPTY_DATA: Data = { d: null, calls: null, chats: null, ratings: [], providers: null, canConfigure: false };
 
+/** Stage 1 — every independent source in ONE parallel round-trip (was 2 sequential stages). */
 async function loadDaily(date: string): Promise<Data> {
-  const [d, calls, chats, ratings, trips] = await Promise.all([safe(`/daily-ops?date=${encodeURIComponent(date)}`), safe("/calls"), safe("/chats"), safe("/ratings"), safe(`/trips?date=${encodeURIComponent(date)}`)]);
-  let providers: Providers | null = null, canConfigure = false;
-  try { providers = (await get<{ providers?: Providers }>("/ota-ratings/settings")).providers || {}; canConfigure = true; } catch { /* not permitted */ }
+  const settingsP = get<{ providers?: Providers }>("/ota-ratings/settings").then((r) => ({ providers: r.providers || {}, canConfigure: true }), () => ({ providers: null as Providers | null, canConfigure: false }));
+  const [d, calls, chats, ratings, trips, settings] = await Promise.all([safe(`/daily-ops?date=${encodeURIComponent(date)}`), safe("/calls"), safe("/chats"), safe("/ratings"), safe(`/trips?date=${encodeURIComponent(date)}`), settingsP]);
   if (d && Array.isArray(d.fleet?.trips)) {
     const tripMap = new Map<string, any>((trips?.trips || []).map((t: any) => [String(t.id), t]));
     for (const row of d.fleet.trips) {
       const t = tripMap.get(String(row.schedule_id)); if (!t) continue;
       row.checkins = t.counts?.checked_in ?? null;
+      row.pnr_count = t.pnr_count ?? null;
       row.chat_count = t.unread_chats ?? null;
       row.performance = t.delay_minutes != null && Number(t.delay_minutes) !== 0 ? `${Number(t.delay_minutes) > 0 ? "+" : ""}${t.delay_minutes} min` : null;
       row.call_count = calls?.calls?.filter((c: any) => String(c.schedule_id) === String(row.schedule_id) && String(c.ts || "").slice(0, 10) === date).length ?? null;
     }
-    const details = await Promise.all(d.fleet.trips.slice(0, 12).map((r: any) => safe(`/trips/${encodeURIComponent(r.schedule_id)}`)));
-    details.forEach((detail: any, i: number) => {
-      const row = d.fleet.trips[i], pax = detail?.passengers;
-      if (!Array.isArray(pax)) return;
-      const active = pax.filter((p: any) => !["cancelled", "released", "hold"].includes(p.status));
-      row.pnr_count = new Set(active.map((p: any) => p.pnr)).size;
-      row.checkins = active.filter((p: any) => p.status === "checked_in").length;
-    });
   }
-  return { d, calls, chats, ratings: Array.isArray(ratings?.rows) ? ratings.rows : [], providers, canConfigure };
+  return { d, calls, chats, ratings: Array.isArray(ratings?.rows) ? ratings.rows : [], providers: settings.providers, canConfigure: settings.canConfigure };
+}
+
+/** Stage 2 — PNR / check-in counts from trip sheets (all in parallel). Runs after the report is already on screen. */
+async function enrichDaily(data: Data): Promise<Data> {
+  const rows: any[] = data.d?.fleet?.trips;
+  if (!Array.isArray(rows) || !rows.length || rows.every((r) => r.pnr_count != null)) return data; // counts already in /legacy/trips
+  const details = await Promise.all(rows.slice(0, 12).map((r: any) => safe(`/trips/${encodeURIComponent(r.schedule_id)}`)));
+  const trips = rows.map((r) => ({ ...r }));
+  details.forEach((detail: any, i: number) => {
+    const row = trips[i], pax = detail?.passengers;
+    if (!Array.isArray(pax)) return;
+    const active = pax.filter((p: any) => !["cancelled", "released", "hold"].includes(p.status));
+    row.pnr_count = new Set(active.map((p: any) => p.pnr)).size;
+    row.checkins = active.filter((p: any) => p.status === "checked_in").length;
+  });
+  return { ...data, d: { ...data.d, fleet: { ...data.d.fleet, trips } } };
+}
+
+function ReportSkeleton() {
+  return (
+    <div className="ds-skeleton" aria-busy="true" aria-label="Loading daily report">
+      <div className="ds-kpi-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="ds-skel ds-skel-kpi" />)}</div>
+      <div className="ds-skel-table">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ds-skel ds-skel-row" />)}</div>
+    </div>
+  );
 }
 
 export function DailyOpsPage() {
@@ -164,18 +186,36 @@ export function DailyOpsPage() {
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [provider, setProvider] = useState("abhibus");
   const [otaOpen, setOtaOpen] = useState(false);
-  const [data, setData] = useState<Data | null>(null);
+  const [loaded, setData] = useState<Data | null>(() => dailyCache.get(today()) ?? null);
   const [status, setStatus] = useState("");
   const [detail, setDetail] = useState<any>(null);
   const [, bump] = useState(0);
-  const busy = useRef(false);
+  const seq = useRef(0);
 
-  const refresh = useCallback(async (d: string) => {
-    if (busy.current) return; busy.current = true; setStatus("Refreshing…");
-    try { setData(await loadDaily(d)); } finally { busy.current = false; setStatus(""); }
+  /** Latest request wins (a quick date change is never dropped or overwritten by a slower, older response). */
+  const refresh = useCallback(async (d: string, force = false) => {
+    const mine = ++seq.current;
+    const cached = dailyCache.get(d);
+    if (cached) setData(cached); else setData(null);
+    setStatus("Refreshing…");
+    try {
+      const base = await (force ? fresh(() => loadDaily(d)) : loadDaily(d));
+      if (mine !== seq.current) return;
+      // Keep already-known PNR/check-in counts visible while they are re-fetched.
+      const prev = cached?.d?.fleet?.trips;
+      if (prev && base.d?.fleet?.trips) base.d.fleet.trips = base.d.fleet.trips.map((r: any) => { const p = prev.find((x: any) => String(x.schedule_id) === String(r.schedule_id)); return p ? { pnr_count: p.pnr_count, ...r, checkins: r.checkins ?? p.checkins } : r; });
+      setData(base);
+      const full = await (force ? fresh(() => enrichDaily(base)) : enrichDaily(base));
+      if (mine !== seq.current) return;
+      dailyCache.set(d, full); setData(full);
+      // Warm the neighbouring days when idle so stepping the date picker is instant too.
+      const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+      idle(() => { for (const n of [addDays(d, -1), addDays(d, 1)]) if (!dailyCache.has(n)) void loadDaily(n).then(enrichDaily).then((x) => dailyCache.set(n, x)).catch(() => undefined); });
+    } finally { if (mine === seq.current) setStatus(""); }
   }, []);
   useEffect(() => { void refresh(date).catch(toastError); }, [date, refresh]);
-  if (!data) return null;
+  const loading = loaded === null;
+  const data: Data = loaded ?? EMPTY_DATA;
 
   const access = (p: string) => can(p);
   const ratings = data.ratings;
@@ -186,7 +226,7 @@ export function DailyOpsPage() {
     const r = ratings.find((x) => String(x.id) === String(id)); if (r) r.follow_up = { ...(r.follow_up || {}), ...v };
     await put(`/ratings/${encodeURIComponent(id)}/follow-up`, v); bump((n) => n + 1);
   };
-  const doRefresh = async () => { await refresh(date); if (page === "ratings") { try { await post(`/ota-ratings/refresh/${provider}`, {}); } catch (e) { toast((e as Error).message || "Live OTA refresh is not connected", "warn"); } } };
+  const doRefresh = async () => { await refresh(date, true); if (page === "ratings") { try { await post(`/ota-ratings/refresh/${provider}`, {}); } catch (e) { toast((e as Error).message || "Live OTA refresh is not connected", "warn"); } } };
   const textMatch = (x: any) => !search || `${x.passenger_name} ${x.pnr} ${x.phone} ${x.review} ${x.ota}`.toLowerCase().includes(search.toLowerCase());
   const filtered = (useDate = true) => ratings.filter((x) => otaMatches(x) && (!useDate || inRange(x.travel_at || x.rated_at, from, to)) && (service === "all" || String(x.schedule_id || x.service || "") === service) && textMatch(x) && (!stars || N(x.rating) === stars));
   const nav = (
@@ -202,6 +242,7 @@ export function DailyOpsPage() {
       <div className="ds-report-head"><div className="ds-title"><span className="ds-title-icon"><Svg k="clipboard" n={26} /></span><div><h2>Daily Operations Report</h2><small>Per-service operational metrics</small></div></div>
         <div className="ds-report-controls"><DateBtn k="date" value={date} onPick={setDate} />{refreshBtn()}</div></div>
     );
+    if (loading) return <div className="ds-report">{head}<ReportSkeleton /></div>;
     if (!data.d) return <div className="ds-report">{head}<Empty msg="Daily operations data unavailable. Check your permissions or API connection." /></div>;
     const fleet: any[] = data.d.fleet?.trips || [], summary = data.d.fleet?.summary || {};
     const calls = (data.calls?.calls || []).filter((x: any) => String(x.ts || "").slice(0, 10) === date);
@@ -368,7 +409,7 @@ export function DailyOpsPage() {
   return (
     <div>
       <div className="ds-root">{nav}
-        {page === "report" ? report() : <div className="ds-ratings">{ratingsHeader()}{view === "overview" ? overview() : view === "unrated" ? unrated : list()}</div>}
+        {page === "report" ? report() : <div className="ds-ratings">{ratingsHeader()}{loading ? <ReportSkeleton /> : view === "overview" ? overview() : view === "unrated" ? unrated : list()}</div>}
         <span className="ds-live-note" role="status" aria-live="polite">{status}</span>
       </div>
       {detail && (

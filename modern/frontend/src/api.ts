@@ -79,24 +79,29 @@ export function fresh<T>(fn: () => T): T { bypassDepth++; try { return fn(); } f
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   if (method !== "GET") {
+    // Invalidate before AND after: a GET started while the write is in flight (prefetch, polling, hover) may carry
+    // pre-write data, so it must neither be cached nor shared with reads issued after the write completes.
     clearApiCache();
-    return send<T>(method, url, body);
+    try { return await send<T>(method, url, body); } finally { clearApiCache(); }
   }
   const key = `${getKey()}|${localStorage.getItem("viewAs") ?? ""}|${url}`;
+  const forced = bypassDepth > 0;
   const fetchFresh = () => {
-    let p = inflight.get(key) as Promise<T> | undefined;
+    // An explicit refresh never joins an earlier in-flight request: that one may have started before the latest write.
+    let p = forced ? undefined : (inflight.get(key) as Promise<T> | undefined);
     if (!p) {
       const gen = cacheGen;
-      p = send<T>("GET", url).then(
-        (data) => { if (gen === cacheGen) { getCache.set(key, { at: Date.now(), data }); inflight.delete(key); } return data; },
-        (err) => { if (gen === cacheGen) { getCache.delete(key); inflight.delete(key); } throw err; });
+      const mine: Promise<T> = send<T>("GET", url).then(
+        (data) => { if (gen === cacheGen) getCache.set(key, { at: Date.now(), data }); if (inflight.get(key) === mine) inflight.delete(key); return data; },
+        (err) => { if (gen === cacheGen) getCache.delete(key); if (inflight.get(key) === mine) inflight.delete(key); throw err; });
+      p = mine;
       inflight.set(key, p);
     }
     return p;
   };
   const hit = getCache.get(key);
   learnRouteUrl(url);
-  if (hit && bypassDepth === 0 && Date.now() - hit.at < CACHE_MAX_AGE_MS) {
+  if (hit && !forced && Date.now() - hit.at < CACHE_MAX_AGE_MS) {
     fetchFresh().catch(() => undefined);
     return structuredClone(hit.data) as T;
   }
