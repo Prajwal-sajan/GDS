@@ -116,7 +116,7 @@ public static class LoyaltyUpgradeEndpoints
             if (!(await Choices(db, inv, c, now)).Any(o => (string)o.GetType().GetProperty("seat")!.GetValue(o)! == to)) throw Err(409, "Upgrade seat is no longer available; offer must be reissued");
             var pid = c.P.Id;
             var seats = c.B.Passengers.Where(p => p.Status == "CONFIRMED").OrderBy(p => p.Id).Select(p => p.Id == pid ? to : p.SeatCode).ToList();
-            await inv.ShiftAsync(c.B.Pnr, c.T.Id, seats, h.User.Identity?.Name ?? "system");
+            await inv.ShiftAsync(c.B.Pnr, c.T.Id, seats, h.User.Identity?.Name ?? "system", requireFullyConfirmed: false);
             var p2 = await db.BookingPassengers.FirstAsync(p => p.Id == pid);
             a["status"] = "applied"; a["applied_at"] = now.ToString("O"); a["consent_method"] = i.ConsentMethod; a["consent_reference"] = reference;
             a["applied_by"] = h.User.Identity?.Name ?? "Authorized operator";

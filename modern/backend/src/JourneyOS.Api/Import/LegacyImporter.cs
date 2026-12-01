@@ -469,6 +469,10 @@ public sealed class LegacyImporter(GdsDbContext db, TenantContext tenantCtx, ILo
                 }
                 if (lastAt is { } when) await db.Bookings.Where(x => x.Id == bid && x.DateOfCancellation == null).ExecuteUpdateAsync(u => u.SetProperty(x => x.DateOfCancellation, when));
             }
+            await db.SaveChangesAsync();
+            await RepairLegacyPassengerGstAsync(db);
+            db.ChangeTracker.Clear(); // the GST repair is set-based SQL: drop entities tracked with pre-repair fares
+            await RepairLegacyCancellationMoneyAsync(db);
         }
         if (!await db.SarathiConversations.AnyAsync())
             foreach (var s in Col("sarathi"))
@@ -668,6 +672,83 @@ public sealed class LegacyImporter(GdsDbContext db, TenantContext tenantCtx, ILo
                 a.AgentTermsJson = Obj(u, "agent_terms");
             }
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Audit A-06: legacy passengers were imported with Fare = BaseFare = pre-GST seat fare and Gst = 0, while the booking total is
+    /// GST-inclusive (every imported booking: total = Σfare × 1.05). Native semantics are Fare = BaseFare + Gst, and cancellations split
+    /// Fare, so a cancellation of an imported ticket under-refunded the GST and GST reports were wrong. Idempotent repair (tenant-scoped):
+    /// for bookings whose passengers all have Gst = 0 and Fare = BaseFare and whose total exceeds Σbase, the difference is spread as GST
+    /// in proportion to base fare (last passenger absorbs rounding) so Σfare == total.
+    /// </summary>
+    internal static Task<int> RepairLegacyPassengerGstAsync(GdsDbContext db) => db.Database.ExecuteSqlInterpolatedAsync($@"
+WITH cand AS (
+  SELECT b.id AS bid, b.total_fare - SUM(p.base_fare) AS gt, SUM(p.base_fare) AS base
+  FROM bookings b JOIN booking_passengers p ON p.booking_id = b.id
+  WHERE b.tenant_id = {db.CurrentTenantId}
+  GROUP BY b.id, b.total_fare
+  HAVING bool_and(p.gst = 0 AND p.fare = p.base_fare) AND SUM(p.base_fare) > 0 AND b.total_fare > SUM(p.base_fare)),
+r AS (
+  SELECT p.id, c.gt, ROUND(c.gt * p.base_fare / c.base, 2) AS g,
+         ROW_NUMBER() OVER (PARTITION BY p.booking_id ORDER BY p.id DESC) AS rn,
+         SUM(ROUND(c.gt * p.base_fare / c.base, 2)) OVER (PARTITION BY p.booking_id) AS sg
+  FROM booking_passengers p JOIN cand c ON c.bid = p.booking_id),
+f AS (SELECT id, CASE WHEN rn = 1 THEN g + (gt - sg) ELSE g END AS gst FROM r)
+UPDATE booking_passengers p SET gst = f.gst, fare = p.base_fare + f.gst FROM f WHERE f.id = p.id");
+
+    /// <summary>Upgrade step for already-imported tenants (CLI <c>repair-legacy-money</c>): GST repair then cancellation-money repair, atomically, audited.</summary>
+    public static async Task<(int Gst, int Cancellation)> RepairLegacyMoneyAsync(GdsDbContext db, string actor)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var gst = await RepairLegacyPassengerGstAsync(db);
+        db.ChangeTracker.Clear();
+        var cx = await RepairLegacyCancellationMoneyAsync(db);
+        db.AuditLogs.Add(new AuditLog { TenantId = db.CurrentTenantId, Actor = actor, Action = "LEGACY_MONEY_REPAIR", Entity = "tenant", EntityId = db.CurrentTenantId.ToString(),
+            DataJson = JsonSerializer.Serialize(new { gstPassengerRows = gst, cancellationRows = cx, audit = "A-05/A-06" }), At = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return (gst, cx);
+    }
+
+    /// <summary>
+    /// Audit A-05: legacy cancellations were imported without their refund obligation and without per-seat charge/refund, so imported
+    /// refunds were invisible to refund settlement and passenger rows did not reconcile. Idempotent repair: adds the missing refund row
+    /// per cancellation and spreads each cancellation's legacy charge/refund over the cancelled seats it names, in proportion to fare
+    /// (last seat absorbs rounding). Seats that already carry money are left alone; legacy amounts are the source of truth.
+    /// </summary>
+    internal static async Task<int> RepairLegacyCancellationMoneyAsync(GdsDbContext db)
+    {
+        var fixedRows = 0;
+        var withRefund = (await db.Refunds.Select(r => r.CancellationId).ToListAsync()).ToHashSet();
+        var cxl = await db.Cancellations.ToListAsync();
+        foreach (var c in cxl.Where(c => !withRefund.Contains(c.Id)))
+        {
+            db.Refunds.Add(new Refund { TenantId = c.TenantId, CancellationId = c.Id, Amount = c.Refund, CreatedAt = c.CreatedAt });
+            fixedRows++;
+        }
+        var bookingIds = cxl.Select(c => c.BookingId).Distinct().ToList();
+        var pax = (await db.BookingPassengers.Where(p => bookingIds.Contains(p.BookingId) && p.Status == "CANCELLED").ToListAsync())
+            .GroupBy(p => p.BookingId).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var c in cxl)
+        {
+            var seats = (pax.GetValueOrDefault(c.BookingId) ?? [])
+                .Where(p => p.CancellationCharge == 0 && p.RefundAmount == 0 && c.Seats.Contains(p.SeatCode, StringComparer.OrdinalIgnoreCase)).OrderBy(p => p.Id).ToList();
+            if (seats.Count == 0) continue;
+            var fares = seats.Sum(p => p.Fare);
+            if (c.Charge + c.Refund > fares + 0.01m) continue; // inconsistent source row: keep cancellation-level amounts only (reported by A-05)
+            decimal chargeLeft = c.Charge, refundLeft = c.Refund;
+            for (var i = 0; i < seats.Count; i++)
+            {
+                var last = i == seats.Count - 1;
+                var w = fares > 0 ? seats[i].Fare / fares : 1m / seats.Count;
+                var ch = last ? chargeLeft : Math.Round(c.Charge * w, 2, MidpointRounding.AwayFromZero);
+                var rf = last ? refundLeft : Math.Round(c.Refund * w, 2, MidpointRounding.AwayFromZero);
+                seats[i].CancellationCharge = ch; seats[i].RefundAmount = rf; seats[i].CancelledAt ??= c.CreatedAt;
+                chargeLeft -= ch; refundLeft -= rf; fixedRows++;
+            }
+        }
+        await db.SaveChangesAsync();
+        return fixedRows;
     }
 
     private static string? Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind != JsonValueKind.Null ? v.ToString() : null;

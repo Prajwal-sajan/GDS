@@ -463,11 +463,15 @@ WHERE hold_id IN (SELECT id FROM expired) AND is_active");
         return bookings.Count;
     }
 
-    /// <summary>Shift all confirmed passengers of a PNR to new seats on another trip of the same route pair.</summary>
-    public async Task<Booking> ShiftAsync(string pnr, long newTripId, IReadOnlyList<string> newSeats, string actor)
+    /// <summary>Shift all confirmed passengers of a PNR to new seats on another trip of the same route pair.
+    /// Product rule: only fully confirmed tickets may be shifted. Enforced here so no entry point can bypass it (audit A-04);
+    /// only an in-trip seat upgrade (loyalty) may opt out.</summary>
+    public async Task<Booking> ShiftAsync(string pnr, long newTripId, IReadOnlyList<string> newSeats, string actor, bool requireFullyConfirmed = true)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
         var booking = await LockBookingAsync(pnr);
+        if (requireFullyConfirmed && booking.Status != "CONFIRMED") throw new GdsException("SHIFT_NOT_ALLOWED", "Only confirmed tickets can be shifted", 409);
+        if (!requireFullyConfirmed && newTripId != booking.TripId) throw new GdsException("SHIFT_NOT_ALLOWED", "Seat upgrades must stay on the same service", 409);
         var pax = booking.Passengers.Where(p => p.Status == "CONFIRMED").OrderBy(p => p.Id).ToList();
         if (pax.Count == 0 || pax.Count != newSeats.Count) throw new GdsException("SEAT_COUNT", "New seat count must match confirmed passengers");
         var oldTripId = booking.TripId;

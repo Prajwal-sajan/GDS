@@ -23,6 +23,7 @@ import { StaffPage } from "./features/staff/StaffPage";
 import { AdvancesPage, AttendancePage, PayoutsPage, ReimbursementsPage } from "./features/staff/PayrollPages";
 import { CoachesPage, VehiclesPage } from "./features/fleet/VehiclesPage";
 import { useHashRoute } from "./navigation/useHashRoute";
+import { AgentSellPage } from "./features/agent/AgentSellPage";
 import type { Role } from "./navigation/nav";
 
 function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -124,6 +125,7 @@ function resolveView(seg: string[], me: Me, signOut: () => void): { el?: JSX.Ele
     [/^fleet\/reimbursements$/, OPS_R, () => <ReimbursementsPage me={me} />, true],
     [/^fleet\/payouts$/, OPS_R, () => <PayoutsPage key={location.hash} me={me} />, true],
     [/^accounts\/reconciliation(\/[^/]+)?$/, ACC_R, () => <AccountsPage key={location.hash} me={me} tab="reconciliation"><ReconciliationTab id={decodeURIComponent(location.hash.split("/")[3] ?? "") || null} /></AccountsPage>, true],
+    [/^agent\/sell$/, ["agent"], () => <AgentSellPage />, true],
     [/^accounts\/transactions$/, [...ACC_R, "agent"], () => r === "agent" ? <LedgerPanel me={me} /> : <AccountsPage key={location.hash} me={me} tab="transactions" />, true],
     [/^accounts$/, [...ALL_R, "agent"], () => r === "agent" ? <LedgerPanel me={me} /> : <AccountsPage me={me} tab="analytics" />, true],
     [/^accounts\/analytics$/, ALL_R, () => <AccountsPage key={location.hash} me={me} tab="analytics" />, true],

@@ -1,4 +1,5 @@
 using JourneyOS.Api.Accounts;
+using JourneyOS.Api.Inventory;
 using JourneyOS.Api.Operations;
 using JourneyOS.Api.Persistence;
 using JourneyOS.Api.Security;
@@ -77,6 +78,41 @@ public static class OperationsEndpoints
             var phone = h.User.FindFirst("phone")!.Value;
             return Results.Ok(await db.Bookings.AsNoTracking().Where(b => b.Channel == "agent" && b.AgentPhone == phone)
                 .OrderByDescending(b => b.Id).Take(500).Select(b => new { b.Pnr, b.Status, b.TotalFare, b.TripId }).ToListAsync());
+        });
+        // Audit A-11: agents had a booking API but no way to find a service or see seats (both were staff-only), so the portal could not sell.
+        // Read-only, bookable services only, filtered by the agent's route restriction (same rule CounterBookAsync enforces).
+        async Task<long[]?> AgentRoutes(GdsDbContext db, HttpContext h)
+        {
+            var phone = h.User.FindFirst("phone")!.Value;
+            var p = JourneyOS.Api.Settings.LegacyIam.ProfileOf(await db.Users.AsNoTracking().FirstAsync(u => u.Phone == phone && u.Role == "agent"));
+            return p.LimitRoutes ? p.RouteIds : null;
+        }
+        ag.MapGet("/services", async (DateOnly date, GdsDbContext db, HttpContext h) =>
+        {
+            var limit = await AgentRoutes(db, h);
+            var trips = await db.Trips.AsNoTracking().Include(t => t.Route).ThenInclude(r => r!.Stages)
+                .Where(t => t.TravelDate == date && t.Status == "active" && t.Bookable && t.Route!.Status == "active" && (limit == null || limit.Contains(t.RouteId)))
+                .OrderBy(t => t.Route!.DepartureTime).ToListAsync();
+            return Results.Ok(trips.Select(t => new
+            {
+                tripId = t.Id, route = t.Route!.Name, t.Route.ServiceNumber, departure = t.Route.DepartureTime,
+                pickups = t.Route.Stages.Where(s => s.Kind == "pickup").OrderBy(s => s.StopSequence).ThenBy(s => s.Time).Select(s => new { s.Id, s.Name, seq = s.StopSequence }),
+                drops = t.Route.Stages.Where(s => s.Kind == "drop").OrderBy(s => s.StopSequence).ThenBy(s => s.Time).Select(s => new { s.Id, s.Name, seq = s.StopSequence }),
+            }));
+        });
+        ag.MapGet("/services/{tripId:long}/seats", async (long tripId, long bp, long dp, GdsDbContext db, InventoryService inv, HttpContext h) =>
+        {
+            var trip = await db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tripId && t.Status == "active" && t.Bookable);
+            var limit = await AgentRoutes(db, h);
+            if (trip is null || (limit is not null && !limit.Contains(trip.RouteId))) return Results.NotFound();
+            var route = await inv.LoadRouteAsync(trip.RouteId);
+            var b = route.Stages.FirstOrDefault(s => s.Id == bp && s.Kind == "pickup"); var d = route.Stages.FirstOrDefault(s => s.Id == dp && s.Kind == "drop");
+            if (b is null || d is null || b.StopSequence >= d.StopSequence) throw new GdsException("STAGE_ORDER", "Choose a boarding point before the dropping point");
+            var states = await inv.SeatStatesAsync(trip, route, b.StopSequence, d.StopSequence);
+            return Results.Ok(states.OrderBy(s => s.Seat.Deck).ThenBy(s => s.Seat.Row).ThenBy(s => s.Seat.Col).Select(s => new
+            {
+                seat = s.Seat.Code, s.Seat.Deck, s.Seat.Row, s.Seat.Col, s.Seat.SeatType, available = s.Available, ladiesOnly = s.LadiesOnly, malesOnly = s.MalesOnly, fare = s.Price?.Fare,
+            }));
         });
 
         g.MapGet("/bookings/{pnr}", async (string pnr, GdsDbContext db) =>

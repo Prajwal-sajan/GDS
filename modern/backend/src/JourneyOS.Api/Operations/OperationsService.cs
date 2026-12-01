@@ -462,6 +462,13 @@ ON CONFLICT DO NOTHING");
         }
         else if (i.AgentPhone is not null) throw new GdsException("VALIDATION", "agentPhone is only valid for agent bookings");
         var trip = await db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == i.TripId) ?? throw new GdsException("SERVICE_NOT_FOUND", "Service not found", 404);
+        if (i.Channel == "agent")
+        {
+            // Audit A-10: Team & access "limit to routes" was stored but never enforced; a route-limited agent could sell any service.
+            var prof = JourneyOS.Api.Settings.LegacyIam.ProfileOf(await db.Users.AsNoTracking().FirstAsync(u => u.Phone == i.AgentPhone && u.Role == "agent"));
+            if (prof.LimitRoutes && !prof.RouteIds.Contains(trip.RouteId))
+                throw new GdsException("ROUTE_NOT_PERMITTED", "This agent is not permitted to sell this route", 403);
+        }
         var route = await inventory.LoadRouteAsync(trip.RouteId);
         var bp = route.Stages.FirstOrDefault(s => s.Id == i.BoardingPointId && s.Kind == "pickup") ?? throw new GdsException("INVALID_BOARDING_POINT", "Unknown boarding point");
         var dp = route.Stages.FirstOrDefault(s => s.Id == i.DroppingPointId && s.Kind == "drop") ?? throw new GdsException("INVALID_DROPPING_POINT", "Unknown dropping point");

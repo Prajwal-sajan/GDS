@@ -338,8 +338,13 @@ public sealed class ReportsService(GdsDbContext db, TimeProvider clock)
             var due = R2(b.TotalFare - commission);
             var paid = type != "ota" && (pays.GetValueOrDefault(b.Id) ?? []).Any(p => p.Status == "PAID") ? due : 0;
             entries.Add((Local(b.DateOfIssue), "ticket", b.Pnr, due, paid, $"{b.Passengers.Count} seat(s) · {travel[b.TripId]:yyyy-MM-dd}", null));
+            // Agents: the account was debited net of commission, so a refund is credited at the same net share — commission is earned
+            // only on revenue the operator retains. Crediting the gross refund left the agent at −commission after a full refund (audit A-01),
+            // which the credit-limit guard read as headroom (book→cancel loops minted credit). OTAs keep the legacy gross credit: whether an
+            // OTA keeps commission on cancellation is contractual (OtaSettlementConfig.CommissionKeptOnPassengerCancel) and settled by invoice.
+            var share = type == "agent" && b.TotalFare > 0 ? due / b.TotalFare : 1m;
             foreach (var c in cs)
-                entries.Add((Local(c.CreatedAt), "cancellation", b.Pnr, 0, c.Refund, $"Refund {(c.Refund + c.Charge > 0 ? Math.Round(c.Refund / (c.Refund + c.Charge) * 100, MidpointRounding.AwayFromZero) : 0)}%", null));
+                entries.Add((Local(c.CreatedAt), "cancellation", b.Pnr, 0, R2(c.Refund * share), $"Refund {(c.Refund + c.Charge > 0 ? Math.Round(c.Refund / (c.Refund + c.Charge) * 100, MidpointRounding.AwayFromZero) : 0)}%", null));
         }
         foreach (var e in await db.LedgerEntries.AsNoTracking().Where(e => e.ChannelKey == channelKey && !e.Voided).ToListAsync())
             entries.Add((e.Date, "manual", e.Note, e.Type == "debit" ? e.Amount : 0, e.Type == "credit" ? e.Amount : 0, $"by {e.By}", e.Id));

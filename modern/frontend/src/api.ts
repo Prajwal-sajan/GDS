@@ -305,6 +305,11 @@ export const api = {
   channels: () => call<{ agents: { channelKey: string; name: string; phone: string; commissionPct: number | null; active: boolean }[]; otas: { channelKey: string; name: string }[]; branches: { channelKey: string; name: string }[] }>("GET", "/api/admin/accounts/channels"),
   ledger: (channelKey: string) => call<Ledger>("GET", `/api/admin/accounts/ledger?channelKey=${encodeURIComponent(channelKey)}`),
   myLedger: () => call<Ledger>("GET", "/api/admin/me/ledger"),
+  agentServices: (date: string) => call<AgentService[]>("GET", `/api/admin/agent/services?date=${encodeURIComponent(date)}`),
+  agentSeats: (tripId: number, bp: number, dp: number) => call<AgentSeat[]>("GET", `/api/admin/agent/services/${tripId}/seats?bp=${bp}&dp=${dp}`),
+  agentBook: (b: { tripId: number; boardingPointId: number; droppingPointId: number; passengers: AgentPax[] }) =>
+    call<{ pnr: string; status: string; totalFare: number; channel: string }>("POST", "/api/admin/agent/bookings", b),
+  agentBookings: () => call<{ pnr: string; status: string; totalFare: number; tripId: number }[]>("GET", "/api/admin/agent/bookings"),
   addLedger: (body: { channelKey: string; type: string; amount: number; note?: string; date?: string }) => call<unknown>("POST", "/api/admin/accounts/ledger", body),
   voidLedger: (id: number) => call<unknown>("POST", `/api/admin/accounts/ledger/${id}/void`, {}),
   // Sarathi
@@ -336,6 +341,10 @@ export interface Conversation { conversationId: string; name: string; phone: str
 export interface ChatMsg { id: number; direction: string; text: string; ts: string; by: string | null; deliveryStatus: string }
 export interface CallRow { id: number; direction: string; kind: string; phone: string; passengerName: string | null; pnr: string | null; status: string; durationS: number; agent: string; ts: string; notes: string | null }
 export interface Rating { id: number; ota: string; pnr: string | null; passengerName: string | null; rating: number; ratedAt: string; review: string | null; operatorReply: string | null }
+export interface AgentStage { id: number; name: string; seq: number }
+export interface AgentService { tripId: number; route: string; serviceNumber: string | null; departure: string | null; pickups: AgentStage[]; drops: AgentStage[] }
+export interface AgentSeat { seat: string; deck: number; row: number; col: number; seatType: string; available: boolean; ladiesOnly: boolean; malesOnly: boolean; fare: number | null }
+export interface AgentPax { seat: string; name: string; age: number; gender: "M" | "F"; mobile: string | null; email: string | null; primary: boolean }
 export interface Ledger { channelKey: string; balance: number; totalDebits: number; totalCredits: number;
   entries: { date: string; kind: string; ref: string; debit: number; credit: number; note: string; id: number | null; balance: number }[] }
 export interface UserRow { id: number; phone: string; name: string; email: string | null; role: string; status: string; legacyRole: string | null; commissionPct: number | null;

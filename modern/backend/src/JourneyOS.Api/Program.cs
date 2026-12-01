@@ -131,7 +131,7 @@ builder.Services.AddOptions<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
 var app = builder.Build();
 
 // ---------- CLI: migrations / legacy import ----------
-if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" or "tenant-create" or "tenant-suspend" or "tenant-resume")
+if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" or "tenant-create" or "tenant-suspend" or "tenant-resume" or "repair-legacy-money")
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<GdsDbContext>();
@@ -164,6 +164,15 @@ if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" 
         var uid = await db.Users.Where(u => u.Phone == args[2]).Select(u => (long?)u.Id).FirstOrDefaultAsync() ?? throw new ArgumentException("Unknown user phone");
         var (code, exp) = await scope.ServiceProvider.GetRequiredService<IamService>().InviteAsync(uid, "cli", "owner");
         Console.WriteLine($"Invite code for {args[2]}: {code} (expires {exp:u}). Redeem at sign-in → Activate with invite code.");
+    }
+    if (args[0] == "repair-legacy-money")
+    {
+        // Audit A-05/A-06 upgrade step for databases imported before the fix. Idempotent; one transaction; audited.
+        if (args.Length < 2) throw new ArgumentException("usage: repair-legacy-money <tenantCode>");
+        var tid = await db.Tenants.Where(t => t.Code == args[1]).Select(t => (long?)t.Id).FirstOrDefaultAsync() ?? throw new ArgumentException("Unknown tenant");
+        scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = tid;
+        var (gst, refunds) = await LegacyImporter.RepairLegacyMoneyAsync(db, cliActor);
+        Console.WriteLine($"Tenant {args[1]}: GST restored on {gst} passenger row(s); {refunds} legacy refund obligation(s) created.");
     }
     if (args[0] == "import-legacy")
     {

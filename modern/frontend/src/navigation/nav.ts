@@ -12,13 +12,16 @@ export interface NavItem { key: NavIcon; label: string; href: string; roles: Rol
 /** Top pills — legacy order Trips, GDS, Chats, Calls. */
 export const TOP: NavItem[] = [
   { key: "trips", label: "Trips", href: "#/trips", roles: ALL },
-  { key: "gds", label: "GDS", href: "#/gds/schedules", roles: [...ALL, "agent"] },
+  { key: "gds", label: "GDS", href: "#/gds/schedules", roles: ALL },
+  // Agents: GDS opens their sales screen (the staff schedules board is not available to them — audit A-11).
+  { key: "gds", label: "GDS", href: "#/agent/sell", roles: ["agent"] },
   { key: "chats", label: "Chats", href: "#/chats", roles: OPS },
   { key: "calls", label: "Calls", href: "#/calls", roles: OPS },
 ];
 /** GDS sub-pills — legacy order Schedules, Routes, CRM, Vehicles, Accounts, Staff, Daily Ops, Sarathi. */
 export const SUB: NavItem[] = [
   { key: "schedules", label: "Schedules", href: "#/gds/schedules", roles: ALL },
+  { key: "schedules", label: "Sell tickets", href: "#/agent/sell", roles: ["agent"] },
   { key: "routes", label: "Routes", href: "#/gds/routes", roles: ALL },
   { key: "crm", label: "CRM", href: "#/crm", roles: ALL },
   { key: "vehicles", label: "Vehicles", href: "#/fleet/vehicles", roles: OPS },
