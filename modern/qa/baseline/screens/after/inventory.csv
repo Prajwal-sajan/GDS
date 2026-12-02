@@ -18,9 +18,9 @@ owner,#/accounts/reports,rendered,"Reports",37,owner/accounts_reports.jpg
 owner,#/accounts/receivables,rendered,"",62,owner/accounts_receivables.jpg
 owner,#/accounts/invoices,rendered,"—",31,owner/accounts_invoices.jpg
 owner,#/accounts/agent-settings,rendered,"",35,owner/accounts_agent-settings.jpg
-owner,#/accounts/coupons,rendered,"Loyalty Coupons",30,owner/accounts_coupons.jpg
+owner,#/accounts/coupons,rendered,"Loyalty Coupons",36,owner/accounts_coupons.jpg
 owner,#/accounts/reconciliation,rendered,"Uploaded Invoices",24,owner/accounts_reconciliation.jpg
-owner,#/dailyops,rendered,"Daily Operations Report",19,owner/dailyops.jpg
+owner,#/dailyops,rendered,"Daily Operations Report",31,owner/dailyops.jpg
 owner,#/sarathi,rendered,"Hi  I'm Sarathi",22,owner/sarathi.jpg
 owner,#/chats,rendered,"",52,owner/chats.jpg
 owner,#/calls,rendered,"",172,owner/calls.jpg
@@ -41,7 +41,7 @@ owner,#/settings/change-password,rendered,"Change Password",9,owner/settings_cha
 owner,#/settings/my-devices,rendered,"My devices",8,owner/settings_my-devices.jpg
 owner,#/settings/whatsapp,rendered,"WhatsApp",8,owner/settings_whatsapp.jpg
 owner,#/settings/switch-user,rendered,"Switch User",3,owner/settings_switch-user.jpg
-owner,#/settings/team-access/office-staff,rendered,"",63,owner/settings_team-access_office-staff.jpg
+owner,#/settings/team-access/office-staff,rendered,"",459,owner/settings_team-access_office-staff.jpg
 owner,#/settings/team-access/access,rendered,"",842,owner/settings_team-access_access.jpg
 owner,#/settings/team-access/branches,rendered,"",21,owner/settings_team-access_branches.jpg
 owner,#/settings/integrations,rendered,"Outbox",16,owner/settings_integrations.jpg
@@ -65,7 +65,7 @@ admin,#/accounts/reports,rendered,"Reports",37,admin/accounts_reports.jpg
 admin,#/accounts/receivables,rendered,"",62,admin/accounts_receivables.jpg
 admin,#/accounts/invoices,rendered,"—",31,admin/accounts_invoices.jpg
 admin,#/accounts/agent-settings,rendered,"",35,admin/accounts_agent-settings.jpg
-admin,#/accounts/coupons,rendered,"Loyalty Coupons",30,admin/accounts_coupons.jpg
+admin,#/accounts/coupons,rendered,"Loyalty Coupons",36,admin/accounts_coupons.jpg
 admin,#/accounts/reconciliation,rendered,"Uploaded Invoices",24,admin/accounts_reconciliation.jpg
 admin,#/dailyops,rendered,"Daily Operations Report",31,admin/dailyops.jpg
 admin,#/sarathi,rendered,"Hi  I'm Sarathi",22,admin/sarathi.jpg
@@ -88,7 +88,7 @@ admin,#/settings/change-password,rendered,"Change Password",9,admin/settings_cha
 admin,#/settings/my-devices,rendered,"My devices",8,admin/settings_my-devices.jpg
 admin,#/settings/whatsapp,rendered,"WhatsApp",8,admin/settings_whatsapp.jpg
 admin,#/settings/switch-user,rendered,"Switch User",3,admin/settings_switch-user.jpg
-admin,#/settings/team-access/office-staff,rendered,"",67,admin/settings_team-access_office-staff.jpg
+admin,#/settings/team-access/office-staff,rendered,"",463,admin/settings_team-access_office-staff.jpg
 admin,#/settings/team-access/access,rendered,"",842,admin/settings_team-access_access.jpg
 admin,#/settings/team-access/branches,rendered,"",21,admin/settings_team-access_branches.jpg
 admin,#/settings/integrations,rendered,"Outbox",16,admin/settings_integrations.jpg

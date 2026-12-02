@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api } from "../../api";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
 import { NiceSelect } from "../../components/ui/NiceSelect";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Settings → Team & access (`#/settings/team-access/<tab>/<access>/<role>`). Native React port of legacy
 // team-access-v26 (users, branches, dialogs), v27 (roles matrix), v28 (test access, groups, rule builder) and v29
@@ -32,7 +33,7 @@ type Kind = "office-staff" | "bus-staff" | "agents";
 type Values = Record<string, string>;
 
 /* ---------------- icons ---------------- */
-const P: Record<string, ReactNode> = {
+const P: Record<string, ReactNode> = withJoJsx({
   chevronDown: <path d="M6 9l6 6 6-6" />, check: <path d="M5 13l4 4L19 7" />,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18" /></>,
   settings: <><path d="M12 8.4A3.6 3.6 0 1112 15.6 3.6 3.6 0 0112 8.4z" /><path d="M4.6 12a7.7 7.7 0 01.1-1.2l-2-1.6 2-3.5 2.4.8a8.5 8.5 0 012-1.2l.4-2.5h4l.4 2.5a8.5 8.5 0 012 1.2l2.4-.8 2 3.5-2 1.6c.1.4.1.8.1 1.2s0 .8-.1 1.2l2 1.6-2 3.5-2.4-.8a8.5 8.5 0 01-2 1.2l-.4 2.5h-4l-.4-2.5a8.5 8.5 0 01-2-1.2l-2.4.8-2-3.5 2-1.6c-.1-.4-.1-.8-.1-1.2z" /></>,
@@ -52,7 +53,7 @@ const P: Record<string, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />, mail: <><path d="M4 6h16v12H4z" /><path d="M4 8l8 6 8-6" /></>,
   calendar: <path d="M7 3v4M17 3v4M4 8h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 10v5" /><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none" /></>,
-};
+});
 const CUSTOM: Record<string, ReactNode> = { plus: <path d="M12 5v14M5 12h14" />, play: <><circle cx="12" cy="12" r="9" /><path d="m10 8 6 4-6 4z" /></>, chevronRight: <path d="m9 5 7 7-7 7" /> };
 function Icon({ k }: { k: string }) {
   if (CUSTOM[k]) return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{CUSTOM[k]}</svg>;

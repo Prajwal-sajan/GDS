@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api";
 import { toast } from "../../components/ui/feedback";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Settings → Loyalty Program and Switch User (legacy loyalty-switch-v34 layout; lv34-* / su34-* classes).
 // Data: GET/PUT /settings/loyalty-v34/{section}; POST /auth/switch-user/v34/resolve (view-as is sent as X-View-As, see api.ts).
 
-const SHAPES: Record<string, ReactNode> = {
+const SHAPES: Record<string, ReactNode> = withJoJsx({
   spark: <path d="m12 2 2.2 7.3L21 12l-6.8 2.7L12 22l-2.2-7.3L3 12l6.8-2.7L12 2zM19 2v4m-2-2h4" />,
   gift: <><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9H6a3 3 0 1 1 3-3c1 2 3 3 3 3Zm0 0h6a3 3 0 1 0-3-3c-1 2-3 3-3 3Z" /></>,
   upgrade: <path d="m6 19 5-5-5-5M12 18h9M12 14h9M12 10h9M3 4v13" />,
@@ -18,7 +19,7 @@ const SHAPES: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />, back: <path d="m15 18-6-6 6-6M9 12h13" />,
   person: <><circle cx="10" cy="8" r="4" /><path d="M3 22v-2a7 7 0 0 1 14 0v2M19 8h3m-1.5-1.5v3" /></>,
   close: <path d="M5 5 19 19M19 5 5 19" />, trash: <path d="M4 7h16M10 7V4h4v3M6 7l1 14h10l1-14M10 11v6m4-6v6" />,
-};
+});
 const Ico = ({ k }: { k: string }) => <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{SHAPES[k]}</svg>;
 const Badge = ({ k, color = "orange" }: { k: string; color?: string }) => <span className={`lv34-icon lv34-${color}`}><Ico k={k} /></span>;
 

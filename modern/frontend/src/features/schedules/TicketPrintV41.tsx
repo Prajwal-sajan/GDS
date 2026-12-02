@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api, type BookingStop, type CrmBooking } from "../../api";
 import { toast, toastError } from "../../components/ui/feedback";
 import { can } from "../../auth/permissions";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // React port of legacy public/js/ticket-print-v41.js: operator-branded passenger ticket (Ticket / Update tabs).
 // Data: GET /crm/booking/{pnr} (passengers, fare, status) + GET /bookings/{pnr}/ticket/v41 (operator, stage details, terms).
@@ -11,7 +12,7 @@ type Place = { id: number; name: string; city: string; address: string; instruct
 type Extras = { operator: { name: string; legal_name: string; phone: string; alternate_phone: string; email: string; gstin: string; address: string; website: string; tagline: string };
   boarding: Place; dropping: Place; journey_minutes: number; cancellation_policy: string; terms: string[] };
 
-const P: Record<string, ReactNode> = {
+const P: Record<string, ReactNode> = withJoJsx({
   bus: <><rect x="4" y="3" width="16" height="16" rx="3" /><path d="M4 12h16M8 19v2m8-2v2M8 7h2m4 0h2" /><circle cx="8" cy="15" r="1" /><circle cx="16" cy="15" r="1" /></>,
   close: <path d="M18 6 6 18M6 6l12 12" />, phone: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
   call: <path d="M22 16v3a3 3 0 0 1-3 3A18 18 0 0 1 2 5a3 3 0 0 1 3-3h3l2 5-3 2a14 14 0 0 0 7 7l2-3z" />,
@@ -22,7 +23,7 @@ const P: Record<string, ReactNode> = {
   whatsapp: <><path d="M4 19 2.5 22l5-1.5a10 10 0 1 0-3.5-3.5z" /><path d="M8 8c1 5 4 8 8 8l1.5-2-3-1.5-1.3 1a8 8 0 0 1-3-3L11 9z" /></>,
   warning: <path d="m12 3 10 18H2L12 3Zm0 7v4m0 3h.01" />, info: <><circle cx="12" cy="12" r="10" /><path d="M12 11v6m0-10h.01" /></>,
   arrow: <path d="M4 12h16m-6-6 6 6-6 6" />, check: <path d="m5 12 5 5 9-9" />, email: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m3 5 9 8 9-8" /></>,
-};
+});
 const Ic = ({ n, s = 20 }: { n: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n] ?? P.info}</svg>;
 const money = (n: unknown) => `₹${(Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const booked = (x?: string | null) => { if (!x) return ""; const d = new Date(x); return Number.isFinite(+d) ? d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : x; };

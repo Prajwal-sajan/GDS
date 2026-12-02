@@ -69,10 +69,12 @@ test("keyboard walkthrough: sign-in + all screens (owner)", async ({ page, reque
   await expect(page.getByLabel("Phone")).toBeVisible();
   await record("sign-in");
 
-  const phone = "7" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+  const phone = "7000000102";
   const u = await request.post(`${API}/api/admin/iam/users`, { headers: { "X-Admin-Key": KEY }, data: { phone, name: "Keyboard audit", role: "owner", status: "ACTIVE" } });
-  expect(u.ok(), await u.text()).toBeTruthy();
-  await request.post(`${API}/api/admin/iam/users/${(await u.json()).id}/password`, { headers: { "X-Admin-Key": KEY }, data: { password: PASSWORD } });
+  const all = await (await request.get(`${API}/api/admin/iam/users`, { headers: { "X-Admin-Key": KEY } })).json();
+  const id = u.ok() ? (await u.json()).id : ((Array.isArray(all) ? all : all.users) as { id: string; phone: string }[]).find((x) => x.phone?.endsWith(phone))?.id;
+  expect(id, await u.text()).toBeTruthy();
+  await request.post(`${API}/api/admin/iam/users/${id}/password`, { headers: { "X-Admin-Key": KEY }, data: { password: PASSWORD } });
   const token = (await (await request.post(`${API}/api/auth/login`, { data: { tenant: "demo", phone, password: PASSWORD } })).json()).token as string;
   const routes = await (await request.get(`${API}/api/admin/route-list`, { headers: { "X-Admin-Key": KEY } })).json();
   const routeId = String((Array.isArray(routes) ? routes : routes.routes ?? [])[0]?.id ?? "");

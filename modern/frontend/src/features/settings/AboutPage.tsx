@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { can, usePermissions } from "../../auth/permissions";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Settings → About (legacy about-v32 layout, ab32-* classes). Data: GET /about/build.
 
@@ -11,7 +12,7 @@ interface BuildInfo {
 type Tone = "info" | "ok" | "warn" | "error";
 interface BeforeInstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 
-const SHAPES: Record<string, ReactNode> = {
+const SHAPES: Record<string, ReactNode> = withJoJsx({
   bus: <><rect x="3" y="8" width="18" height="11" rx="2" /><path d="M4 14h16M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2M10 5v8M7 19v2m10-2v2" /><circle cx="8" cy="19" r="1.5" /><circle cx="16" cy="19" r="1.5" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v5m10-5v5M3 11h18m-13 4h2m4 0h2m-8 3h2" /></>,
@@ -22,7 +23,7 @@ const SHAPES: Record<string, ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" /></>, commit: <><circle cx="12" cy="12" r="3" /><path d="M2 12h7m6 0h7" /></>,
   external: <path d="M14 4h6v6M20 4l-9 9M20 13v7H4V4h7" />, refresh: <><path d="M21 7v6h-6M3 17v-6h6" /><path d="M20 13A8 8 0 0 0 5 7l-2 4m18 2-2 4a8 8 0 0 1-14 0" /></>,
   download: <path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5" />, check: <path d="m4 12 5 5L20 6" />,
-};
+});
 const Icon = ({ k }: { k: string }) => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round">{SHAPES[k] ?? SHAPES.layers}</svg>;
 const Badge = ({ k, kind = "blue" }: { k: string; kind?: string }) => <span className={`ab32-icon ab32-${kind}`}><Icon k={k} /></span>;
 const FEATURES: Record<string, [string, string, string]> = {

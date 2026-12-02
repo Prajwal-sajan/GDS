@@ -3,11 +3,12 @@ import { createPortal } from "react-dom";
 import { api, type ScheduleDetail, type ScheduleRow, type TripSheet, type TripSheetPassenger } from "../../api";
 import { confirmDialog, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { can } from "../../auth/permissions";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // React port of legacy public/js/schedule-manage-v48.js (Schedules → Manage → Bookings): station-tool summaries,
 // timings, live location, delay and notify flows, and the V48 seat diagram. Same classes as the vendored CSS.
 
-const PATHS: Record<string, ReactNode> = {
+const PATHS: Record<string, ReactNode> = withJoJsx({
   close: <path d="M18 6 6 18M6 6l12 12" />,
   stations: <><circle cx="5" cy="5" r="2" /><circle cx="19" cy="7" r="2" /><circle cx="12" cy="20" r="2" /><path d="M7 6l10 1M6 7l5 11M18 9l-5 9" /></>,
   pickups: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2" /></>,
@@ -20,7 +21,7 @@ const PATHS: Record<string, ReactNode> = {
   refresh: <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2" /></>,
-};
+});
 export const I48 = ({ n, s = 21 }: { n: string; s?: number }) =>
   <svg className="sx48-svg" viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[n] ?? PATHS.pin}</svg>;
 

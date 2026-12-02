@@ -2,17 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 import { api } from "../../api";
 import { Modal, toast } from "../../components/ui/feedback";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // React port of legacy public/js/schedule-insights-v36.js: "Search services" modal, "Bus halts" overview and the
 // occupancy/holiday calendar popover. Same si36-* markup so the vendored schedule-insights-v36.css renders it identically.
-const PATH: Record<string, ReactNode> = {
+const PATH: Record<string, ReactNode> = withJoJsx({
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="2" /></>,
   send: <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />,
   calendar: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4m8-4v4M3 10h18" /></>,
   chevron: <path d="m6 9 6 6 6-6" />, left: <path d="m15 18-6-6 6-6" />, right: <path d="m9 18 6-6-6-6" />,
   swap: <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />, check: <path d="m5 12 5 5L20 7" />,
-};
+});
 const Svg = ({ k, size = 21 }: { k: string; size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATH[k]}</svg>
 );

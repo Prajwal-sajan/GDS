@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api } from "../../api";
 import { can, usePermissions } from "../../auth/permissions";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Settings → Configuration (`#/settings/configuration/<section>`). Native React port of legacy configuration-v30.js +
 // configuration-v31.js. DOM and class names (cfg30-* / cfg31-*) are kept 1:1 so the vendored stylesheets apply.
@@ -49,7 +50,7 @@ const EVENT_ALIASES: Record<string, string> = {
 };
 const eventLabel = (x: string) => EVENT_ALIASES[x] || x;
 
-const GLYPHS: Record<string, ReactNode> = {
+const GLYPHS: Record<string, ReactNode> = withJoJsx({
   "building-2": <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-4h4v4" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c-6 5-6 13 0 18M12 3c6 5 6 13 0 18" /></>,
   headset: <><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><rect x="2" y="12" width="5" height="8" rx="2" /><rect x="17" y="12" width="5" height="8" rx="2" /><path d="M19 21h-6" /></>,
@@ -78,7 +79,7 @@ const GLYPHS: Record<string, ReactNode> = {
   plus: <path d="M12 4v16M4 12h16" />,
   down: <path d="m6 9 6 6 6-6" />,
   close: <path d="M5 5l14 14M19 5 5 19" />,
-};
+});
 const Glyph = ({ name }: { name: string }) => (
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {GLYPHS[name] ?? <circle cx="12" cy="12" r="9" />}
@@ -86,7 +87,7 @@ const Glyph = ({ name }: { name: string }) => (
 );
 const Icon30 = ({ name }: { name: string }) => <span className="cfg30-icon"><Glyph name={SECTION_ICONS[name] || name} /></span>;
 
-const SYMBOLS: Record<string, ReactNode> = {
+const SYMBOLS: Record<string, ReactNode> = withJoJsx({
   pricing: <path d="M5 4h14M5 9h14M7 4c11 0 11 8 0 8l9 8" />,
   office: <path d="M4 10h16l-2 4H6l-2-4zM5 10l2-6h10l2 6M6 14v7h12v-7M10 21v-5h4v5" />,
   vehicle: <><rect x="4" y="3" width="16" height="17" rx="3" /><path d="M4 12h16M7 20v2m10-2v2M8 16h2m4 0h2" /></>,
@@ -105,7 +106,7 @@ const SYMBOLS: Record<string, ReactNode> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>,
   shine: <path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z" />,
   metro: <><rect x="5" y="3" width="14" height="17" rx="3" /><path d="M5 13h14M9 20l-3 2m9-2 3 2M9 9h1m4 0h1" /></>,
-};
+});
 const Svg31 = ({ name }: { name: string }) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">{SYMBOLS[name] ?? SYMBOLS.shine}</svg>
 );

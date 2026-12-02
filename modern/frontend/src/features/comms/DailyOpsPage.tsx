@@ -5,11 +5,12 @@ import { CalendarPop } from "../../components/ui/NiceDate";
 import { Modal, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { usePermissions } from "../../auth/permissions";
 import { addDays, can, fdate, get, inr, post, put, today } from "./commsApi";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Daily Ops (`#/dailyops`): Daily report + OTA Ratings. Native React port of legacy dailyops-parity-v12 + ota-ratings-v44
 // with the same ds-* DOM. Values are only from GDS APIs; unconnected sources render "—" (no fabricated OTA metrics).
 
-const P: Record<string, ReactNode> = {
+const P: Record<string, ReactNode> = withJoJsx({
   clipboard: <><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4.5h6M9 8h6M9 12h6M9 16h4" /></>,
   star: <path d="m12 2 3.05 6.18 6.82.99-4.94 4.81 1.17 6.8L12 17.57l-6.1 3.21 1.16-6.8-4.93-4.8 6.82-.99z" />,
   refresh: <><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></>,
@@ -33,7 +34,7 @@ const P: Record<string, ReactNode> = {
   flag: <path d="M5 22V4M5 4c6-4 8 4 15 0v12c-7 4-9-4-15 0" />,
   info: <><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>,
   arrow: <path d="m9 18 6-6-6-6" />,
-};
+});
 const Svg = ({ k, n = 20 }: { k: string; n?: number }) => (
   <svg className="ds-svg" width={n} height={n} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k] ?? P.info}</svg>
 );

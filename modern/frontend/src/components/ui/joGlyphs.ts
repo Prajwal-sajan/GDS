@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { svgNodes } from "./SvgMarkup";
 // JourneyOS original glyph set for feature-level icon maps (markup strings rendered via svgNodes).
 // Same drawing rules as icons.tsx: 24px grid, round caps/joins, 1.5px corner radii, open geometry.
 // Feature maps keep their keys (and therefore every call site / test hook); `withJoIcons` swaps the
@@ -59,6 +61,9 @@ const G: Record<string, string> = {
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/>',
   gift: '<rect x="4" y="8.5" width="16" height="4" rx="1"/><path d="M5.5 12.5v7h13v-7M12 8.5v11M12 8.5S10.5 4 8 4.5 7 8.5 12 8.5zM12 8.5S13.5 4 16 4.5 17 8.5 12 8.5z"/>',
   zap: '<path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z"/>',
+  star: '<path d="m12 4 2.4 5 5.35.6-4 3.65 1.1 5.25L12 15.8l-4.85 2.7 1.1-5.25-4-3.65L9.6 9z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c-2.6 2.6-3.5 5.8-3.5 9s.9 6.4 3.5 9c2.6-2.6 3.5-5.8 3.5-9S14.6 5.6 12 3z"/>',
   shield: '<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
   refresh: '<path d="M19.5 11A7.5 7.5 0 0 0 6 7.2L4.5 9M4.5 4.5V9H9M4.5 13A7.5 7.5 0 0 0 18 16.8l1.5-1.8M19.5 19.5V15H15"/>',
   chat: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/>',
@@ -138,3 +143,16 @@ export function withJoIcons<T extends Record<string, string>>(map: T): T {
 }
 
 export const JO_GLYPH_NAMES = Object.keys(G);
+
+const ALIAS_JSX: Record<string, string> = { "building-2": "building", headset: "phone", call: "phone", stations: "route", pickups: "pin", chevronDown: "chevron", upgrade: "arrowUp" };
+/** Same as withJoIcons, for maps of JSX SVG children (`Record<string, ReactNode>`). Keys are preserved. */
+export function withJoJsx<T extends Record<string, ReactNode>>(map: T): T {
+  const out: Record<string, ReactNode> = { ...map };
+  for (const k of Object.keys(out)) {
+    const g = G[k] ?? G[ALIAS[k] ?? ""] ?? G[ALIAS_JSX[k] ?? ""];
+    if (g) out[k] = svgNodes(g);
+  }
+  return out as T;
+}
+/** Key coverage probe for evidence scripts (no DOM needed). */
+export const hasJoGlyph = (k: string) => !!(G[k] ?? G[ALIAS[k] ?? ""] ?? G[ALIAS_JSX[k] ?? ""]);

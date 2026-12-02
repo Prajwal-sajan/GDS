@@ -3,11 +3,12 @@ import { createPortal } from "react-dom";
 import { api, logout, setKey } from "../../api";
 import { usePermissions, can } from "../../auth/permissions";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
+import { withJoJsx } from "../../components/ui/joGlyphs";
 
 // Settings → Branding / Change Password / My devices. Native React port of legacy settings-complete.js
 // stp screens; markup and class names kept 1:1 so the stp-* stylesheet applies unchanged.
 
-const ICONS: Record<string, ReactNode> = {
+const ICONS: Record<string, ReactNode> = withJoJsx({
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18" /></>,
   phone: <path d="M15.8 15.4c-2.2 2.2-6.4-2-8.6-4.2S.8 4.8 3 2.6c.8-.8 2-.8 2.8 0L8.3 5A2 2 0 018.8 7l-1.3 2a11.3 11.3 0 007.2 7.2l2-1.3a2 2 0 012 .5l2.4 2.4c.8.8.8 2 0 2.8-1.2 1.2-3.7 1.5-5.3-.2z" />,
   shield: <path d="M12 3l7 3v5c0 5-3.6 8.3-7 10-3.4-1.7-7-5-7-10V6l7-3z" />,
@@ -30,7 +31,7 @@ const ICONS: Record<string, ReactNode> = {
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 118 0v3" /></>,
   phoneDevice: <><rect x="8" y="3" width="8" height="18" rx="2" /><circle cx="12" cy="17" r="1" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 10v5" /><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none" /></>,
-};
+});
 const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name] ?? ICONS.info}</svg>
 );

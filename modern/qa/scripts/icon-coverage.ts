@@ -3,7 +3,7 @@
 //   npx tsx ../qa/scripts/icon-coverage.ts
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { JO_GLYPH_NAMES, withJoIcons } from "../../frontend/src/components/ui/joGlyphs";
+import { JO_GLYPH_NAMES, hasJoGlyph, withJoIcons } from "../../frontend/src/components/ui/joGlyphs";
 
 const SRC = join(process.cwd(), "src");
 const OUT = join(process.cwd(), "..", "qa", "evidence", "icons");
@@ -19,11 +19,10 @@ const inlineRows = ["file,inline_path_elements"];
 for (const f of files) {
   const t = readFileSync(f, "utf8");
   const rel = relative(SRC, f).replace(/\\/g, "/");
-  const m = /withJoIcons\(\{([\s\S]*?)\n?\}\);/.exec(t);
-  if (m) {
-    const keys = [...m[1].matchAll(/(?:^\s*|,\s*)([A-Za-z]\w*)\s*:\s*['"`]/gm)].map((x) => x[1]);
-    const probe = withJoIcons(Object.fromEntries(keys.map((k) => [k, "<i/>"])));
-    const inherited = keys.filter((k) => probe[k] === "<i/>");
+  const maps = [...t.matchAll(/withJo(?:Icons|Jsx)\(\{([\s\S]*?)\n\}\);/g)];
+  if (maps.length) {
+    const keys = maps.flatMap((m) => [...m[1].matchAll(/(?:^\s*|,\s*)([A-Za-z][\w]*|"[\w-]+")\s*:\s*['"`<]/gm)].map((x) => x[1].replace(/"/g, "")));
+    const inherited = keys.filter((k) => !hasJoGlyph(k));
     tot += keys.length; rep += keys.length - inherited.length;
     rows.push([rel, keys.length, keys.length - inherited.length, inherited.length, `"${inherited.join(" ")}"`].join(","));
   } else {
