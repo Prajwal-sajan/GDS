@@ -81,7 +81,7 @@ jobs:
     # Pixel baselines for 15 key screens, rendered in the pinned Linux Playwright image (same image as modern/scripts/visual-baselines.ps1).
     # Deterministic data: legacy import with a fixed as-of date + frozen browser clock. Diffs are uploaded on failure.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17
@@ -111,7 +111,7 @@ jobs:
           nohup dotnet run --no-build -c Release --project src/JourneyOS.Api --urls http://0.0.0.0:5080 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:5080/health/ready && break; sleep 2; done
           curl -fs http://127.0.0.1:5080/health/ready
-      - name: Accessibility gates (axe WCAG 2.1 AA + keyboard walkthrough, 48 views, read-only)
+      - name: Accessibility gates (axe WCAG 2.1 AA + keyboard walkthrough; sign-in + 47 screens x 6 roles, read-only)
         working-directory: modern/frontend
         run: |
           docker run --rm --network host -v "$PWD/..:/work" -w /work/frontend --ipc=host mcr.microsoft.com/playwright:v1.55.1-noble \

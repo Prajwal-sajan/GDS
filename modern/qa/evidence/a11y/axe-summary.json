@@ -5,6 +5,14 @@
     "wcag21a",
     "wcag21aa"
   ],
-  "screens": 48,
+  "roles": [
+    "owner",
+    "admin",
+    "ops",
+    "accounts",
+    "viewer",
+    "agent"
+  ],
+  "screens": 283,
   "rules": []
 }

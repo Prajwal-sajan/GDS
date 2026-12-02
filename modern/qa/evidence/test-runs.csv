@@ -53,3 +53,5 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-02T13:43:25,a11y gates after icon swap,axe 0 + keyboard 0 (2/2 passed),Passed
 2026-12-02T13:43:25,screen inventory after (icons),282/282 state parity; 6 control-count diffs = cert data growth (test users/coupons) + dailyops load timing,Passed
 2026-12-02T13:43:25,targeted e2e (business/audit/integrations/perf),24/26 - 2 intended Windows self-snapshots (P4-02),Passed with known
+2026-12-02T14:15:20,a11y axe per-role (6 roles + sign-in),7/7 passed - 0 violations on 283 views,Passed
+2026-12-02T14:15:20,keyboard walkthrough per-role (6 roles + sign-in),7/7 passed - 0 problems on 283 views,Passed
