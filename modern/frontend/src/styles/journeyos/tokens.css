@@ -5,6 +5,8 @@
   --jo-hue: 174;            /* default JourneyOS "lagoon" teal */
   --jo-sat: 1;              /* 0..1 multiplier applied to every brand-band colour */
   --jo-accent-hue: 32;      /* warm accent used sparingly for highlights and the logo mark */
+  --jo-ok-hue: 184;         /* OKLCH hue of the brand; legacy palette is remapped onto it (build/recolor.ts) */
+  --jo-chroma: .375;        /* largest in-gamut chroma factor for that hue; both recomputed by brand.ts */
 
   --jo-brand-50:  hsl(var(--jo-hue) calc(60% * var(--jo-sat)) 96%);
   --jo-brand-100: hsl(var(--jo-hue) calc(58% * var(--jo-sat)) 90%);

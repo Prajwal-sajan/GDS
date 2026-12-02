@@ -87,3 +87,8 @@ table, .num, [class*="amount"], [class*="kpi"] { font-variant-numeric: tabular-n
 
 /* Scrollbars (WebKit / Chromium + Firefox). */
 * { scrollbar-color: var(--jo-line-strong) transparent; scrollbar-width: thin; }
+
+/* a11y: AA contrast for white-on-fill chips/avatars/status and tinted role chips */
+.ta26-avatar, .cc14-status--resolved, .green, .orange, .violet, .success, .lv34-block-save, button[style*="#00a63e"] { background-image: linear-gradient(rgb(0 0 0 / .4), rgb(0 0 0 / .4)); }
+.ta26-role-chip { color: color-mix(in oklch, currentColor 55%, #000) !important; }.green.ds-kpi > .ds-kpi-text > b { color: #047857; }
+.auth-head > p, .auth-tabs > button, .jo-muted-fix { color: #56647a; }

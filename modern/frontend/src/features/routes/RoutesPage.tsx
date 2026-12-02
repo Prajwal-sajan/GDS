@@ -59,7 +59,7 @@ function RouteRowView({ r, i, canOperate, onToggle, onMap, onAction }: { r: Rout
       </div>
       <div className="rv-route-tools">
         <label className="rv-switch" title={canOperate ? undefined : "Your role cannot change route status"}>
-          <input type="checkbox" data-rv-field={`active_${r.id}`} checked={!inactive} disabled={!canOperate} onChange={(e) => onToggle(r, e.currentTarget.checked)} /><span></span>
+          <input type="checkbox" aria-label={`Service ${r.serviceNumber ?? r.id} active`} data-rv-field={`active_${r.id}`} checked={!inactive} disabled={!canOperate} onChange={(e) => onToggle(r, e.currentTarget.checked)} /><span></span>
         </label>
         {tools.map(([k, ico]) => (
           <button key={k} type="button" title={k === "map" ? "Route map" : `${k[0].toUpperCase()}${k.slice(1)} route`} aria-label={k}

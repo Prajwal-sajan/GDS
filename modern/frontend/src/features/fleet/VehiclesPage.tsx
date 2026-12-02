@@ -110,7 +110,7 @@ function vehicleParts(v: VehicleListRow, canModify: boolean, act: Act, toggle: (
     validGPS(p)
       ? <><button type="button" className="vp-link vp-loc" data-action="location" data-id={v.id} onClick={() => act("location", v)}><I n="pin" s={16} /> <span>Live location</span></button><small>{`${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`} · {known(p.speed) ? p.speed : "—"} km/h</small></>
       : <span className="vp-muted">No reported location</span>,
-    <button className={`vp-clearbtn vp-bell ${n ? "has" : ""}`} data-action="alerts" data-id={v.id} onClick={() => act("alerts", v)}><I n="bell" s={19} />{n ? <span className="vp-alert-num">{n}</span> : null}</button>,
+    <button className={`vp-clearbtn vp-bell ${n ? "has" : ""}`} data-action="alerts" data-id={v.id} aria-label={n ? `${n} vehicle alerts` : "Vehicle alerts"} onClick={() => act("alerts", v)}><I n="bell" s={19} />{n ? <span className="vp-alert-num">{n}</span> : null}</button>,
     <label className="vp-onoff"><input aria-label={`${v.registrationNumber} active status`} type="checkbox" data-active={v.id} checked={v.status === "active"} disabled={!canModify} onChange={(e) => toggle(v, e.target.checked)} /><span className="vp-thumb"></span><b>{v.status === "active" ? "Active" : "Inactive"}</b></label>,
     <div className="vp-actions">
       <IconBtn n="eye" kind="blue" data-action="view" data-id={String(v.id)} label="View vehicle" onClick={() => act("view", v)} />

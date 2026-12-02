@@ -74,7 +74,7 @@ export function BookingNotices({ me }: { me: Me }) {
   }, []);
   const dismiss = (id: number) => { setShown((s) => s.filter((x) => x.id !== id)); setTimeout(pump, 0); };
   return <>
-    {createPortal(<div id="b39-booking-notices" className="b39-notice-stack" aria-label="New booking notifications">
+    {createPortal(<div id="b39-booking-notices" className="b39-notice-stack" role="region" aria-label="New booking notifications">
       {shown.map((e) => <Card key={e.id} ev={e} onClose={() => dismiss(e.id)} onPnr={() => setOpen(e.pnr)} />)}</div>, document.body)}
     {open && <BookingOverlay me={me} pnr={open} onClose={() => setOpen(undefined)} />}
   </>;

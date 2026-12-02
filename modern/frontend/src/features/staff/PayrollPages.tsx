@@ -105,7 +105,7 @@ export function AttendancePage({ me }: { me: Me }) {
   return (
     <Shell tab="attendance">
       <div className="row between" style={{ marginBottom: 10 }}>
-        <div className="row"><input type="date" data-from="" value={rf} onChange={(e) => setRf(e.target.value)} /><span className="muted">to</span><input type="date" data-to="" value={rt} onChange={(e) => setRt(e.target.value)} />
+        <div className="row"><input type="date" aria-label="From date" data-from="" value={rf} onChange={(e) => setRf(e.target.value)} /><span className="muted">to</span><input type="date" aria-label="To date" data-to="" value={rt} onChange={(e) => setRt(e.target.value)} />
           <button type="button" className="btn sm" data-go="" onClick={() => (location.hash = `#/fleet/attendance?from=${rf}&to=${rt}`)}>Apply</button></div>
         {payroll && <div className="row">
           <button type="button" className="btn sm" data-gen="" onClick={run(async () => { const r = await api.generateAttendance(from, to); toast(`${r.generated} entries generated`, "ok"); await load(); })}>Generate from trips</button>
@@ -199,7 +199,7 @@ function GenerateModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
   };
   return (
     <Modal title="Generate payouts" size="lg" onClose={onClose} foot={<button type="button" className="btn p" data-mk="" onClick={run(make)}>Create drafts</button>}>
-      <div className="row"><input type="date" data-from="" value={from} onChange={(e) => setFrom(e.target.value)} /><span className="muted">to</span><input type="date" data-to="" value={to} onChange={(e) => setTo(e.target.value)} />
+      <div className="row"><input type="date" aria-label="From date" data-from="" value={from} onChange={(e) => setFrom(e.target.value)} /><span className="muted">to</span><input type="date" aria-label="To date" data-to="" value={to} onChange={(e) => setTo(e.target.value)} />
         <button type="button" className="btn sm" data-prev="" onClick={run(prev)}>Preview</button>
         <label className="chk"><input type="checkbox" data-ded="" checked={ded} onChange={(e) => setDed(e.target.checked)} /> Deduct outstanding advances</label></div>
       <div data-pv="" style={{ marginTop: 10 }}>{rows && <Table rows={rows} empty="Nothing to pay — approve attendance first" cols={[

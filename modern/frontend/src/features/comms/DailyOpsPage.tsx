@@ -163,7 +163,7 @@ async function enrichDaily(data: Data): Promise<Data> {
 
 function ReportSkeleton() {
   return (
-    <div className="ds-skeleton" aria-busy="true" aria-label="Loading daily report">
+    <div className="ds-skeleton" role="status" aria-busy="true" aria-label="Loading daily report">
       <div className="ds-kpi-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="ds-skel ds-skel-kpi" />)}</div>
       <div className="ds-skel-table">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ds-skel ds-skel-row" />)}</div>
     </div>

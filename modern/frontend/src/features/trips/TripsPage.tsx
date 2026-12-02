@@ -240,7 +240,7 @@ export function TripsPage({ me }: { me: Me }) {
               <StaffPills t={trip} />
               <nav className="tp13-tabs" aria-label="Trip views" role="tablist">
                 {([["pickup", "map-pin", "Pickup"], ["drop", "navigation", "Drop"], ["timings", "clock", "Timings"], ["docs", "file", "Docs"]] as [Section, IconName, string][]).map(([k, i, label]) => (
-                  <button key={k} className={section === k ? "selected" : ""} data-trip-tab={k} aria-selected={section === k} onClick={() => setSection(k)}><I name={i} /> {label}</button>
+                  <button key={k} role="tab" className={section === k ? "selected" : ""} data-trip-tab={k} aria-selected={section === k} onClick={() => setSection(k)}><I name={i} /> {label}</button>
                 ))}
               </nav>
               {section !== "docs" && <Summary t={trip} section={section} />}

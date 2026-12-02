@@ -47,3 +47,4 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-02,e2e,re-run attendance sweep + font uniformity,2,0,Passed,Passed,run-e2e.ps1 -Grep
 2026-12-02,visual,15 Linux baselines vs Phase 3 UI (verify only),15,15,Failed,intended restyle; pending owner review,visual-baselines.ps1
 2026-12-02,inventory,screen inventory after-set,282,0,Passed,state parity 282/282,CAPTURE_INVENTORY=after
+2026-12-02T10:13:57,a11y-axe+targeted-e2e,24/26 (2 intended visual self-snapshots),axe color-contrast 27 nodes; critical 0

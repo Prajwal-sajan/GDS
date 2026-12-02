@@ -543,7 +543,7 @@ function SubRow({ s, builtin, reload, openDialog }: { s: Subscription; builtin?:
       <td>{name}</td><td>{s.channel === "whatsapp" ? "WhatsApp" : "App push"}</td>
       <td>{endpoint}{builtin && <small>built-in</small>}</td>
       <td>{s.only_sources ? (s.booking_sources ?? []).join(", ") : builtin ? "only while the bus is running" : "all booking sources"}</td>
-      <td><label className="cfg30-mini-switch"><input type="checkbox" checked={on} disabled={ro} onChange={(e) => void toggle(e.currentTarget.checked)} /><span></span></label></td>
+      <td><label className="cfg30-mini-switch"><input type="checkbox" aria-label={`Enable ${name}`} checked={on} disabled={ro} onChange={(e) => void toggle(e.currentTarget.checked)} /><span></span></label></td>
       <td className="cfg30-actions">
         {!builtin && <button type="button" title="Send test" disabled={ro} onClick={() => void test()}><Glyph name="send" /></button>}
         <button type="button" title="Edit" disabled={ro} onClick={() => openDialog(builtin ? { kind: "group", group: s.endpoint as "crew" | "office" } : { kind: "sub", entry: s })}><Glyph name="edit" /></button>
@@ -557,7 +557,7 @@ function TimeRow({ k, title, help, children, label }: { k: string; title: string
   const f = useField(k, "number");
   return (
     <div className="cfg30-time-row"><div><b>{title}</b><small>{help}</small>{children}</div>
-      <input name={k} type="number" min={0} max={43200} value={str(f.vals[k])} aria-label={label} disabled={f.ro} onChange={(e) => f.set(k, e.currentTarget.value)} /></div>
+      <input name={k} type="number" min={0} max={43200} value={str(f.vals[k])} aria-label={label ?? `${title} minutes`} disabled={f.ro} onChange={(e) => f.set(k, e.currentTarget.value)} /></div>
   );
 }
 

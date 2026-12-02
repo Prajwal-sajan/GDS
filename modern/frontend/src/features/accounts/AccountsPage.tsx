@@ -65,7 +65,7 @@ export type Col = { key: string; label: string; type?: Kind; total?: boolean; co
 export function Table<T extends Record<string, unknown>>({ rows, cols, foot, cls = "", cell }: { rows: T[]; cols: Col[]; foot?: boolean; cls?: string; cell?: (r: T, c: Col) => ReactNode }) {
   const sum = (k: string) => rows.reduce((v, r) => v + (Number(r[k]) || 0), 0);
   return (
-    <div className="ac10-scroll"><table className={`ac10-table ${cls}`}>
+    <div className="ac10-scroll" tabIndex={0} role="region" aria-label="Table"><table className={`ac10-table ${cls}`}>
       <thead><tr>{cols.map((c) => <th key={c.key} className={c.col ?? ""}>{c.label}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.key} className={c.col ?? ""}>{cell ? cell(r, c) : fmt(r[c.key], c.type)}</td>)}</tr>)
         : <tr><td colSpan={cols.length} className="ac10-nodata">No data for selected period</td></tr>}</tbody>
@@ -289,7 +289,7 @@ function TransactionsTab({ me }: { me: Me }) {
       </div>
       <div className="ac10-section">
         <div className="ac10-listcount" data-ac10-count="">{shown.length} rows</div>
-        <div className="ac10-scroll"><table className="ac10-table ac10-payments">
+        <div className="ac10-scroll" tabIndex={0} role="region" aria-label="Payments"><table className="ac10-table ac10-payments">
           <thead><tr>{["Agent", "PNR", "Service", "Seats", "Type", "DOJ", "Booked At", "Amount", "Paid by · Money with", "Status"].map((x) => <th key={x}>{x}</th>)}</tr></thead>
           <tbody data-ac10-tbody="">{shown.length ? shown.map((r, i) => (
             <tr key={`${r.pnr}-${r.type}-${i}`} data-pnr={r.pnr} className="ac10-rowclick" onClick={() => setOpen(r.pnr)}>
