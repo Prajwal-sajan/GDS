@@ -3,17 +3,18 @@ import { api, type BookingStop, type CrmBooking } from "../../api";
 import { confirmDialog, infoDialog, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { can } from "../../auth/permissions";
 import { TicketPrintV41, invoiceNotice41 } from "./TicketPrintV41";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy public/js/booking-ticket-v38.js: integrated PNR ticket workspace shown in the
 // Schedule → Bookings right panel (view / edit / shift modes, comments, notify, cancel, history, print).
-const S: Record<string, string> = {
+const S: Record<string, string> = withJoIcons({
   ticket: "M3 6h18v12H3zM8 6v3m0 6v3M16 6v3m0 6v3", close: "M18 6 6 18M6 6l12 12", print: "M6 9V3h12v6M6 18H3V9h18v9h-3M6 15h12v7H6z",
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0", history: "M3 12a9 9 0 1 0 3-6.7M3 3v5h5m4-1v5l3 2",
   people: "M2 21v-3a6 6 0 0 1 12 0v3m4-9a4 4 0 0 0 0-8m1 17v-3a6 6 0 0 0-3-5M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   phone: "M22 17v3a2 2 0 0 1-2.2 2A20 20 0 0 1 2 4.2 2 2 0 0 1 4 2h3l2 5-3 2a16 16 0 0 0 9 9l2-3 5 2Z", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4",
   chevron: "m6 9 6 6 6-6", arrow: "M5 12h14m-6-6 6 6-6 6", chat: "M4 4h16v12H8l-4 4V4Z", edit: "m15 4 5 5M4 20l5-1L20 8a3 3 0 0 0-4-4L5 15z",
   calendar: "M3 4h18v18H3zM7 2v4m10-4v4M3 10h18", check: "m5 12 5 5L19 7", pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Zm-8 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
-};
+});
 const Ic = ({ n, s = 19 }: { n: string; s?: number }) => <svg className="sx38-svg" viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={S[n] ?? S.ticket} /></svg>;
 const Btn = ({ label, n, cls = "", disabled, onClick, attrs }: { label: string; n: string; cls?: string; disabled?: boolean; onClick: () => void; attrs?: Record<string, string> }) =>
   <button type="button" className={`sx38-btn ${cls}`} disabled={disabled} onClick={onClick} {...attrs}><Ic n={n} s={18} /> <span>{label}</span></button>;

@@ -4,11 +4,12 @@ import { createPortal } from "react-dom";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
 import { usePermissions } from "../../auth/permissions";
 import { can, fdt, get, hashQuery, post, put, qs } from "./commsApi";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Chats (`#/chats`) and Calls (`#/calls`): native React port of legacy communications-v14 (cc14-* DOM).
 // Messages are saved in the GDS only; no WhatsApp/SMS/PSTN provider is implied.
 
-const ICO: Record<string, string> = {
+const ICO: Record<string, string> = withJoIcons({
   plus: "M12 5v14M5 12h14", search: "m21 21-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   "eye-off": "M3 3l18 18M10.58 10.59a2 2 0 0 0 2.83 2.83M9.88 5.1A10.9 10.9 0 0 1 12 4c5 0 9.27 3.11 11 8a11.8 11.8 0 0 1-4.05 5.3M6.04 6.05A11.6 11.6 0 0 0 1 12c1.73 4.89 6 8 11 8a11.2 11.2 0 0 0 4.6-.98",
   flag: "M4 22V4m0 1c4-3 7 3 12 0v11c-5 3-8-3-12 0", chat: "M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.6 0-3.1-.4-4.5-1.2L3 20l1.2-5A8.5 8.5 0 1 1 21 11.5Z",
@@ -24,7 +25,7 @@ const ICO: Record<string, string> = {
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2",
   check: "m4 12 5 5L20 6", "double-check": "m2 12 5 5L17 7m-5 10 5 0 5-5",
   "map-pin": "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM12 10h.01", more: "M5 12h.01M12 12h.01M19 12h.01",
-};
+});
 const Icon = ({ name, cls = "" }: { name: string; cls?: string }) => (
   <svg className={`cc14-icon ${cls}`} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICO[name] || ICO.more} /></svg>
 );

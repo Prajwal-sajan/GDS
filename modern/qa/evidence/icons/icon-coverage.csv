@@ -1,0 +1,15 @@
+file,map_keys,replaced,inherited,inherited_keys
+features/accounts/AccountsPage.tsx,41,33,8,"sales transactions receivables reconciliation steering pins metro van"
+features/accounts/InvoicesTab.tsx,8,7,1,"pay"
+features/accounts/ReconciliationTab.tsx,21,19,2,"cards adjust"
+features/accounts/ReportsTab.tsx,12,10,2,"point excel"
+features/comms/ChatsCallsPages.tsx,19,16,3,"block clip mic"
+features/crm/CrmPage.tsx,20,18,2,"plane crown"
+features/fleet/VehiclesPage.tsx,36,25,11,"snowflake bed armchair video heart signal wifiOff fuel gauge droplet expand"
+features/schedules/ScheduleBlockTab.tsx,17,17,0,""
+features/schedules/ScheduleFaresTab.tsx,11,11,0,""
+features/schedules/SchedulePnlTab.tsx,19,15,4,"cost fuel toll wheel"
+features/schedules/ScheduleUpdateTab.tsx,21,19,2,"cloud gps"
+features/schedules/TicketWorkspaceV38.tsx,15,15,0,""
+features/staff/StaffPage.tsx,35,30,5,"id drop finger at trendingDown"
+TOTAL,275,235,40,

@@ -6,40 +6,5 @@
     "wcag21aa"
   ],
   "screens": 48,
-  "rules": [
-    {
-      "id": "color-contrast",
-      "impact": "serious",
-      "help": "Elements must meet minimum color contrast ratio thresholds",
-      "pages": 9,
-      "nodes": 27,
-      "examplePages": [
-        "sign-in",
-        "#/trips",
-        "#/gds/schedules",
-        "#/accounts/analytics",
-        "#/accounts/transactions"
-      ],
-      "topTargets": [
-        "3x .green #ffffff/#00c950",
-        "3x .orange #ffffff/#ff6900",
-        "3x .violet #ffffff/#2e8b86",
-        "3x button #ffffff/#00a63e",
-        "2x .success #ffffff/#009c72",
-        "1x h1 #6c70f3/#fefefe",
-        "1x .auth-head > p #6f7b8e/#fefefe",
-        "1x .auth-tabs > button[type=\"button\"] #6f7b8e/#f2f4f9",
-        "1x button[type=\"button\"] #6f7b8e/#f2f4f9",
-        "1x .auth-eye #6c70f3/#fafbfe",
-        "1x .auth-foot #a3b0c2/#fefefe",
-        "1x .tp13-summary-label #006f69/#cfe0de",
-        "1x .ac10-gst > strong #ff0000/#ffffff",
-        "1x .ac10-stat.red > strong #ff0000/#ffffff",
-        "1x button > span #4e938f/#e2f5ff",
-        "1x button > span #269c5a/#eaffee",
-        "1x .cfg30-split-head > .solid.cfg30-btn #ffffff/#35837a",
-        "1x .wa33-button > span #ffffff/#009c70"
-      ]
-    }
-  ]
+  "rules": []
 }

@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { api, authHeaders } from "../../api";
 import { confirmDialog, Modal, toast, toastError } from "../../components/ui/feedback";
 import { fdate, inr } from "./AccountsPage";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Native React port of legacy Accounts → OTA Invoice Verifier (public/js/ota-reconciliation-v43.js). The legacy screen
 // rendered into the accounts page root ([data-ac10-page] + .ota43-root); this component renders the same element tree
@@ -13,7 +14,7 @@ const int = (n: any) => Number(n || 0).toLocaleString("en-IN");
 const fmt = (d: any) => (d ? fdate(d) : "—");
 const count = (d: any) => Number(d || 0);
 const amount = (n: any, sign?: boolean) => (n == null ? "—" : (sign && n > 0 ? "+" : "") + inr(Number(n), 2));
-const ICO: Record<string, string> = {
+const ICO: Record<string, string> = withJoIcons({
   back: "M15 18l-6-6 6-6", upload: "M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5",
   document: "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6m-6 4h6m-6 4h4",
   arrow: "M9 18l6-6-6-6", chevron: "m6 9 6 6 6-6", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
@@ -27,7 +28,7 @@ const ICO: Record<string, string> = {
   info: "M12 11v6m0-10h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20",
   receipt: "M5 2h14v20l-3-2-4 2-4-2-3 2V2zM9 7h6M9 12h6M9 17h4",
   adjust: "M4 14l6-6 4 4 6-7m-6 0h6v6",
-};
+});
 const Icon = ({ n, size = 18 }: { n: string; size?: number }) =>
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICO[n] || ICO.info} /></svg>;
 

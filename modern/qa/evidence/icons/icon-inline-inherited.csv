@@ -1,0 +1,11 @@
+file,inline_path_elements
+features/comms/DailyOpsPage.tsx,28
+features/comms/SarathiPage.tsx,10
+features/schedules/ScheduleInsightsV36.tsx,9
+features/schedules/ScheduleManageV48.tsx,14
+features/schedules/TicketPrintV41.tsx,18
+features/settings/AboutPage.tsx,15
+features/settings/ConfigurationPage.tsx,46
+features/settings/LoyaltySwitchPages.tsx,17
+features/settings/StpSettingsPage.tsx,32
+features/settings/TeamAccessPage.tsx,30

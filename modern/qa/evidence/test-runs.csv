@@ -48,3 +48,5 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-02,visual,15 Linux baselines vs Phase 3 UI (verify only),15,15,Failed,intended restyle; pending owner review,visual-baselines.ps1
 2026-12-02,inventory,screen inventory after-set,282,0,Passed,state parity 282/282,CAPTURE_INVENTORY=after
 2026-12-02T10:13:57,a11y-axe+targeted-e2e,24/26 (2 intended visual self-snapshots),axe color-contrast 27 nodes; critical 0
+2026-12-02T12:17:50,e2e full suite (Phase 3 a11y+icons),76 passed / 2 failed / 8 skipped,2 failures = intended Windows self-snapshots (P4-02)
+2026-12-02T12:17:50,a11y gates,axe 0 violations (48 views) + keyboard 0 problems,Passed

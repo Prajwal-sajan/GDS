@@ -6,11 +6,12 @@ import { CoachModal, blankCoach, type CoachDraft } from "./CoachModal";
 import { VehicleDetail } from "./VehicleDetail";
 import { TileMap } from "./TileMap";
 import { NiceSelect } from "../../components/ui/NiceSelect";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy GDS → Vehicles / Coaches (public/js/vehicles-parity-v9.js vehiclesPage()/coachesPage() and the
 // default grid cards of vehicle-cards-v37.js). Same DOM + classes so the vendored vehicles-parity-v9 / v37 CSS applies.
 // Telemetry is the last report stored in PostgreSQL (imported from legacy); nothing is simulated by the UI.
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   bus: '<rect x="3" y="4" width="18" height="15" rx="3"/><path d="M3 11h18M7 19v2m10-2v2M7 15h.01M17 15h.01"/>',
   snowflake: '<path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07M9 5l3 3 3-3M9 19l3-3 3 3"/>',
   bed: '<path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 14h18M5 9V5h14v4M3 18v2m18-2v2"/>',
@@ -47,7 +48,7 @@ const P: Record<string, string> = {
   layers: '<path d="m12 2 9 5-9 5-9-5 9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-5m-6 8 6 4"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
-};
+});
 const I = ({ n, s = 19 }: { n: string; s?: number }) => (
   <svg className="vp-i" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{svgNodes(P[n] ?? P.bus)}</svg>
 );

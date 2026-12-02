@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { toast, toastError } from "../../components/ui/feedback";
 import { Empty, Ic, isoDay, query } from "./AccountsPage";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy Accounts → Reports: catalogue (accounts-parity-v10.js reportCatalogue) and the report detail screens
 // fleet-operations-v20.js (fop-*), report-suite-v21.js + specs (rpt21-*) and report-suite-v22.js + specs (rpt22-*).
@@ -58,7 +59,7 @@ function Catalogue() {
 }
 
 // ---------------------------------------------------------------- shared helpers
-const PATHS: Record<string, string> = {
+const PATHS: Record<string, string> = withJoIcons({
   print: "M7 8V3h10v5M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 15h10v6H7z",
   download: "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4",
   share: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.5 11 15.5 6M8.5 14l7 5",
@@ -71,7 +72,7 @@ const PATHS: Record<string, string> = {
   search: "m21 21-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   route: "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM9 6h6a4 4 0 0 1 0 8H9a4 4 0 0 0 0 4",
   excel: "M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM14 2v6h6M8 12l6 7m0-7-6 7",
-};
+});
 const Svg = ({ k, s = 18, sw = "1.8", cls }: { k: string; s?: number; sw?: string; cls?: string }) => (
   <svg className={cls} viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round"><path d={PATHS[k] ?? PATHS.bus} /></svg>
 );

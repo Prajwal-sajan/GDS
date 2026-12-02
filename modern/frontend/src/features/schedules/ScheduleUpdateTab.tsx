@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, type ScheduleRow } from "../../api";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Schedule overlay → Update tab (legacy schedule-update-v51 behaviour and u51-* markup), as a typed React component.
 // GET /schedules/{id}/update-v51 · PUT .../update-v51/assignment · PUT .../update-v51/sync. Never fabricates crew, route
@@ -16,7 +17,7 @@ interface UpdateData {
 }
 interface Draft { vehicle_id: string; crew: { staff_id: string; role: string; phone_override: string }[]; call_settings: Record<CallKey, boolean>; escalation: string; cab_mode: CabMode }
 
-const ICONS: Record<string, string> = {
+const ICONS: Record<string, string> = withJoIcons({
   bus: "M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 13h16M4 17h16M7 17v3m10-3v3M7 9h2m6 0h2", user: "M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   users: "M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m13-15a4 4 0 0 1 0 8m7 7v-2a4 4 0 0 0-3-3.87M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   calendar: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", clock: "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
@@ -26,7 +27,7 @@ const ICONS: Record<string, string> = {
   cloud: "M19 18H6a4 4 0 0 1-1-7.87A7 7 0 0 1 19.7 9 4.5 4.5 0 0 1 19 18Z", shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z", gps: "m12 22 9-20-20 9 8 3 3 8Z",
   alert: "m12 2 10 18H2L12 2Zm0 7v4m0 3h.01", route: "M3 12h18M7 5l-4 7 4 7m10-14 4 7-4 7", refresh: "M20 11a8 8 0 1 0-2 6M20 4v7h-7", tag: "M3 5h8l10 10-6 6L3 9zM7 8h.01",
   plus: "M12 5v14M5 12h14", trash: "M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6", check: "M20 6 9 17l-5-5", layout: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-};
+});
 const I = ({ k, n = 21 }: { k: string; n?: number }) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" width={n} height={n} fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
 );

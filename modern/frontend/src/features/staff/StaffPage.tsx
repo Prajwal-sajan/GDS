@@ -3,12 +3,13 @@ import { svgNodes } from "../../components/ui/SvgMarkup";
 import { api, authHeaders, type Me, type Staff, type StaffLedger } from "../../api";
 import { confirmDialog, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { NiceSelect } from "../../components/ui/NiceSelect";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy GDS → Staff (public/js/staff-parity-v11.js: staffPage(), listHeader(), staffRow(), openEditor()).
 // Same DOM + class names so the vendored staff-parity-v11.css renders identically.
 // Profile fields (address, emergency contact, Aadhaar, PAN, employment type, bank, retention, overtime, bonus/deduction rules) persist in
 // staff.profile_json; Ledger reads /payroll/staff/:id/ledger and Documents use /staff/:id/documents.
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   user: '<circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   userPlus: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0m3-10v8m-4-4h8"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-8a4 4 0 0 1 0 8"/>',
@@ -44,7 +45,7 @@ const P: Record<string, string> = {
   trendingDown: '<path d="m22 17-8.5-8.5-5 5L2 7m14 10h6v-6"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>',
   upload: '<path d="M12 21V9m-5 5 5-5 5 5M4 3h16"/>',
-};
+});
 const I = ({ n, s = 20 }: { n: string; s?: number }) => (
   <svg className="sp-icon" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{svgNodes(P[n] ?? P.user)}</svg>
 );

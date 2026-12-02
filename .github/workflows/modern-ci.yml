@@ -111,6 +111,14 @@ jobs:
           nohup dotnet run --no-build -c Release --project src/JourneyOS.Api --urls http://0.0.0.0:5080 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:5080/health/ready && break; sleep 2; done
           curl -fs http://127.0.0.1:5080/health/ready
+      - name: Accessibility gates (axe WCAG 2.1 AA + keyboard walkthrough, 48 views, read-only)
+        working-directory: modern/frontend
+        run: |
+          docker run --rm --network host -v "$PWD/..:/work" -w /work/frontend --ipc=host mcr.microsoft.com/playwright:v1.55.1-noble \
+            bash -lc "npm ci --no-audit --no-fund && A11Y_AUDIT=1 KEYBOARD_AUDIT=1 JOURNEYOS_API=http://127.0.0.1:5080 npx playwright test -g 'axe audit|keyboard walkthrough'"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: a11y-evidence, path: modern/qa/evidence/a11y }
       - name: Visual regression (pinned Playwright image)
         working-directory: modern/frontend
         run: |

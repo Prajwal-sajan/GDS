@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { api } from "../../api";
 import { toast, toastError } from "../../components/ui/feedback";
 import { NiceSelect } from "../../components/ui/NiceSelect";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy Accounts → Invoices (public/js/invoices-v24.js, data from server/api/platform-billing-v25.js).
 // Same DOM / classes (inv24-*, inv25-*) so the vendored invoices-v24.css applies unchanged. Read-only: the platform issues
 // documents; operators can view them, reconcile a month and record a payment UTR (pending verification) only.
 const money = (x: unknown) => (x === null || x === undefined ? "—" : "₹" + Number(x).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 export const titleMonth = (m: string) => { const d = new Date(`${m}-01T12:00:00`); return Number.isNaN(d.getTime()) ? m : d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }).toUpperCase(); };
-const ICONS: Record<string, string> = {
+const ICONS: Record<string, string> = withJoIcons({
   wallet: "M20 7V5a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v13a2 2 0 0 0 2 2h16V7Zm0 5h-6a2 2 0 0 0 0 4h6",
   refresh: "M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6",
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
@@ -18,7 +19,7 @@ const ICONS: Record<string, string> = {
   archive: "M3 4h18v4H3zm2 4h14v13H5zm5 4h4",
   close: "M18 6 6 18M6 6l12 12",
   pay: "M2 8h20M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
-};
+});
 const Ico = ({ k, n = 20 }: { k: string; n?: number }) => (
   <svg width={n} height={n} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
 );

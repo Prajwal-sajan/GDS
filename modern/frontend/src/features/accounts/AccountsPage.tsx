@@ -6,10 +6,11 @@ import { NiceDate } from "../../components/ui/NiceDate";
 import { NiceSelect } from "../../components/ui/NiceSelect";
 import type { Role } from "../../navigation/nav";
 import { BookingOverlay } from "../crm/BookingOverlay";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of legacy Accounts (public/js/accounts-parity-v10.js + accounts-sales-v37.js sector dropdown).
 // Same DOM / classes (div.ac10-root > nav.ac10-nav + section.ac10-content) so the legacy CSS applies unchanged.
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   sales: '<path d="M4 20V12m5 8V4m5 16v-8m5 8V8"/>',
   transactions: '<path d="m6 4 0 16m-3-3 3 3 3-3M18 20V4m-3 3 3-3 3 3"/>',
   receivables: '<rect x="2" y="5" width="20" height="15" rx="3"/><path d="M3 10h18M16 14h3"/>',
@@ -42,7 +43,7 @@ const P: Record<string, string> = {
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
   pie: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13h2"/>',
-};
+});
 export function Ic({ k, s = 17 }: { k: string; s?: number }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9">{svgNodes(P[k] ?? P.reports)}</svg>;
 }

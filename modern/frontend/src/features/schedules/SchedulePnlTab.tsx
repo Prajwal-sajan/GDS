@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api } from "../../api";
 import { can, usePermissions } from "../../auth/permissions";
 import { confirmDialog, toast, toastError } from "../../components/ui/feedback";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Schedule overlay → P&L tab (legacy schedule-pnl-v18 behaviour and sxp-* markup), as a typed React component.
 // GET /schedules/{id}/pnl, PUT /schedules/{id}/pnl-expenses with optimistic versioning.
@@ -17,7 +18,7 @@ interface Pnl {
 interface Row { key: string; id?: number; label: string; type: Kind; amount: string; defaultAmount: number; source: string }
 
 const SOURCES = ["", "Cash", "Bank", "Office", "Driver", "Helper", "Agent", "Other"];
-const PATHS: Record<string, string> = {
+const PATHS: Record<string, string> = withJoIcons({
   bus: "M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 13h16M7 17v3m10-3v3", cost: "M3 5h18v15H3zM3 9h18M16 15h3",
   fuel: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M4 11h11M15 7h3l3 4v7", pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-8 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   calendar: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", user: "M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
@@ -27,7 +28,7 @@ const PATHS: Record<string, string> = {
   percent: "M5 19 19 5M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", trend: "M3 17l6-6 4 4 8-9m-5 0h5v5",
   print: "M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 15h12v6H6z", plus: "M12 5v14M5 12h14", chevron: "m6 9 6 6 6-6",
   x: "M18 6 6 18M6 6l12 12", receipt: "M4 3h16v18l-4-2-4 2-4-2-4 2Z M8 9h8M8 13h8",
-};
+});
 const Ic = ({ k, size = 19 }: { k: string; size?: number }) => (
   <svg className="sxp-ic" width={size} height={size} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={PATHS[k] ?? PATHS.doc} /></svg>
 );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type ScheduleUiSettings, type TripSeatRule } from "../../api";
 import { confirmDialog, promptDialog, toast, toastError } from "../../components/ui/feedback";
 import { can, permissions } from "../../auth/permissions";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Schedule overlay → Fares tab. React port of legacy schedules-screenshot-v6.js faresTab()/saveFare()/sxSaveRule: same
 // classes and layout. Base seat-group fares (SS / SLB / DUB) for the chosen city pair save as a per-trip override via
@@ -12,12 +13,12 @@ type Fare = { fromSequence: number; toSequence: number; from: string; to: string
 type Fares = { synced: boolean; changedAt: string | null; cities: { sequence: number; cityId: number; name: string }[]; fares: Fare[]; routeFares: Fare[] };
 type Seat = { seatCode: string; deck: string; row: number; col: number; seatType: string; state: string };
 
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   spark: "m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z", minus: "M5 12h14", plus: "M12 5v14M5 12h14",
   rupee: "M7 5h11M7 9h11m-9-4a5 5 0 0 1 0 10l7 5", chart: "M3 3v18h18M8 17v-5m5 5V7m5 10v-8", edit: "M12 20h9M16 3a2 2 0 0 1 3 3L7 18l-4 1 1-4L16 3Z",
   pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-8 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", trash: "M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6",
   save: "M5 3h12l4 4v14H3V3h2Zm2 0v6h10V3M7 21v-9h10v9", shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z", link: "M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.5-1.5",
-};
+});
 const I = ({ n, s = 16 }: { n: string; s?: number }) => <svg className="sx-svg" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>;
 const Bt = ({ n, label, cls = "", onClick, ...a }: { n: string; label: string; cls?: string; onClick?: () => void } & Record<string, unknown>) =>
   <button type="button" className={`sx-btn ${cls}`} onClick={onClick} {...a}><I n={n} /><span>{label}</span></button>;

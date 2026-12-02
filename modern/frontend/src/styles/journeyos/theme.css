@@ -8,7 +8,7 @@ table, .num, [class*="amount"], [class*="kpi"] { font-variant-numeric: tabular-n
 
 /* Accessibility: one visible, consistent focus indicator; respect reduced motion. */
 :where(a, button, input, select, textarea, [role="tab"], [role="button"], [role="switch"], [tabindex]):focus-visible {
-  outline: 2px solid var(--jo-brand-600);
+  outline: 2px solid var(--jo-brand-600) !important;
   outline-offset: 2px;
   box-shadow: var(--jo-focus);
 }
@@ -57,7 +57,7 @@ table, .num, [class*="amount"], [class*="kpi"] { font-variant-numeric: tabular-n
   transition: border-color var(--jo-dur) var(--jo-ease), box-shadow var(--jo-dur) var(--jo-ease);
 }
 :where(input:not([type="checkbox"], [type="radio"]), select, textarea):hover { border-color: color-mix(in srgb, var(--jo-line-strong) 60%, var(--jo-ink-2)); }
-:where(input, select, textarea):focus-visible { border-color: var(--jo-brand-600); outline: none; box-shadow: var(--jo-focus); }
+:where(input, select, textarea):focus { outline: 2px solid var(--jo-brand-600) !important; border-color: var(--jo-brand-600); outline-offset: 0; box-shadow: var(--jo-focus); }
 :where(input, select, textarea)[aria-invalid="true"], :where(input, select, textarea):user-invalid { border-color: var(--jo-bad); }
 :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--jo-brand-600); }
 :where(button):disabled, :where(button)[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
@@ -88,7 +88,26 @@ table, .num, [class*="amount"], [class*="kpi"] { font-variant-numeric: tabular-n
 /* Scrollbars (WebKit / Chromium + Firefox). */
 * { scrollbar-color: var(--jo-line-strong) transparent; scrollbar-width: thin; }
 
-/* a11y: AA contrast for white-on-fill chips/avatars/status and tinted role chips */
-.ta26-avatar, .cc14-status--resolved, .green, .orange, .violet, .success, .lv34-block-save, button[style*="#00a63e"] { background-image: linear-gradient(rgb(0 0 0 / .4), rgb(0 0 0 / .4)); }
-.ta26-role-chip { color: color-mix(in oklch, currentColor 55%, #000) !important; }.green.ds-kpi > .ds-kpi-text > b { color: #047857; }
-.auth-head > p, .auth-tabs > button, .jo-muted-fix { color: #56647a; }
+/* a11y: AA (4.5:1) fills behind white text and status inks. Explicit colours: axe and AT ignore gradient overlays. */
+.ta26-avatar { background: oklch(from var(--avatar, #6659f8) min(l, 0.5) c h) !important; }
+.cc14-status--resolved, .cc14-overlay .cc14-btn.green { background-color: #067a3f !important; border-color: #067a3f !important; }
+.sx-triple .green, .sx-triple .lime, button[style*="#00a63e"] { background: #067a3f !important; }
+.sx-triple .orange { background: #b04500 !important; }
+.sx-triple .violet { background: #3f3aa8 !important; }
+.ac10-root .ac10-btn.success, .ac10-overlay .ac10-btn.success, .rv-btn.success, .ota43-btn.success, .wa33-button { background: #00704f !important; border-color: #00704f !important; }
+.cfg30-btn.solid { background: #1f5f58 !important; border-color: #1f5f58 !important; }
+.lv34-block-save { background: #a3264a !important; }
+.ta26-role-chip { color: color-mix(in oklch, currentColor 55%, #000) !important; }
+.green.ds-kpi > .ds-kpi-text > b { color: #047857; }
+.auth-head > p, .auth-tabs > button { color: #56647a; }
+.ac10-root .ac10-gst > strong, .ac10-root .ac10-stat.red > strong { color: #c01c28; }
+.tp13-summary-label { color: #0b4f4a !important; }
+.auth-foot { color: #5f6b7d; }
+.cc14-call-filters button span { opacity: 1; }
+
+
+/* Hidden native date input: show the focus ring on its visible host. */
+.ui-dd-native:is(:focus, :focus-within) + .ui-date-btn, .ac10-date:focus-within { outline: 2px solid var(--jo-brand-600) !important; outline-offset: 2px; border-radius: 8px; }
+
+
+.cv8-searchform:focus-within, .cv46-search:focus-within, .ta28-wide-row:focus-within, .ta28-newrole-field:focus-within { outline: 2px solid var(--jo-brand-600) !important; outline-offset: 2px; }

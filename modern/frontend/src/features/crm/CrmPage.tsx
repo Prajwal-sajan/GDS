@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { api, type BookingView, type CustomerHit, type Me } from "../../api";
 import { toast, toastError } from "../../components/ui/feedback";
 import { BookingOverlay } from "./BookingOverlay";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // React port of the legacy CRM search screen (public/js/crm-screenshot-v8.js `G.screens.crm`). Same DOM/classes/SVG so the
 // vendored crm-screenshot-v8.css renders it identically. Data: GET /api/admin/crm/passenger-search (never lists without a query).
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m11-7a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm3-9v6m3-3h-6",
   phone: "M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 2.09 4.18 2 2 0 0 1 4.09 2h3a2 2 0 0 1 2 1.72l.55 3a2 2 0 0 1-.57 1.71L7.91 9.59a16 16 0 0 0 6.5 6.5l1.16-1.16a2 2 0 0 1 1.71-.57l3 .55A2 2 0 0 1 22 16.92z",
   mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm-2 2 10 7L22 6",
@@ -26,7 +27,7 @@ const P: Record<string, string> = {
   rupee: "M6 3h12M6 8h12M7 3c7 0 7 10 0 10l8 8",
   more: "M4 12h.01M12 12h.01M20 12h.01",
   route: "M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 8v3c0 2 3 2 6 2s6 0 6 3",
-};
+});
 function I({ n, s = 18 }: { n: string; s?: number }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] || P.more} /></svg>;
 }

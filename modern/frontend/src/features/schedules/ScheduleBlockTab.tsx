@@ -7,6 +7,7 @@ import { TicketWorkspaceV38 } from "./TicketWorkspaceV38";
 import { ImportPickupChart, type ImportedChart } from "./PickupChartImport";
 import { PrintPickupChart } from "./PickupChartPrint";
 import { LocationPopup, NotifyMenu, SeatDiagram48, SummaryPopup, TimingsPopup, delay48, fetchPosition, notify48, validGps, type LayoutSeat, type SeatLayout, type SummaryKind } from "./ScheduleManageV48";
+import { withJoIcons } from "../../components/ui/joGlyphs";
 
 // Schedule overlay → Block tab. React port of legacy schedules-screenshot-v6.js bookingTab() + blockPanel() + seatsGraphic()
 // (same classes). Seats: GET /trips/{id}/seats; block: POST /trips/{id}/blocks; unblock: DELETE /trips/{id}/blocks/{seat};
@@ -14,14 +15,14 @@ import { LocationPopup, NotifyMenu, SeatDiagram48, SummaryPopup, TimingsPopup, d
 type Seat = { seatCode: string; deck: string; row: number; col: number; seatType: string; occupied: boolean; state: string; gender: string | null };
 type Fares = { fares: { fromSequence: number; toSequence: number; seater: number; sleeperLower: number; sleeperUpper: number }[]; cities: { sequence: number; cityId: number; name: string }[] };
 
-const P: Record<string, string> = {
+const P: Record<string, string> = withJoIcons({
   layout: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", copy: "M8 4h12v14H8zM4 8H3v13h13v-2", link: "M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.5-1.5",
   bus: "M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 13h16M4 17h16M7 17v3m10-3v3M7 9h2m6 0h2", user: "M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-8 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", clock: "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0", shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z",
   rupee: "M7 5h11M7 9h11m-9-4a5 5 0 0 1 0 10l7 5", check: "M20 6 9 17l-5-5", refresh: "M20 11a8 8 0 1 0-2 6M20 4v7h-7", arrowDown: "M12 5v14m-6-6 6 6 6-6",
   map: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15", arrowUp: "M12 19V5m-6 6 6-6 6 6", credit: "M2 6h20v12H2zM2 10h20", file: "M6 2h8l5 5v15H6zM14 2v6h5",
-};
+});
 const I = ({ n, s = 16 }: { n: string; s?: number }) => <svg className="sx-svg" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>;
 const Bt = ({ n, label, cls = "", onClick, attrs }: { n: string; label: string; cls?: string; onClick?: () => void; attrs?: Record<string, string> }) =>
   <button type="button" className={`sx-btn ${cls}`} onClick={onClick} {...attrs}><I n={n} /><span>{label}</span></button>;

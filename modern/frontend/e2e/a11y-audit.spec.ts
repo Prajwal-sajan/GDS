@@ -75,4 +75,6 @@ test("axe audit: sign-in + all screens (owner)", async ({ page, request }) => {
   writeFileSync(join(OUT, "axe-summary.json"), JSON.stringify({ tags: TAGS, screens: rows.length - 1, rules: summary }, null, 2) + "\n");
   writeFileSync(join(OUT, "axe-pages.csv"), rows.join("\n") + "\n");
   console.log("axe rules", summary.map((s) => `${s.id}:${s.impact}:${s.pages}p/${s.nodes}n`).join(" "));
+  // Gate: baseline driven to zero WCAG 2.1 AA violations (Phase 3); any regression fails the run.
+  expect(summary.map((s) => `${s.id}:${s.nodes}`)).toEqual([]);
 });
