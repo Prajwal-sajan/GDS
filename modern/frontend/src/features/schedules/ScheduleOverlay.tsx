@@ -99,7 +99,7 @@ export function ScheduleOverlay({ row, tab: initialTab, onClose: close, me }: { 
   else body = <FaresTab sid={row.id} />;
 
   return (
-    <div className={`sx-backdrop sx38-workspace${tab === "bookings" ? " sx48-workspace" : ""}${min ? " sx-minimized" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`sx-backdrop sx38-workspace sx48-workspace jo-sx-uniform${min ? " sx-minimized" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`sx-modal${tab === "pnl" ? " sxp-active" : ""}`} role="dialog" aria-modal="true" aria-label="Schedule management" ref={modal}>
         <header data-sx-modal-head="">
           {tab === "pnl" ? <>

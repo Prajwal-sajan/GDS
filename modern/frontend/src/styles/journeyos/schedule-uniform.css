@@ -1,0 +1,35 @@
+/* Schedule popup: one typography + layout system for every tab
+   (Bookings, Block, Update, Cities, Pickups, Drops, Fares, P&L, History).
+   Bookings / P&L look is the reference. Applied via .jo-sx-uniform on the backdrop. */
+.jo-sx-uniform [data-sx-modal-body]{
+  font-family:var(--jo-font-sans,inherit);font-size:var(--fs-13,13px);line-height:1.45;color:#14233c;
+}
+/* section headings -> Bookings card-header style */
+.jo-sx-uniform [data-sx-modal-body] :is(h2,h3):not(.sxp-title){
+  font-size:var(--fs-17,17px)!important;font-weight:700!important;color:#0d1d34!important;letter-spacing:0;margin:0 0 12px!important;
+  display:flex;align-items:center;gap:10px;
+}
+.jo-sx-uniform [data-sx-modal-body] h4{font-size:var(--fs-15,15px)!important;font-weight:700!important;color:#0d1d34!important;margin:0 0 10px!important}
+.jo-sx-uniform [data-sx-modal-body] :is(h2,h3)>svg:first-child{
+  width:36px;height:36px;padding:8px;border-radius:11px;color:#fff;background:#1550e6;box-shadow:0 4px 10px #2364ee40;flex:none;
+}
+/* labels + form controls */
+.jo-sx-uniform [data-sx-modal-body] label{font-size:var(--fs-13,13px);font-weight:600;color:#33445f}
+.jo-sx-uniform [data-sx-modal-body] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){
+  font-size:var(--fs-13,13px)!important;min-height:40px;border-radius:10px!important;border:1px solid #cdd7e6;padding:7px 11px;background:#fff;color:#14233c;
+}
+.jo-sx-uniform [data-sx-modal-body] textarea{min-height:80px}
+/* buttons (seat tiles excluded) */
+.jo-sx-uniform [data-sx-modal-body] button:not(.sx48-seat):not(.sx-seat):not(.sx-tiny):not([role=tab]):not(.sx-station-tools button){
+  font-size:var(--fs-13,13px);
+}
+/* tables */
+.jo-sx-uniform [data-sx-modal-body] table{font-size:var(--fs-13,13px);border-collapse:separate;border-spacing:0;width:100%}
+.jo-sx-uniform [data-sx-modal-body] th{
+  font-size:var(--fs-12,12px)!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.05em;color:#4b5d78!important;
+  background:#edf3ff!important;padding:10px 12px!important;border-bottom:1px solid #dbe4f4!important;text-align:left;
+}
+.jo-sx-uniform [data-sx-modal-body] td{padding:10px 12px!important;border-bottom:1px solid #edf0f5!important;vertical-align:middle}
+.jo-sx-uniform [data-sx-modal-body] tbody tr:hover td{background:#f7faff}
+/* tab nav: same pills on every tab (sx48 rules already apply); keep icons consistent */
+.jo-sx-uniform .sx-modal>nav button svg{width:20px;height:20px}

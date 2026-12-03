@@ -1,0 +1,96 @@
+/* JourneyOS standard seat layout — one visual language for every seat map
+   (Schedule popup sx48, CRM booking cv8, coach modal vp, route editor rv,
+   fare preview sx-seat, operations .seatmap, agent sell .seat-grid).
+   Loaded after legacy CSS + theme.css. Markup/data-* hooks unchanged. */
+:root{
+  --jo-seat-row:46px;
+  --jo-seat-radius:8px;
+  --jo-seat-border:#9aa8bd;
+  --jo-seat-ink:#1d2b45;
+  --jo-seat-bg:#fff;
+  --jo-seat-avail-b:#7c8ba3;
+  --jo-seat-male:#dbe8ff;      --jo-seat-male-b:#2f6fe4;   --jo-seat-male-i:#123c8c;
+  --jo-seat-female:#ffe0ef;    --jo-seat-female-b:#d63384; --jo-seat-female-i:#8a1550;
+  --jo-seat-hold:#efe6ff;      --jo-seat-hold-b:#7c4ddb;   --jo-seat-hold-i:#4a2596;
+  --jo-seat-noshow:#ffedd6;    --jo-seat-noshow-b:#d9730d; --jo-seat-noshow-i:#7a3d00;
+  --jo-seat-blocked:#e3e6ec;   --jo-seat-blocked-b:#5b6678;--jo-seat-blocked-i:#2c3444;
+  --jo-seat-sel:#0f9d58;       --jo-seat-sel-i:#fff;
+}
+
+/* ---------- deck shell ---------- */
+.sx48-deck,.cv8-v45-deck,.vp-deck,.sx-deck{
+  border:1.5px solid #c3cdda!important;border-radius:22px!important;
+  background:#f7f9fc!important;box-shadow:0 1px 3px #13284a14!important;
+  padding:12px 14px 22px!important;
+}
+.sx48-deck{width:auto!important;min-width:236px}
+.sx48-deck>header,.cv8-deck-title,.vp-deck>header,.sx-deck-head{
+  height:auto!important;min-height:44px;display:flex!important;align-items:center;justify-content:space-between;
+  padding:4px 4px 10px!important;margin:0 0 12px!important;border-bottom:1px dashed #c3cdda!important;
+  font:700 var(--fs-12,12px)/1 var(--jo-font-sans,inherit)!important;letter-spacing:.08em;text-transform:uppercase;color:#4b5d78!important;
+}
+.sx48-wheel,.cv8-wheel{width:36px!important;height:36px!important;box-shadow:none!important;border:0!important;background:transparent!important}
+.sx48-wheel svg,.cv8-wheel svg{width:34px;height:34px}
+.sx48-deck-holder{gap:20px!important}
+
+/* ---------- grid ---------- */
+.sx48-seatgrid,.cv8-seatgrid{gap:8px 6px!important}
+
+/* ---------- seat tile (shared) ---------- */
+.sx48-seat,.cv8-v45-seat,.vp-seat,.rv-berth,.sx-seat,.seatmap .seat,.seat-grid>button{
+  position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;
+  box-sizing:border-box;min-width:0;min-height:40px;padding:6px 2px 4px!important;overflow:hidden;
+  border:1.5px solid var(--jo-seat-avail-b)!important;border-radius:var(--jo-seat-radius)!important;
+  background:var(--jo-seat-bg)!important;color:var(--jo-seat-ink)!important;
+  box-shadow:0 1px 2px #13284a1f!important;text-shadow:none!important;
+  font:600 var(--fs-11,11px)/1.1 var(--jo-font-sans,inherit)!important;cursor:pointer;
+  transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;
+}
+/* headrest (seater) / pillow (sleeper) cue */
+.sx48-seat::before,.cv8-v45-seat::before,.vp-seat::before,.rv-berth::before{
+  content:"";position:absolute;left:22%;right:22%;top:3px;height:4px;border-radius:3px;background:currentColor;opacity:.28;
+}
+.sx48-seat.berth::before,.cv8-berth::before,.vp-seat.sleeper::before,.rv-berth.sleeper::before{left:18%;right:18%;height:6px;top:5px;border-radius:4px}
+.sx48-seat.berth,.cv8-berth,.vp-seat.sleeper,.rv-berth.sleeper{padding-top:14px!important;border-radius:10px!important}
+
+.sx48-seat strong,.cv8-v45-seat strong,.vp-seat>span{
+  font:800 var(--fs-13,13px)/1.05 var(--jo-font-sans,inherit)!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit!important;
+}
+.sx48-price,.cv8-seat-fare,.vp-seat small{
+  font:600 var(--fs-10,10px)/1 var(--jo-font-sans,inherit)!important;opacity:.85;color:inherit!important;white-space:nowrap;
+}
+.sx48-quantity,.cv8-seat-count{
+  position:absolute!important;top:2px!important;right:3px!important;left:auto!important;bottom:auto!important;
+  font:800 9px/1 var(--jo-font-sans,inherit)!important;padding:1px 3px;border:0!important;border-radius:4px;
+  background:#13284a1a!important;color:inherit!important;text-shadow:none!important;
+}
+.sx48-seat.berth:has(.sx48-quantity.bottom){padding-bottom:4px!important}
+
+/* hover / focus */
+.sx48-seat:hover,.cv8-v45-seat:hover,.vp-seat:hover,.rv-berth:hover,.sx-seat:hover,.seatmap .seat:not(:disabled):hover,.seat-grid>button:not(:disabled):hover{
+  transform:translateY(-1px);box-shadow:0 3px 8px #13284a2e!important;
+}
+
+/* ---------- states ---------- */
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).male,.sx-seat.sx-male,.seatmap .seat.s-booked{
+  background:var(--jo-seat-male)!important;border-color:var(--jo-seat-male-b)!important;color:var(--jo-seat-male-i)!important}
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).female,.sx-seat.sx-female{
+  background:var(--jo-seat-female)!important;border-color:var(--jo-seat-female-b)!important;color:var(--jo-seat-female-i)!important}
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).hold,.seatmap .seat.s-held{
+  background:var(--jo-seat-hold)!important;border-color:var(--jo-seat-hold-b)!important;color:var(--jo-seat-hold-i)!important}
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).no-show{
+  background:var(--jo-seat-noshow)!important;border-color:var(--jo-seat-noshow-b)!important;color:var(--jo-seat-noshow-i)!important}
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).blocked,.seatmap .seat.s-blocked,.seat-grid>button:disabled{
+  background:repeating-linear-gradient(135deg,var(--jo-seat-blocked) 0 6px,#eef0f4 6px 12px)!important;
+  border-color:var(--jo-seat-blocked-b)!important;color:var(--jo-seat-blocked-i)!important}
+:is(.sx48-seat,.cv8-v45-seat,.sx-seat).selected,.sx-seat[aria-pressed="true"],.rv-berth.chosen,.seatmap .seat.sel,.seat-grid>button[aria-pressed="true"]{
+  background:var(--jo-seat-sel)!important;border-color:#0a7a43!important;color:var(--jo-seat-sel-i)!important;outline:0!important;
+  box-shadow:0 0 0 2px #0f9d5840,0 2px 6px #0a7a4359!important}
+.seatmap .seat:disabled,.seat-grid>button:disabled{cursor:not-allowed;transform:none}
+
+/* ---------- simple list grids (ops / agent) ---------- */
+.seatmap,.seat-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px!important}
+.seatmap .seat,.seat-grid>button{min-height:48px}
+
+/* ---------- door / exit ---------- */
+.sx48-door,.cv8-exit{background:#d93a3a!important;height:5px!important}

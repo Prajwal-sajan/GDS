@@ -7,6 +7,8 @@ import "./styles/legacy";
 import "./styles.css";
 import "./styles/journeyos/tokens.css";
 import "./styles/journeyos/theme.css";
+import "./styles/journeyos/seat-standard.css";
+import "./styles/journeyos/schedule-uniform.css";
 import { loadBrand } from "./brand/brand";
 
 void loadBrand();

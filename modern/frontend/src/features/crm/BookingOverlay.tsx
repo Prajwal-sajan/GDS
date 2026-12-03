@@ -58,7 +58,7 @@ function Deck({ d, b }: { d: CrmDeck; b: CrmBooking }) {
   return (
     <section className={`cv8-deck cv8-v45-deck ${lower ? "cv8-deck-lower" : "cv8-deck-upper"} ${proj.kind}`} aria-label={`${d.deck} deck`}>
       <div className="cv8-deck-title"><strong>{d.deck}</strong>{lower && <span className="cv8-wheel" aria-label="Driver steering wheel">{svgElement(STEERING)}</span>}</div>
-      <div className="cv8-seatgrid" style={{ ["--cv8-columns" as string]: proj.cols, ["--cv8-rows" as string]: rows, gridTemplateColumns: `repeat(${proj.cols},minmax(0,1fr))`, gridTemplateRows: `repeat(${rows},44px)` }}>
+      <div className="cv8-seatgrid" style={{ ["--cv8-columns" as string]: proj.cols, ["--cv8-rows" as string]: rows, gridTemplateColumns: `repeat(${proj.cols},minmax(0,1fr))`, gridTemplateRows: `repeat(${rows},var(--jo-seat-row,46px))` }}>
         {d.seats.filter((s) => s.code).map((s) => {
           const state = b.status !== "cancelled" && active.has(String(s.code)) && s.booking?.isCurrent ? "selected" : STATUSES[s.status] ? s.status : "available";
           const long = s.type === "sleeper" || n(s.h) > 1;
@@ -71,8 +71,7 @@ function Deck({ d, b }: { d: CrmDeck; b: CrmBooking }) {
           return (
             <button key={s.code} type="button" className={`cv8-seat cv8-v45-seat ${long ? "cv8-berth" : "cv8-chair"} ${state}`} style={{ gridRow: `${row}/span ${h}`, gridColumn: `${col}/span ${w}` }}
               data-cv8-seat={s.code} data-cv8-seat-status={state} aria-label={desc} title={desc}>
-              {long ? <><span className="cv8-seat-fare">{fare === null ? "—" : fare}</span><strong>{s.code}</strong>{countEl}</>
-                : <><strong>{s.code}</strong>{fare !== null && <span className="cv8-seat-fare">{fare}</span>}{countEl}</>}
+              <strong>{s.code}</strong>{fare !== null ? <span className="cv8-seat-fare">₹{fare}</span> : long ? <span className="cv8-seat-fare">—</span> : null}{countEl}
             </button>
           );
         })}

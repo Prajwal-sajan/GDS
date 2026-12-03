@@ -300,13 +300,13 @@ export function SeatDiagram48({ layout, selected, onSeat }: { layout?: SeatLayou
       <header><b>{d.deck}</b>{lower && <span className="sx48-wheel"><svg viewBox="0 0 44 44" width="43" height="43" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#032f79" stroke="#fff" strokeWidth="2" />
         <circle cx="22" cy="22" r="16" fill="none" stroke="#6db6ff" strokeWidth="3" /><circle cx="22" cy="22" r="5" fill="#dbf2ff" />
         <path d="m22 17-4-11M18 25 7 32M26 25 37 32" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></svg></span>}</header>
-      <div className="sx48-seatgrid" style={{ gridTemplateColumns: `repeat(${d.cols || 4},minmax(0,1fr))`, gridTemplateRows: `repeat(${d.rows || 12},34px)` }}>
+      <div className="sx48-seatgrid" style={{ gridTemplateColumns: `repeat(${d.cols || 4},minmax(0,1fr))`, gridTemplateRows: `repeat(${d.rows || 12},var(--jo-seat-row,46px))` }}>
         {d.seats.map((s) => {
           const berth = s.type === "sleeper" || s.h > 1, st = selected.has(s.code) ? "selected" : stateOf(s), price = s.fare == null ? NaN : Number(s.fare);
           return <button key={s.code} type="button" data-sx-seat={s.code} className={`sx48-seat ${berth ? "berth" : "chair"} ${st}`}
             style={{ gridColumn: `${s.col + 1}/span ${s.w || 1}`, gridRow: `${s.row + 1}/span ${s.h || 1}` }}
             title={`Seat ${s.code} · ${st}${Number.isFinite(price) ? ` · ₹${price}` : ""}`} aria-label={`Seat ${s.code} · ${st}`} onClick={() => onSeat(s)}>
-            <span className="sx48-price sx-seat-fare">{Number.isFinite(price) ? Math.round(price) : "—"}</span><strong>{s.code}</strong>
+            <strong>{s.code}</strong><span className="sx48-price sx-seat-fare">{Number.isFinite(price) ? `₹${Math.round(price)}` : "—"}</span>
             {s.reservationCount > 0 && <span className={`sx48-quantity${berth ? " bottom" : ""}`}>×{s.reservationCount}</span>}</button>;
         })}</div>
       {lower && <><div className="sx48-exit" aria-label="Emergency exit"><I48 n="drops" s={24} /></div><div className="sx48-door"></div></>}

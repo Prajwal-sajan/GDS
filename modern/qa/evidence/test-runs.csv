@@ -58,3 +58,6 @@ date,suite,scope,passed,failed,status,result,log
 2026-12-02T15:01:46,visual baselines regenerate (owner-approved),15/15 updated,Docker playwright 1.55.1
 2026-12-02T15:01:46,visual baselines verify (no update),15/15 exit 0,Passed
 2026-12-02T15:01:46,business.spec visual self-snapshots,2/2 after approved update,Passed
+2026-12-03,e2e,full suite after DEF-030,98,5,Failed,5 env timeouts (newPage/header),run-e2e.ps1
+2026-12-03,e2e,re-run of 5 failures,7,0,Passed,my-devices passed in isolation,run-e2e.ps1 -Grep
+2026-12-03,visual,linux baselines verify,15,1,Failed,settings-team-access data delta (reviewer users) not design,visual-baselines.ps1
