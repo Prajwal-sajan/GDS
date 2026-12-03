@@ -31,12 +31,47 @@ variable "private_access_cidrs" {
 # ---------------------------------------------------------------- frontend (S3 + CloudFront, same-origin /api via ALB)
 variable "app_domain_name" {
   type        = string
-  description = "Browser hostname for the React app, e.g. gds.staging.example.com"
+  default     = ""
+  description = "Browser hostname for the React app, e.g. gds.staging.example.com. Empty = use the AWS-generated *.cloudfront.net HTTPS hostname (no domain purchase needed)."
 }
 
 variable "cloudfront_certificate_arn" {
   type        = string
-  description = "ACM certificate in us-east-1 for app_domain_name (CloudFront requirement)"
+  default     = ""
+  description = "ACM certificate in us-east-1 for app_domain_name (CloudFront requirement). Required only with app_domain_name."
+  validation {
+    condition     = var.cloudfront_certificate_arn == "" || startswith(var.cloudfront_certificate_arn, "arn:aws:acm:us-east-1:")
+    error_message = "CloudFront certificates must be issued in us-east-1."
+  }
+}
+
+variable "high_availability" {
+  type        = bool
+  default     = null
+  description = "Multi-AZ RDS, Redis replica with automatic failover, one NAT per AZ. null = prod only."
+}
+
+variable "ecr_repository_url" {
+  type        = string
+  description = "Shared release repository from the bootstrap stack (images are promoted between environments by digest)."
+}
+
+variable "image_digest" {
+  type        = string
+  description = "Image digest (sha256:...) of the verified release. Deployments never use mutable tags."
+  validation {
+    condition     = can(regex("^sha256:[a-f0-9]{64}$", var.image_digest))
+    error_message = "image_digest must be sha256:<64 hex>."
+  }
+}
+
+variable "release_sha" {
+  type        = string
+  description = "Git commit of the release (shown in Settings > About)."
+  validation {
+    condition     = can(regex("^[a-f0-9]{40}$", var.release_sha))
+    error_message = "release_sha must be a full 40-character git SHA."
+  }
 }
 
 # ---------------------------------------------------------------- CI/CD + cost
@@ -46,10 +81,9 @@ variable "github_repository" {
   description = "owner/repo allowed to assume the deploy role via GitHub OIDC"
 }
 
-variable "create_github_oidc_provider" {
-  type        = bool
-  default     = true
-  description = "false when the account already has token.actions.githubusercontent.com (one per account)"
+variable "github_oidc_provider_arn" {
+  type        = string
+  description = "From the bootstrap stack (one provider per account)."
 }
 
 variable "monthly_budget_usd" {
@@ -70,17 +104,14 @@ variable "vpc_cidr" {
 
 variable "domain_name" {
   type        = string
-  description = "Public API hostname, e.g. gds-api.example.com"
+  default     = ""
+  description = "ALB origin hostname (e.g. origin.gds.example.com) used with a custom domain. Empty = ALB AWS DNS name over HTTP, reachable only from CloudFront with the origin secret."
 }
 
 variable "acm_certificate_arn" {
   type        = string
-  description = "ACM certificate (same region) for domain_name"
-}
-
-variable "image_tag" {
-  type        = string
-  description = "Immutable image tag (git SHA) to deploy from the ECR repository"
+  default     = ""
+  description = "ACM certificate (same region) for domain_name. Required only with a custom domain."
 }
 
 variable "api_cpu" {
@@ -116,6 +147,12 @@ variable "db_allocated_storage_gb" {
 variable "db_backup_retention_days" {
   type    = number
   default = 14
+}
+
+variable "db_pool_size" {
+  type        = number
+  default     = 40
+  description = "Npgsql max pool per task. Keep (api_max_tasks + worker_tasks) * db_pool_size below RDS max_connections minus headroom."
 }
 
 variable "redis_node_type" {

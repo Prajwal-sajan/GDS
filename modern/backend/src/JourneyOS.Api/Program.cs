@@ -139,6 +139,13 @@ if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" 
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<GdsDbContext>();
     await db.Database.MigrateAsync();
+    if (args[0] == "migrate" && cfg["Database:AppRole"] is { Length: > 0 } appRole)
+    {
+        // Cloud: the API/worker connect as a DML-only role; only this one-off task holds schema-owner credentials.
+        await JourneyOS.Api.Persistence.AppDatabaseRole.EnsureAsync(db, appRole,
+            cfg["Database:AppRolePassword"] ?? throw new ArgumentException("Database:AppRolePassword is required with Database:AppRole"));
+        Console.WriteLine($"Application role '{appRole}' ensured (DML only).");
+    }
     var tenants = scope.ServiceProvider.GetRequiredService<TenantAdminService>();
     var cliActor = "cli:" + Environment.UserName;
     if (args[0] == "tenant-create")
@@ -194,6 +201,20 @@ if (cfg.GetValue<bool>("Database:MigrateOnStartup"))
 }
 
 app.UseForwardedHeaders();
+// Behind CloudFront -> ALB the X-Forwarded-For hop the app trusts is the CloudFront edge, not the viewer. When
+// Network:ClientIpHeader is set (e.g. CloudFront-Viewer-Address "ip:port"), take the client IP from it — but ONLY when the
+// TCP peer is a trusted proxy (the ALB), so a direct caller can never spoof it. Unset locally: behaviour unchanged.
+if (cfg["Network:ClientIpHeader"] is { Length: > 0 } clientIpHeader)
+{
+    var trusted = (cfg.GetSection("Network:TrustedProxies").Get<string[]>() ?? []).Select(System.Net.IPNetwork.Parse).ToArray();
+    app.Use((ctx, next) =>
+    {
+        var peer = ctx.Connection.RemoteIpAddress;
+        if (JourneyOS.Api.Security.ClientIp.FromHeader(ctx.Request.Headers[clientIpHeader].ToString(), peer, trusted) is { } ip)
+            ctx.Connection.RemoteIpAddress = ip;
+        return next(ctx);
+    });
+}
 app.UseMiddleware<JourneyOS.Api.Security.RequestHardeningMiddleware>();
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
@@ -223,6 +244,10 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         _ => (500, "INTERNAL", "Unexpected error"),
     };
     if (status >= 500) ctx.RequestServices.GetRequiredService<ILogger<Program>>().LogError(ex, "Request failed");
+    // One structured line per rejected request -> CloudWatch metric filter (dimension Code). Route TEMPLATE only: no PNRs,
+    // phone numbers or names reach the logs.
+    var route = (ctx.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText ?? "?";
+    ctx.RequestServices.GetRequiredService<ILogger<Program>>().LogWarning("gds_error {Code} {Status} {Route}", code, status, route);
     JourneyOS.Api.Observability.GdsMetrics.Errors.Add(1, new KeyValuePair<string, object?>("code", code), new KeyValuePair<string, object?>("status", status));
     ctx.Response.StatusCode = status;
     await ctx.Response.WriteAsJsonAsync(new RbError("FAILED", code, msg));

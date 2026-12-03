@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here. `plan` needs AWS credentials; `apply` needs explicit
+# spending authorization (see CLOUD_DEPLOYMENT_MASTER_REGISTER.csv, OWNER actions).
+ecr_repository_url       = "<account>.dkr.ecr.ap-south-1.amazonaws.com/journeyos-api" # bootstrap output
+github_oidc_provider_arn = "arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com"
+alarm_email              = "oncall@example.com"
+private_access_cidrs     = ["203.0.113.10/32"] # office / VPN egress IPs only; empty = nobody can reach staging
+# Optional custom domain (leave empty to use the generated https://<id>.cloudfront.net hostname):
+# app_domain_name            = "gds.staging.example.com"
+# domain_name                = "origin.gds.staging.example.com"
+# acm_certificate_arn        = "arn:aws:acm:ap-south-1:<account>:certificate/<id>"
+# cloudfront_certificate_arn = "arn:aws:acm:us-east-1:<account>:certificate/<id>"
+# image_digest / release_sha are passed by the pipeline (-var), never stored here.

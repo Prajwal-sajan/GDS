@@ -53,7 +53,7 @@ resource "aws_db_instance" "pg" {
   db_name                               = "journeyos"
   username                              = "journeyos"
   password                              = random_password.db.result
-  multi_az                              = local.ha # dev/qa single-AZ to save cost; staging mirrors prod topology
+  multi_az                              = local.ha # prod Multi-AZ; staging single-AZ (cost) unless high_availability = true
   db_subnet_group_name                  = aws_db_subnet_group.this.name
   vpc_security_group_ids                = [aws_security_group.db.id]
   parameter_group_name                  = aws_db_parameter_group.pg17.name
@@ -103,15 +103,38 @@ resource "aws_elasticache_replication_group" "redis" {
 }
 
 # ---------------------------------------------------------------- application secrets (injected into the task, never in env/plain text)
-resource "aws_secretsmanager_secret" "app" {
-  for_each   = toset(["postgres", "redis", "redbus-inbound", "admin-keys", "wa-encryption-key", "ota-ratings-key"])
-  name       = "journeyos/${var.env}/${each.key}"
-  kms_key_id = aws_kms_key.data.arn
+resource "random_password" "db_app" {
+  length  = 40
+  special = false
 }
 
+resource "aws_secretsmanager_secret" "app" {
+  for_each   = toset(["postgres", "postgres-migrate", "postgres-app-password", "redis", "redbus-inbound", "admin-keys", "wa-encryption-key", "ota-ratings-key"])
+  name       = "journeyos/${var.env}/${each.key}"
+  kms_key_id = aws_kms_key.data.arn
+  # prod secrets keep a 30-day recovery window; non-prod can be recreated immediately after a teardown
+  recovery_window_in_days = local.prod ? 30 : 0
+}
+
+locals {
+  pg_common = "Host=${aws_db_instance.pg.address};Port=5432;Database=journeyos;SSL Mode=VerifyFull;Timeout=5;Command Timeout=30"
+}
+
+# API + worker: DML-only role created/updated by the migrate task (Program.cs `migrate`, Database:AppRole).
 resource "aws_secretsmanager_secret_version" "postgres" {
   secret_id     = aws_secretsmanager_secret.app["postgres"].id
-  secret_string = "Host=${aws_db_instance.pg.address};Port=5432;Database=journeyos;Username=journeyos;Password=${random_password.db.result};SSL Mode=VerifyFull;Maximum Pool Size=50;Timeout=5;Command Timeout=30"
+  secret_string = "${local.pg_common};Username=journeyos_app;Password=${random_password.db_app.result};Maximum Pool Size=${var.db_pool_size}"
+}
+
+# Schema owner: used ONLY by the one-off migrate task.
+resource "aws_secretsmanager_secret_version" "postgres_migrate" {
+  secret_id     = aws_secretsmanager_secret.app["postgres-migrate"].id
+  secret_string = "${local.pg_common};Username=journeyos;Password=${random_password.db.result};Maximum Pool Size=5;Command Timeout=600"
+}
+
+resource "aws_secretsmanager_secret_version" "postgres_app_password" {
+  secret_id     = aws_secretsmanager_secret.app["postgres-app-password"].id
+  secret_string = random_password.db_app.result
 }
 
 resource "aws_secretsmanager_secret_version" "redis" {

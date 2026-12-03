@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here. Production apply requires explicit written
+# authorization; external_delivery_enabled requires partner certification + go-live approval.
+ecr_repository_url         = "<account>.dkr.ecr.ap-south-1.amazonaws.com/journeyos-api"
+github_oidc_provider_arn   = "arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com"
+alarm_email                = "oncall@example.com"
+app_domain_name            = "gds.example.com"        # final commercial domain (configurable; JourneyOS is a working name)
+domain_name                = "origin.gds.example.com" # ALB origin hostname (CloudFront -> ALB over HTTPS)
+acm_certificate_arn        = "arn:aws:acm:ap-south-1:<account>:certificate/<id>"
+cloudfront_certificate_arn = "arn:aws:acm:us-east-1:<account>:certificate/<id>"
+external_delivery_enabled  = false
+redbus_allowed_ips         = [] # from RedBus onboarding
+monthly_budget_usd         = 900

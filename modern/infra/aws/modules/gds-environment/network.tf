@@ -33,12 +33,12 @@ resource "aws_subnet" "data" {
 resource "aws_internet_gateway" "this" { vpc_id = aws_vpc.this.id }
 
 resource "aws_eip" "nat" {
-  count  = local.prod ? 3 : 1
+  count  = local.ha ? 3 : 1
   domain = "vpc"
 }
 
 resource "aws_nat_gateway" "this" {
-  count         = local.prod ? 3 : 1 # one per AZ in prod; single NAT in staging to save cost
+  count         = local.ha ? 3 : 1 # one per AZ with HA; single NAT in staging to save cost (~$33/month each + data)
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 }
@@ -62,7 +62,7 @@ resource "aws_route_table" "app" {
   vpc_id = aws_vpc.this.id
   route {
     cidr_block     = "0.0.0.0/0" # outbound only: RedBus callbacks, Meta/WhatsApp API, ECR/Secrets (or VPC endpoints)
-    nat_gateway_id = aws_nat_gateway.this[local.prod ? count.index : 0].id
+    nat_gateway_id = aws_nat_gateway.this[local.ha ? count.index : 0].id
   }
 }
 
@@ -105,20 +105,18 @@ resource "aws_iam_role_policy" "flow" {
 }
 
 # ---------------------------------------------------------------- security groups (least privilege, SG-to-SG only)
+# The ALB is an origin for CloudFront only. Ingress = CloudFront origin-facing ranges (AWS-managed prefix list), on 443
+# with a custom domain or 80 without; the listener rule additionally requires the secret X-Origin-Verify header.
+data "aws_ec2_managed_prefix_list" "cloudfront" { name = "com.amazonaws.global.cloudfront.origin-facing" }
+
 resource "aws_security_group" "alb" {
   name   = "${local.name}-alb"
   vpc_id = aws_vpc.this.id
   ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"] # redirect to 443 only
+    from_port       = local.custom_domain ? 443 : 80
+    to_port         = local.custom_domain ? 443 : 80
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
   egress {
     from_port       = 8080

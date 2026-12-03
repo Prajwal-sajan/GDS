@@ -1,12 +1,6 @@
 # React app: private S3 bucket (Origin Access Control only) behind CloudFront. API paths are routed to the ALB on the
 # same hostname, so the browser stays same-origin (no CORS, cookies/headers unchanged from local dev).
-provider "aws" {
-  alias  = "use1" # CloudFront-scoped WAF and certificates live in us-east-1
-  region = "us-east-1"
-  default_tags {
-    tags = { Project = "journeyos-gds", Environment = var.env, ManagedBy = "terraform" }
-  }
-}
+# aws.use1 (CloudFront-scoped WAF, us-east-1) is passed in by the environment root.
 
 resource "aws_s3_bucket" "web" {
   bucket        = "${local.name}-web-${data.aws_caller_identity.me.account_id}"
@@ -75,7 +69,8 @@ resource "aws_cloudfront_response_headers_policy" "security" {
     }
     content_security_policy {
       # Fonts are self-hosted by the build (see design system); no third-party script/style origins are allowed.
-      content_security_policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' wss://${var.app_domain_name}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      # 'self' covers same-origin ws/wss (CSP3) for the SignalR hub on either the custom or the cloudfront.net hostname.
+      content_security_policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'${local.custom_domain ? " wss://${var.app_domain_name}" : ""}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
       override                = true
     }
   }
@@ -83,13 +78,14 @@ resource "aws_cloudfront_response_headers_policy" "security" {
 
 data "aws_cloudfront_cache_policy" "optimized" { name = "Managed-CachingOptimized" }
 data "aws_cloudfront_cache_policy" "disabled" { name = "Managed-CachingDisabled" }
-data "aws_cloudfront_origin_request_policy" "all_viewer" { name = "Managed-AllViewerExceptHostHeader" }
+# All viewer headers/cookies/query + CloudFront-Viewer-Address (real client IP for app rate limits and allow-lists).
+data "aws_cloudfront_origin_request_policy" "all_viewer" { name = "Managed-AllViewerAndCloudFrontHeaders-2022-06" }
 
 resource "aws_cloudfront_distribution" "web" {
   enabled             = true
   is_ipv6_enabled     = true
   comment             = "${local.name} web"
-  aliases             = [var.app_domain_name]
+  aliases             = local.custom_domain ? [var.app_domain_name] : []
   default_root_object = "index.html"
   price_class         = "PriceClass_200" # includes India edge locations
   web_acl_id          = aws_wafv2_web_acl.edge.arn
@@ -102,13 +98,18 @@ resource "aws_cloudfront_distribution" "web" {
   }
   origin {
     origin_id   = "api"
-    domain_name = var.domain_name # ALB hostname (ACM cert on the ALB matches it)
+    domain_name = local.custom_domain ? var.domain_name : aws_lb.api.dns_name
+    custom_header {
+      name  = "X-Origin-Verify"
+      value = random_password.origin_verify.result
+    }
     custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-      origin_read_timeout    = 60
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = local.custom_domain ? "https-only" : "http-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 60
     }
   }
 
@@ -149,9 +150,10 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = var.cloudfront_certificate_arn
-    ssl_support_method       = "sni-only"
-    minimum_protocol_version = "TLSv1.2_2021"
+    cloudfront_default_certificate = !local.custom_domain
+    acm_certificate_arn            = local.custom_domain ? var.cloudfront_certificate_arn : null
+    ssl_support_method             = local.custom_domain ? "sni-only" : null
+    minimum_protocol_version       = local.custom_domain ? "TLSv1.2_2021" : "TLSv1" # AWS fixes TLSv1 for the default cert
   }
 }
 
@@ -179,3 +181,4 @@ resource "aws_s3_bucket_policy" "web" {
 output "web_bucket" { value = aws_s3_bucket.web.bucket }
 output "cloudfront_distribution_id" { value = aws_cloudfront_distribution.web.id }
 output "cloudfront_domain_name" { value = aws_cloudfront_distribution.web.domain_name }
+output "app_url" { value = "https://${local.custom_domain ? var.app_domain_name : aws_cloudfront_distribution.web.domain_name}" }

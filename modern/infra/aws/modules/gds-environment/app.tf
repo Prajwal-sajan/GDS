@@ -1,13 +1,4 @@
-# ---------------------------------------------------------------- image registry
-resource "aws_ecr_repository" "api" {
-  name                 = "${local.name}-api" # per environment: dev/qa/staging/prod can share an account without state clashes
-  image_tag_mutability = "IMMUTABLE"
-  image_scanning_configuration { scan_on_push = true }
-  encryption_configuration {
-    encryption_type = "KMS"
-    kms_key         = aws_kms_key.data.arn
-  }
-}
+# ---------------------------------------------------------------- image: shared release repository (bootstrap stack), pinned by digest
 
 # ---------------------------------------------------------------- IAM
 data "aws_iam_policy_document" "ecs_assume" {
@@ -62,20 +53,26 @@ resource "aws_ecs_cluster" "this" {
 }
 
 locals {
-  image  = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
+  image  = "${var.ecr_repository_url}@${var.image_digest}"
   secret = { for k, s in aws_secretsmanager_secret.app : k => s.arn }
   env = concat([
     { name = "ASPNETCORE_ENVIRONMENT", value = local.aspnet_env },
+    { name = "GDS_ENVIRONMENT", value = var.env },
+    { name = "GDS_BUILD_SHA", value = var.release_sha },
     { name = "Safety__ExternalDelivery", value = var.external_delivery_enabled ? "Enabled" : "Disabled" },
-    { name = "Database__MigrateOnStartup", value = "false" }, # migrations run as a one-off task before rollout
-    { name = "Workers__Enabled", value = "false" },           # API tasks serve HTTP only; the worker service runs background jobs
+    { name = "Database__MigrateOnStartup", value = "false" },                  # migrations run as a one-off task before rollout
+    { name = "Workers__Enabled", value = "false" },                            # API tasks serve HTTP only; the worker service runs background jobs
+    { name = "Realtime__RedisBackplane", value = "true" },                     # >1 API task: SignalR refetch hints fan out via Redis (non-authoritative)
+    { name = "Network__ClientIpHeader", value = "CloudFront-Viewer-Address" }, # real client IP for rate limits/allow-lists behind CloudFront
+    { name = "shutdownTimeoutSeconds", value = "45" },                         # HostOptions: drain in-flight requests/worker batches on SIGTERM (< stopTimeout)
+    { name = "Logging__Console__FormatterName", value = "json" },              # structured CloudWatch logs -> metric filters (operations.tf)
     { name = "RedBus__TenantCode", value = var.redbus_tenant_code },
     { name = "Observability__Prometheus", value = "false" },
     { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otlp_endpoint },
     ], [for i, cidr in aws_subnet.public[*].cidr_block : { name = "Network__TrustedProxies__${i}", value = cidr }],
   [for i, ip in var.redbus_allowed_ips : { name = "RedBus__AllowedIps__${i}", value = ip }])
   secrets = [
-    { name = "ConnectionStrings__Postgres", valueFrom = local.secret["postgres"] },
+    { name = "ConnectionStrings__Postgres", valueFrom = local.secret["postgres"] }, # least-privilege journeyos_app role (DML only)
     { name = "ConnectionStrings__Redis", valueFrom = local.secret["redis"] },
     { name = "RedBus__InboundSecret", valueFrom = local.secret["redbus-inbound"] },
     { name = "Admin__Keys__0__Name", valueFrom = "${local.secret["admin-keys"]}:name::" },
@@ -89,6 +86,7 @@ locals {
     name                   = "api"
     image                  = local.image
     essential              = true
+    stopTimeout            = 60 # SIGTERM -> 60 s -> SIGKILL; app drains within shutdownTimeoutSeconds=45
     readonlyRootFilesystem = true
     user                   = "1654" # $APP_UID of the aspnet image (non-root)
     portMappings           = [{ containerPort = 8080, protocol = "tcp" }]
@@ -132,7 +130,12 @@ resource "aws_ecs_task_definition" "migrate" {
     name         = "migrate"
     command      = ["migrate"]
     portMappings = []
-    environment  = local.env # Workers__Enabled is already false in local.env
+    environment  = concat(local.env, [{ name = "Database__AppRole", value = "journeyos_app" }]) # Workers__Enabled is already false
+    # Schema owner credentials exist ONLY in this one-off task; it (re)creates the DML-only application role.
+    secrets = concat([for s in local.secrets : s if s.name != "ConnectionStrings__Postgres"], [
+      { name = "ConnectionStrings__Postgres", valueFrom = local.secret["postgres-migrate"] },
+      { name = "Database__AppRolePassword", valueFrom = local.secret["postgres-app-password"] },
+    ])
   })])
 }
 
@@ -254,15 +257,28 @@ resource "aws_lb_target_group" "api" {
   }
 }
 
+# Only CloudFront may reach the ALB: every request must carry the secret origin header CloudFront adds (frontend.tf).
+# With a custom domain the hop is HTTPS (ACM cert on the ALB); without one it is HTTP to the ALB's AWS DNS name, and the
+# ALB security group additionally only admits CloudFront's origin-facing address ranges (network.tf).
+resource "random_password" "origin_verify" {
+  length  = 48
+  special = false
+}
+
 resource "aws_lb_listener" "https" {
+  count             = local.custom_domain ? 1 : 0
   load_balancer_arn = aws_lb.api.arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.acm_certificate_arn
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.api.arn
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Forbidden"
+      status_code  = "403"
+    }
   }
 }
 
@@ -271,12 +287,27 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
   default_action {
-    type = "redirect"
-    redirect {
-      port        = "443"
-      protocol    = "HTTPS"
-      status_code = "HTTP_301"
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Forbidden"
+      status_code  = "403"
     }
+  }
+}
+
+resource "aws_lb_listener_rule" "from_cloudfront" {
+  listener_arn = local.custom_domain ? aws_lb_listener.https[0].arn : aws_lb_listener.http.arn
+  priority     = 1
+  condition {
+    http_header {
+      http_header_name = "X-Origin-Verify"
+      values           = [random_password.origin_verify.result]
+    }
+  }
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api.arn
   }
 }
 
@@ -297,7 +328,16 @@ resource "aws_wafv2_web_acl" "api" {
       statement {
         not_statement {
           statement {
-            ip_set_reference_statement { arn = aws_wafv2_ip_set.private_regional[0].arn }
+            ip_set_reference_statement {
+              arn = aws_wafv2_ip_set.private_regional[0].arn
+              # Traffic arrives from CloudFront, so the TCP source is an edge node. CloudFront appends the viewer IP as the
+              # LAST X-Forwarded-For entry (client-supplied entries come first and are ignored).
+              ip_set_forwarded_ip_config {
+                header_name       = "X-Forwarded-For"
+                fallback_behavior = "NO_MATCH"
+                position          = "LAST"
+              }
+            }
           }
         }
       }
@@ -399,7 +439,7 @@ resource "aws_cloudwatch_metric_alarm" "infra" {
 }
 
 output "alb_dns_name" { value = aws_lb.api.dns_name }
-output "ecr_repository_url" { value = aws_ecr_repository.api.repository_url }
+output "api_task_definition_family" { value = aws_ecs_task_definition.api.family }
 output "migrate_task_definition" { value = aws_ecs_task_definition.migrate.arn }
 output "ecs_cluster" { value = aws_ecs_cluster.this.name }
 output "app_subnets" { value = aws_subnet.app[*].id }
