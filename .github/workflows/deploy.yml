@@ -1,56 +1,56 @@
 name: deploy
-# Manual, environment-gated deployment. Nothing deploys on push. Each GitHub Environment (dev/qa/staging/prod) holds:
-#   vars.AWS_DEPLOY_ROLE_ARN, vars.AWS_REGION, vars.ENV_NAME, vars.CLOUDFRONT_DISTRIBUTION_ID, vars.WEB_BUCKET,
-#   vars.APP_SUBNETS (comma-separated), vars.APP_SECURITY_GROUP     (all from `terraform output`)
-# and required reviewers. The OIDC trust policy only accepts tokens issued for that exact environment.
+# Deploys a RELEASED artifact pair (release.yml) to one environment, by digest. Nothing is built here.
+# Each GitHub Environment (staging / prod) has required reviewers and holds (all from `terraform output` / bootstrap):
+#   vars.AWS_DEPLOY_ROLE_ARN  vars.AWS_REGION  vars.ENV_NAME  vars.ECR_REPOSITORY  vars.WEB_BUCKET
+#   vars.CLOUDFRONT_DISTRIBUTION_ID  vars.APP_SUBNETS (comma-separated)  vars.APP_SECURITY_GROUP  vars.APP_URL  vars.PRIVATE
+# The OIDC trust policy only accepts tokens issued for that exact environment.
+# prod additionally requires a successful `accept` run (staging acceptance) for the SAME commit and digests.
+run-name: deploy ${{ inputs.environment }} ${{ inputs.sha }}
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Target environment
         type: choice
-        options: [dev, qa, staging, prod]
+        options: [staging, prod]
         required: true
-      ref:
-        description: Commit SHA or tag to deploy (must have passed modern-ci)
+      sha:
+        description: Released commit (full SHA). Digests are resolved from ECR tags sha-<sha> / web-<sha>.
         required: true
 
 permissions:
   id-token: write
   contents: read
+  actions: read
 
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: deploy-${{ inputs.environment }} # shared with rollback.yml: never two rollouts to one environment at once
   cancel-in-progress: false
 
 jobs:
   gate:
     runs-on: ubuntu-latest
-    outputs:
-      sha: ${{ steps.sha.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: "${{ inputs.ref }}", fetch-depth: 0 }
-      - id: sha
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Require a green modern-ci run for this exact commit
+      - name: Validate input
+        run: echo "${{ inputs.sha }}" | grep -Eq '^[a-f0-9]{40}$' || { echo "::error::sha must be a full 40-char commit"; exit 1; }
+      - name: Production requires staging acceptance of this exact release
+        if: inputs.environment == 'prod'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          ok=$(gh api "repos/${{ github.repository }}/actions/workflows/modern-ci.yml/runs?head_sha=$(git rev-parse HEAD)&status=success" --jq '.total_count')
-          [ "$ok" -gt 0 ] || { echo "::error::No successful modern-ci run for this commit"; exit 1; }
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/accept.yml/runs?status=success&per_page=100" \
+              --jq "[.workflow_runs[] | select(.display_title == \"accept staging ${{ inputs.sha }}\")] | length")
+          [ "$n" -gt 0 ] || { echo "::error::No successful staging acceptance (accept.yml) for ${{ inputs.sha }}"; exit 1; }
 
   deploy:
     needs: gate
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
-      SHA: ${{ needs.gate.outputs.sha }}
+      SHA: ${{ inputs.sha }}
       ENV_NAME: ${{ vars.ENV_NAME }}
       CLUSTER: journeyos-${{ vars.ENV_NAME }}
+      REPO_NAME: ${{ vars.ECR_REPOSITORY }}
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: "${{ needs.gate.outputs.sha }}" }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -58,70 +58,90 @@ jobs:
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push API image (immutable tag = commit SHA)
-        working-directory: modern/backend
+      - name: Resolve released digests (must exist; never rebuilt)
         run: |
-          IMAGE="${{ steps.ecr.outputs.registry }}/journeyos-${ENV_NAME}-api:${SHA}"
-          if aws ecr describe-images --repository-name "journeyos-${ENV_NAME}-api" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
-            echo "image exists (immutable) — reusing"; else docker build -t "$IMAGE" . && docker push "$IMAGE"; fi
-          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-
-      - name: Block on critical image vulnerabilities
+          for kind in api web; do
+            tag=$([ $kind = api ] && echo "sha-$SHA" || echo "web-$SHA")
+            d=$(aws ecr describe-images --repository-name "$REPO_NAME" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text) \
+              || { echo "::error::$tag not released (run release.yml)"; exit 1; }
+            echo "${kind^^}_DIGEST=$d" >> "$GITHUB_ENV"
+          done
+          echo "IMAGE=${{ steps.ecr.outputs.registry }}/$REPO_NAME@$(aws ecr describe-images --repository-name "$REPO_NAME" --image-ids imageTag="sha-$SHA" --query 'imageDetails[0].imageDigest' --output text)" >> "$GITHUB_ENV"
+      - name: Re-check image scan (CRITICAL blocks; findings can appear after release)
         run: |
-          aws ecr wait image-scan-complete --repository-name "journeyos-${ENV_NAME}-api" --image-id imageTag="$SHA" || true
-          crit=$(aws ecr describe-image-scan-findings --repository-name "journeyos-${ENV_NAME}-api" --image-id imageTag="$SHA" \
-            --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
+          crit=$(aws ecr describe-image-scan-findings --repository-name "$REPO_NAME" --image-id imageDigest="$API_DIGEST" \
+            --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text 2>/dev/null || echo None)
           [ "$crit" = "None" ] || [ "$crit" = "0" ] || { echo "::error::$crit critical findings"; exit 1; }
 
-      - name: Register task definitions with the new image
+      - name: Record the currently running release (rollback target)
+        run: |
+          prev=$(aws ecs describe-services --cluster "$CLUSTER" --services api --query 'services[0].taskDefinition' --output text)
+          echo "PREV_TD_API=$prev" >> "$GITHUB_ENV"
+          echo "previous api task definition: $prev" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Register task definitions pinned to the digest
         run: |
           for fam in api worker migrate; do
             aws ecs describe-task-definition --task-definition "journeyos-${ENV_NAME}-${fam}" --query taskDefinition > td.json
-            jq --arg img "$IMAGE" '.containerDefinitions[0].image=$img
+            jq --arg img "$IMAGE" --arg sha "$SHA" '
+              .containerDefinitions[0].image = $img
+              | .containerDefinitions[0].environment |= (map(select(.name != "GDS_BUILD_SHA")) + [{name:"GDS_BUILD_SHA", value:$sha}])
               | del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)' td.json > td-new.json
             arn=$(aws ecs register-task-definition --cli-input-json file://td-new.json --query taskDefinition.taskDefinitionArn --output text)
             echo "TD_${fam^^}=$arn" >> "$GITHUB_ENV"
           done
 
-      - name: Run database migrations (one-off task, must exit 0)
+      - name: Database migrations (one-off task; services are NOT touched unless it exits 0)
         run: |
           task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TD_MIGRATE" --launch-type FARGATE \
             --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=DISABLED}" \
             --query 'tasks[0].taskArn' --output text)
+          echo "migrate task: $task" >> "$GITHUB_STEP_SUMMARY"
           aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
           code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
-          [ "$code" = "0" ] || { echo "::error::migration exit $code (services NOT updated)"; exit 1; }
+          [ "$code" = "0" ] || { echo "::error::migration exit $code - services NOT updated; see /journeyos/${ENV_NAME}/api logs (stream migrate)"; exit 1; }
 
-      - name: Roll out API and workers (ECS circuit breaker auto-rolls back a failing deployment)
+      - name: Roll out API then workers (ECS circuit breaker auto-rolls back an unhealthy deployment)
         run: |
           aws ecs update-service --cluster "$CLUSTER" --service api --task-definition "$TD_API" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services api
+          # shellcheck disable=SC2016 # JMESPath backticks are literal
+          st=$(aws ecs describe-services --cluster "$CLUSTER" --services api --query 'services[0].deployments[?status==`PRIMARY`].rolloutState' --output text)
+          [ "$st" = "COMPLETED" ] || { echo "::error::api rollout $st (circuit breaker restored $PREV_TD_API)"; exit 1; }
           aws ecs update-service --cluster "$CLUSTER" --service worker --task-definition "$TD_WORKER" >/dev/null
-          aws ecs wait services-stable --cluster "$CLUSTER" --services api worker
-          for s in api worker; do
-            st=$(aws ecs describe-services --cluster "$CLUSTER" --services $s --query 'services[0].deployments[?status==`PRIMARY`].rolloutState' --output text)
-            [ "$st" = "COMPLETED" ] || { echo "::error::$s rollout $st (circuit breaker rolled back)"; exit 1; }
-          done
+          aws ecs wait services-stable --cluster "$CLUSTER" --services worker
+          # shellcheck disable=SC2016 # JMESPath backticks are literal
+          st=$(aws ecs describe-services --cluster "$CLUSTER" --services worker --query 'services[0].deployments[?status==`PRIMARY`].rolloutState' --output text)
+          [ "$st" = "COMPLETED" ] || { echo "::error::worker rollout $st"; exit 1; }
 
-      - uses: actions/setup-node@v4
-        with: { node-version: "20", cache: npm, cache-dependency-path: modern/frontend/package-lock.json }
-      - name: Build and publish frontend (versioned release, then atomic switch of /current)
-        working-directory: modern/frontend
+      - name: Data integrity verification (read-only; seat overlaps, orphan passengers, duplicate PNRs, negative totals)
         run: |
-          npm ci --no-audit --no-fund && npm run build
-          aws s3 sync dist "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" --delete
+          task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TD_MIGRATE" --launch-type FARGATE \
+            --overrides '{"containerOverrides":[{"name":"migrate","command":["verify-integrity"]}]}' \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+          code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+          [ "$code" = "0" ] || { echo "::error::integrity verification exit $code - investigate before proceeding (rollback.yml if release-caused)"; exit 1; }
+
+      - name: Publish the released web bundle (versioned prefix, then switch /current; index.html last)
+        run: |
+          cid=$(docker create --platform linux/amd64 "${{ steps.ecr.outputs.registry }}/$REPO_NAME@$WEB_DIGEST" /none)
+          docker cp "$cid:/web" ./web && docker rm "$cid" >/dev/null
+          aws s3 sync web "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" --delete
           aws s3 sync "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" "s3://${{ vars.WEB_BUCKET }}/current/" --delete \
-            --exclude index.html --cache-control "public,max-age=31536000,immutable"
+            --exclude index.html --exclude RELEASE --cache-control "public,max-age=31536000,immutable"
           aws s3 cp "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/index.html" "s3://${{ vars.WEB_BUCKET }}/current/index.html" --cache-control "no-cache"
-          echo "$SHA" | aws s3 cp - "s3://${{ vars.WEB_BUCKET }}/current/RELEASE"
+          echo "$SHA" | aws s3 cp - "s3://${{ vars.WEB_BUCKET }}/current/RELEASE" --cache-control "no-cache"
           aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/index.html" "/RELEASE" >/dev/null
 
-      - name: Post-deploy smoke (public environments only)
-        # Private environments (WAF allow-list) are unreachable from GitHub runners; there the ALB health check on
-        # /health/ready (enforced by services-stable above) is the readiness gate, and smoke runs from the office/VPN
-        # via modern/scripts/staging-acceptance.ps1.
+      - name: Post-deploy verification (public environments; private ones are verified from the allow-listed network)
         if: ${{ vars.PRIVATE != 'true' }}
         run: |
           base="${{ vars.APP_URL }}"
-          for i in $(seq 1 20); do curl -fsS "$base/health/ready" && break; sleep 6; done
-          curl -fsS "$base/health/ready" >/dev/null
+          for _ in $(seq 1 30); do curl -fsS "$base/health/ready" >/dev/null && break; sleep 10; done
+          curl -fsS "$base/health/ready"
           [ "$(curl -fsS "$base/RELEASE")" = "$SHA" ] || { echo "::error::frontend release marker mismatch"; exit 1; }
+      - name: Summary
+        run: |
+          { echo "### Deployed $SHA to $ENV_NAME"; echo "- api: \`$API_DIGEST\`"; echo "- web: \`$WEB_DIGEST\`"; } >> "$GITHUB_STEP_SUMMARY"

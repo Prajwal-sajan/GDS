@@ -133,6 +133,16 @@ builder.Services.AddOptions<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
 
 var app = builder.Build();
 
+// ---------- CLI: read-only integrity verification (post-deploy, post-restore, post-load-test) ----------
+if (args.Length > 0 && args[0] == "verify-integrity")
+{
+    using var scope = app.Services.CreateScope();
+    var report = await JourneyOS.Api.Persistence.IntegrityCheck.RunAsync(scope.ServiceProvider.GetRequiredService<GdsDbContext>());
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(report));
+    Environment.ExitCode = report.Violations == 0 ? 0 : 3;
+    return;
+}
+
 // ---------- CLI: migrations / legacy import ----------
 if (args.Length > 0 && args[0] is "migrate" or "import-legacy" or "invite-user" or "tenant-create" or "tenant-suspend" or "tenant-resume" or "repair-legacy-money")
 {

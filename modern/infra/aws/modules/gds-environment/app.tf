@@ -181,6 +181,7 @@ resource "aws_ecs_service" "worker" {
     security_groups  = [aws_security_group.app.id]
     assign_public_ip = false
   }
+  lifecycle { ignore_changes = [task_definition] } # releases are rolled by deploy.yml (digest); Terraform owns the shape
 }
 
 resource "aws_ecs_service" "api" {
@@ -207,7 +208,7 @@ resource "aws_ecs_service" "api" {
     container_name   = "api"
     container_port   = 8080
   }
-  lifecycle { ignore_changes = [desired_count] } # owned by autoscaling
+  lifecycle { ignore_changes = [desired_count, task_definition] } # autoscaling owns count; deploy.yml owns the release
 }
 
 resource "aws_appautoscaling_target" "api" {

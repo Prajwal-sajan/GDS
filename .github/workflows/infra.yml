@@ -1,0 +1,88 @@
+name: infra
+# Terraform for one environment. plan on demand (and as a PR check offline in modern-ci); apply ONLY the reviewed plan file,
+# from the protected GitHub Environment "infra-<env>" (required reviewers). No static AWS keys: OIDC -> infra role (bootstrap).
+# Environment vars: AWS_INFRA_ROLE_ARN, AWS_REGION, TF_STATE_BUCKET, TF_STATE_KMS_KEY, ECR_REPOSITORY. Secret: TFVARS (full tfvars).
+run-name: infra ${{ inputs.action }} ${{ inputs.environment }} ${{ inputs.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, prod]
+        required: true
+      action:
+        type: choice
+        options: [plan, apply]
+        required: true
+      sha:
+        description: Released commit used to seed task definitions (deploy.yml owns later releases)
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: infra-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: infra-${{ inputs.environment }}-plan
+    timeout-minutes: 30
+    defaults: { run: { working-directory: "modern/infra/aws/envs/${{ inputs.environment }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.11.4", terraform_wrapper: false }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: tfvars from the environment secret (never committed)
+        env: { TFVARS: "${{ secrets.TFVARS }}" }
+        run: printf '%s' "$TFVARS" > terraform.tfvars
+      - run: |
+          terraform init -input=false -backend-config=backend.hcl -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="kms_key_id=${{ vars.TF_STATE_KMS_KEY }}"
+          terraform validate
+          digest=$(aws ecr describe-images --repository-name "${{ vars.ECR_REPOSITORY }}" --image-ids imageTag="sha-${{ inputs.sha }}" --query 'imageDetails[0].imageDigest' --output text)
+          terraform plan -input=false -lock-timeout=5m -var "image_digest=$digest" -var "release_sha=${{ inputs.sha }}" -out=tfplan | tee plan.txt
+          terraform show -no-color tfplan > plan-readable.txt
+      - name: Refuse plans that destroy persistent data
+        run: |
+          terraform show -json tfplan | jq -r '.resource_changes[] | select(.change.actions|index("delete")) | .address' > deletes.txt
+          if grep -E 'aws_db_instance|aws_elasticache_replication_group|aws_s3_bucket\.|aws_kms_key|aws_backup_vault|aws_secretsmanager_secret\.' deletes.txt; then
+            echo "::error::plan deletes/replaces persistent resources (see above). Handle manually per runbook."; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.run_id }}
+          path: "modern/infra/aws/envs/${{ inputs.environment }}/tfplan\nmodern/infra/aws/envs/${{ inputs.environment }}/plan-readable.txt"
+          retention-days: 7
+
+  apply:
+    if: inputs.action == 'apply'
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: infra-${{ inputs.environment }} # required reviewers inspect plan-readable.txt before approving
+    timeout-minutes: 90
+    defaults: { run: { working-directory: "modern/infra/aws/envs/${{ inputs.environment }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.11.4", terraform_wrapper: false }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.run_id }}
+          path: modern/infra/aws/envs/${{ inputs.environment }}
+      - env: { TFVARS: "${{ secrets.TFVARS }}" }
+        run: printf '%s' "$TFVARS" > terraform.tfvars
+      - run: |
+          terraform init -input=false -backend-config=backend.hcl -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="kms_key_id=${{ vars.TF_STATE_KMS_KEY }}"
+          terraform apply -input=false -lock-timeout=5m tfplan
+          terraform output -json > outputs.json
+          jq -r 'to_entries[] | select(.key|test("password|secret")|not) | "- \(.key): \(.value.value)"' outputs.json >> "$GITHUB_STEP_SUMMARY"

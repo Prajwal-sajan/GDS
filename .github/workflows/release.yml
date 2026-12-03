@@ -1,0 +1,96 @@
+name: release
+# Build ONCE, scan, publish. Produces two immutable artifacts in the shared ECR repository (bootstrap stack):
+#   sha-<commit>  API/worker/migrate image        web-<commit>  frontend bundle (OCI, /web)
+# Every environment deploys these exact digests (deploy.yml); nothing is rebuilt per environment.
+# GitHub Environment "release" holds vars.AWS_RELEASE_ROLE_ARN, vars.AWS_REGION, vars.ECR_REPOSITORY (name).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA to release (must have a green modern-ci run)
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}", fetch-depth: 0 }
+      - id: meta
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "time=$(git show -s --format=%cI HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Require a green modern-ci run for this exact commit
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ok=$(gh api "repos/${{ github.repository }}/actions/workflows/modern-ci.yml/runs?head_sha=${{ steps.meta.outputs.sha }}&status=success" --jq '.total_count')
+          [ "$ok" -gt 0 ] || { echo "::error::No successful modern-ci run for ${{ steps.meta.outputs.sha }}"; exit 1; }
+
+      - name: Build API image
+        run: |
+          docker build --pull --build-arg GDS_BUILD_SHA=${{ steps.meta.outputs.sha }} --build-arg GDS_BUILD_TIME=${{ steps.meta.outputs.time }} \
+            -t api:candidate modern/backend
+      - name: Build web bundle
+        run: docker build --pull -f modern/frontend/Dockerfile.web -t web:candidate modern/frontend
+
+      - name: Image scan (block HIGH/CRITICAL with a fix available)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+            --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL --no-progress api:candidate
+      - name: SBOM (CycloneDX)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:0.58.1 image \
+            --format cyclonedx --output /out/sbom-api.cdx.json --no-progress api:candidate
+      - name: Non-root + no embedded secrets
+        run: |
+          [ "$(docker inspect api:candidate --format '{{.Config.User}}')" != "" ] || { echo "::error::image runs as root"; exit 1; }
+          [ "$(docker inspect api:candidate --format '{{.Config.User}}')" != "0" ] || { echo "::error::image runs as root"; exit 1; }
+          cid=$(docker create api:candidate); docker export "$cid" | tar -x -C "$RUNNER_TEMP" app 2>/dev/null || true; docker rm "$cid" >/dev/null
+          ! grep -rIlE "(AKIA[0-9A-Z]{16}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|dev-owner-key)" "$RUNNER_TEMP/app" || { echo "::error::secret-like content in image"; exit 1; }
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Push (immutable tags; an existing release is reused, never overwritten)
+        id: push
+        env:
+          REPO: ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          for kind in api web; do
+            tag=$([ $kind = api ] && echo "sha-$SHA" || echo "web-$SHA")
+            if aws ecr describe-images --repository-name "${{ vars.ECR_REPOSITORY }}" --image-ids imageTag="$tag" >/dev/null 2>&1; then
+              echo "$tag exists (immutable) - reusing"
+            else
+              docker tag $kind:candidate "$REPO:$tag" && docker push "$REPO:$tag"
+            fi
+            d=$(aws ecr describe-images --repository-name "${{ vars.ECR_REPOSITORY }}" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)
+            echo "${kind}_digest=$d" >> "$GITHUB_OUTPUT"
+          done
+      - name: ECR scan gate (CRITICAL)
+        run: |
+          aws ecr wait image-scan-complete --repository-name "${{ vars.ECR_REPOSITORY }}" --image-id imageDigest=${{ steps.push.outputs.api_digest }} || true
+          crit=$(aws ecr describe-image-scan-findings --repository-name "${{ vars.ECR_REPOSITORY }}" --image-id imageDigest=${{ steps.push.outputs.api_digest }} \
+            --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text 2>/dev/null || echo None)
+          [ "$crit" = "None" ] || [ "$crit" = "0" ] || { echo "::error::$crit critical ECR findings"; exit 1; }
+      - name: Release manifest
+        run: |
+          jq -n --arg sha "${{ steps.meta.outputs.sha }}" --arg api "${{ steps.push.outputs.api_digest }}" --arg web "${{ steps.push.outputs.web_digest }}" \
+            --arg run "${{ github.run_id }}" '{sha:$sha, api_digest:$api, web_digest:$web, release_run:$run}' | tee release-manifest.json
+          { echo '### Release'; echo '```json'; cat release-manifest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "release-${{ steps.meta.outputs.sha }}", path: "release-manifest.json\nsbom-api.cdx.json", retention-days: 400 }

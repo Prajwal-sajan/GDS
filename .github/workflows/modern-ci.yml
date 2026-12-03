@@ -109,7 +109,7 @@ jobs:
         working-directory: modern/backend
         run: |
           nohup dotnet run --no-build -c Release --project src/JourneyOS.Api --urls http://0.0.0.0:5080 > api.log 2>&1 &
-          for i in $(seq 1 60); do curl -fs http://127.0.0.1:5080/health/ready && break; sleep 2; done
+          for _ in $(seq 1 60); do curl -fs http://127.0.0.1:5080/health/ready && break; sleep 2; done
           curl -fs http://127.0.0.1:5080/health/ready
       - name: Accessibility gates (axe WCAG 2.1 AA + keyboard walkthrough; sign-in + 47 screens x 6 roles, read-only)
         working-directory: modern/frontend
@@ -133,6 +133,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secret scan (gitleaks, full history of this push)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --no-banner --redact --log-opts="-n 50"
       - name: Reject committed private keys / obvious credentials in modern/
         run: |
           if grep -rInE "(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,})" modern/ --exclude-dir=node_modules; then
@@ -147,15 +150,15 @@ jobs:
   infra-validate:
     # Offline only: no AWS credentials are available to this job and no plan/apply is run.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: "1.9.8" }
-      - run: terraform fmt -check -recursive
-        working-directory: modern/infra/aws
-      - run: terraform init -backend=false -input=false && terraform validate
-        working-directory: modern/infra/aws
+      - name: terraform fmt + validate (bootstrap, staging, prod)
+        run: docker run --rm -v "$PWD/modern/infra/aws:/w" --entrypoint sh hashicorp/terraform:1.11 /w/validate.sh
+      - name: IaC security scan (Checkov; HIGH findings reviewed in AWS_SECURITY_CONFIGURATION_REPORT.md)
+        run: |
+          docker run --rm -v "$PWD/modern/infra/aws:/tf" bridgecrew/checkov:3.2.334 -d /tf --framework terraform --quiet --compact \
+            --skip-check CKV_AWS_144,CKV_AWS_18,CKV2_AWS_62,CKV_AWS_338,CKV2_AWS_5 --soft-fail-on LOW,MEDIUM
       - name: Alert rules
         run: docker run --rm --entrypoint promtool -v "$PWD/modern/ops/alerts:/r" prom/prometheus:v3.1.0 check rules /r/gds-alerts.yml
 
@@ -165,5 +168,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t journeyos-gds-api:ci modern/backend
+      - name: Image runs as non-root
+        run: '[ "$(docker inspect journeyos-gds-api:ci --format "{{.Config.User}}")" != "" ]'
+      - name: Web bundle artifact builds (no secrets in bundle)
+        run: docker build -f modern/frontend/Dockerfile.web -t journeyos-gds-web:ci modern/frontend
       - name: Image vulnerability scan (HIGH/CRITICAL with fix available)
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL journeyos-gds-api:ci

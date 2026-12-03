@@ -1,0 +1,39 @@
+name: accept
+# Records staging acceptance for one release. Staging is private (WAF allow-list), so the acceptance suites run from the
+# allow-listed network via modern/scripts/staging-acceptance.ps1; this workflow is the auditable, reviewer-approved
+# sign-off that deploy.yml requires before prod. It verifies that staging is actually running that exact release.
+run-name: accept staging ${{ inputs.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA deployed to staging and accepted
+        required: true
+      evidence:
+        description: Link/path to the staging acceptance evidence (AWS_STAGING_TEST_EXECUTION_EVIDENCE run folder)
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    environment: staging-acceptance # required reviewers = release manager + product owner
+    steps:
+      - run: echo "${{ inputs.sha }}" | grep -Eq '^[a-f0-9]{40}$'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Staging is running exactly this release
+        run: |
+          [ "$(aws s3 cp "s3://${{ vars.WEB_BUCKET }}/current/RELEASE" - | tr -d '[:space:]')" = "${{ inputs.sha }}" ] \
+            || { echo "::error::staging web is not on ${{ inputs.sha }}"; exit 1; }
+          td=$(aws ecs describe-services --cluster "journeyos-${{ vars.ENV_NAME }}" --services api --query 'services[0].taskDefinition' --output text)
+          aws ecs describe-task-definition --task-definition "$td" --query 'taskDefinition.containerDefinitions[0].environment' --output json \
+            | jq -e --arg s "${{ inputs.sha }}" 'map(select(.name=="GDS_BUILD_SHA" and .value==$s)) | length == 1' >/dev/null \
+            || { echo "::error::staging api is not on ${{ inputs.sha }}"; exit 1; }
+      - run: |
+          { echo "### Staging accepted ${{ inputs.sha }}"; echo "evidence: ${{ inputs.evidence }}"; echo "approved by: ${{ github.actor }}"; } >> "$GITHUB_STEP_SUMMARY"

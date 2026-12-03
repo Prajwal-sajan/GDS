@@ -45,7 +45,8 @@ resource "aws_ce_anomaly_subscription" "daily" {
 }
 
 # ---------------------------------------------------------------- backups beyond RDS PITR (data.tf: 14-day PITR)
-# Daily snapshot kept 35 days, monthly kept 1 year (prod), copied to a second region for regional-loss recovery.
+# Daily snapshot kept 35 days, monthly kept 1 year (prod). Same-region vault; a cross-region copy (regional-loss DR) is an
+# owner decision (cost + data-residency) — see BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md §6.
 resource "aws_backup_vault" "main" {
   name        = "${local.name}-vault"
   kms_key_arn = aws_kms_key.data.arn
@@ -266,3 +267,17 @@ resource "aws_cloudwatch_dashboard" "ops" {
 }
 
 output "dashboard_url" { value = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards:name=${local.name}" }
+
+resource "aws_cloudwatch_metric_alarm" "outbound_blocked" {
+  alarm_name          = "${local.name}-outbound-blocked"
+  alarm_description   = "Outbound OTA/WhatsApp call blocked by the ExternalDelivery guard (expected in staging; investigate in prod)"
+  namespace           = "JourneyOS/${var.env}"
+  metric_name         = "blocked-events"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = local.prod ? 1 : 100000
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+}

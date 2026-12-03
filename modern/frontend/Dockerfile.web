@@ -1,0 +1,13 @@
+# Web bundle as an OCI artifact: built ONCE by release.yml, pushed to the shared ECR repository (tag web-<sha>) and
+# promoted staging -> prod by digest exactly like the API image. Deploy extracts /web and syncs it to the env bucket.
+# The bundle is environment-agnostic: the API is same-origin (/api, /hubs via CloudFront), so no URL is baked in.
+FROM node:20-bookworm-slim AS build
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build \
+ && ! grep -rIlE "(AKIA[0-9A-Z]{16}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|dev-owner-key|journeyos_dev)" dist
+
+FROM scratch
+COPY --from=build /src/dist /web

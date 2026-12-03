@@ -1,17 +1,17 @@
 name: rollback
-# Re-deploys a PREVIOUS, already-built release: API/worker task definitions pointing at that image tag, and the web
-# release prefix copied back to /current. Does NOT run migrations and does NOT reverse them: schema changes are
-# expand/contract (backward compatible for one release), so the previous app runs on the current schema.
-# If a release contained a non-backward-compatible migration, use the database restore runbook instead.
+# Restores a PREVIOUS, already-released commit (image sha-<sha> + web bundle releases/<sha>/) by digest.
+# Application rollback only: does NOT run or reverse migrations. Schema changes are expand/contract (the previous release
+# runs on the current schema). A non-backward-compatible migration requires BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md.
+run-name: rollback ${{ inputs.environment }} to ${{ inputs.sha }}
 on:
   workflow_dispatch:
     inputs:
       environment:
         type: choice
-        options: [dev, qa, staging, prod]
+        options: [staging, prod]
         required: true
       sha:
-        description: Full commit SHA of the release to restore (image tag and releases/<sha> must exist)
+        description: Full commit SHA of the release to restore
         required: true
 
 permissions:
@@ -31,23 +31,27 @@ jobs:
       SHA: ${{ inputs.sha }}
       ENV_NAME: ${{ vars.ENV_NAME }}
       CLUSTER: journeyos-${{ vars.ENV_NAME }}
+      REPO_NAME: ${{ vars.ECR_REPOSITORY }}
     steps:
+      - run: echo "$SHA" | grep -Eq '^[a-f0-9]{40}$' || { echo "::error::sha must be a full 40-char commit"; exit 1; }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - name: Verify the target release exists
+      - name: Verify the target release exists (image + web prefix)
         run: |
-          aws ecr describe-images --repository-name "journeyos-${ENV_NAME}-api" --image-ids imageTag="$SHA" >/dev/null
+          d=$(aws ecr describe-images --repository-name "$REPO_NAME" --image-ids imageTag="sha-$SHA" --query 'imageDetails[0].imageDigest' --output text)
+          echo "IMAGE=${{ steps.ecr.outputs.registry }}/$REPO_NAME@$d" >> "$GITHUB_ENV"
           aws s3 ls "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/index.html" >/dev/null
-      - name: Point API and workers at the previous image
+      - name: Point API and workers at the previous image (by digest)
         run: |
-          IMAGE="${{ steps.ecr.outputs.registry }}/journeyos-${ENV_NAME}-api:${SHA}"
           for fam in api worker; do
             aws ecs describe-task-definition --task-definition "journeyos-${ENV_NAME}-${fam}" --query taskDefinition > td.json
-            jq --arg img "$IMAGE" '.containerDefinitions[0].image=$img
+            jq --arg img "$IMAGE" --arg sha "$SHA" '
+              .containerDefinitions[0].image = $img
+              | .containerDefinitions[0].environment |= (map(select(.name != "GDS_BUILD_SHA")) + [{name:"GDS_BUILD_SHA", value:$sha}])
               | del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)' td.json > td-new.json
             arn=$(aws ecs register-task-definition --cli-input-json file://td-new.json --query taskDefinition.taskDefinitionArn --output text)
             aws ecs update-service --cluster "$CLUSTER" --service "$fam" --task-definition "$arn" >/dev/null
@@ -55,7 +59,7 @@ jobs:
           aws ecs wait services-stable --cluster "$CLUSTER" --services api worker
       - name: Restore the previous frontend release
         run: |
-          aws s3 sync "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" "s3://${{ vars.WEB_BUCKET }}/current/" --delete --exclude index.html
+          aws s3 sync "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/" "s3://${{ vars.WEB_BUCKET }}/current/" --delete --exclude index.html --exclude RELEASE
           aws s3 cp "s3://${{ vars.WEB_BUCKET }}/releases/${SHA}/index.html" "s3://${{ vars.WEB_BUCKET }}/current/index.html" --cache-control "no-cache"
-          echo "$SHA" | aws s3 cp - "s3://${{ vars.WEB_BUCKET }}/current/RELEASE"
+          echo "$SHA" | aws s3 cp - "s3://${{ vars.WEB_BUCKET }}/current/RELEASE" --cache-control "no-cache"
           aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/index.html" "/RELEASE" >/dev/null

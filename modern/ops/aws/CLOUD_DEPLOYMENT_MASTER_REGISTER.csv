@@ -1,0 +1,36 @@
+ID,Area,Item,Artifact,Status,Evidence
+CD-01,Terraform,Bootstrap (state bucket; ECR; CloudTrail; OIDC; roles),modern/infra/aws/bootstrap,Verified (validate),validate.sh pass
+CD-02,Terraform,Reusable environment module,modern/infra/aws/modules/gds-environment,Verified (validate),validate.sh pass
+CD-03,Terraform,Staging root,modern/infra/aws/envs/staging,Verified (validate),validate.sh pass
+CD-04,Terraform,Prod root (HA),modern/infra/aws/envs/prod,Verified (validate),validate.sh pass
+CD-05,Network,CloudFront-only ALB + origin header + WAF,module network/edge,Verified (validate),Pending AWS test
+CD-06,Data,RDS encrypted Multi-AZ PITR,module data,Verified (validate),Pending AWS
+CD-07,Data,DML-only runtime role,AppDatabaseRole.cs,Verified,app-role-check.sql local
+CD-08,Docker,Hardened API image,modern/backend/Dockerfile,Verified,local runtime test
+CD-09,Docker,Web bundle artifact + secret grep,modern/frontend/Dockerfile.web,Verified (build),local
+CD-10,CI/CD,CI incl. infra-validate/checkov/gitleaks,.github/workflows/modern-ci.yml,Verified (lint),actionlint
+CD-11,CI/CD,Release build-once scan SBOM,.github/workflows/release.yml,Verified (lint),actionlint
+CD-12,CI/CD,Digest deploy + migrate + integrity gate,.github/workflows/deploy.yml,Verified (lint),actionlint
+CD-13,CI/CD,Rollback by digest,.github/workflows/rollback.yml,Verified (lint),Pending AWS drill
+CD-14,CI/CD,Staging acceptance gate for prod,.github/workflows/accept.yml,Verified (lint),Pending AWS
+CD-15,CI/CD,Infra plan/apply with destroy guard,.github/workflows/infra.yml,Verified (lint),Pending AWS
+CD-16,Ops,Integrity verifier CLI,IntegrityCheck.cs,Verified,0 violations local
+CD-17,Ops,Restore drill script,modern/ops/aws/scripts/restore-drill.sh,Verified,RESTORE_VERIFIED local
+CD-18,Monitoring,Alarms dashboard budget,operations.tf,Verified (validate),Pending AWS
+CD-19,Security,Security configuration report,AWS_SECURITY_CONFIGURATION_REPORT.md,Done,
+CD-20,Security,IAM and secrets + rotation,IAM_AND_SECRETS_CONFIGURATION.md,Done,
+CD-21,Docs,Architecture + diagram,AWS_ARCHITECTURE*.md,Done,
+CD-22,Docs,Cost estimate,AWS_MONTHLY_COST_ESTIMATE.md,Done (owner re-price),
+CD-23,Docs,Capacity and scaling,AWS_CAPACITY_AND_SCALING_PLAN.md,Done,
+CD-24,Docs,Environment configuration,ENVIRONMENT_CONFIGURATION_GUIDE.md,Done,
+CD-25,Docs,Migration runbook,DATABASE_MIGRATION_RUNBOOK.md,Done,
+CD-26,Docs,Monitoring guide,MONITORING_AND_ALERTING_GUIDE.md,Done,
+CD-27,Docs,Backup/DR runbook,BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md,Done,
+CD-28,Docs,Production deployment runbook,PRODUCTION_DEPLOYMENT_RUNBOOK.md,Done,
+CD-29,Docs,Operator onboarding runbook,OPERATOR_ONBOARDING_RUNBOOK.md,Done,
+CD-30,Tests,Backend suite,modern/backend,Verified,180/180
+CD-40,Staging,Staging deployment,AWS_STAGING_DEPLOYMENT_REPORT.md,Pending AWS,OA-01..OA-05
+CD-41,Staging,Staging acceptance + load test,modern/scripts/staging-acceptance.ps1,Pending AWS,script parses
+CD-42,Staging,Rollback drill,DEPLOYMENT_ROLLBACK_CERTIFICATION.md,Pending AWS,
+CD-43,Staging,RDS restore drill,BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md,Pending AWS,
+CD-50,Prod,Production go-live,PRODUCTION_RELEASE_ACCEPTANCE_REPORT.md,Owner decision,OA-10
