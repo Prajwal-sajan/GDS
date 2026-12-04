@@ -43,3 +43,4 @@ CD-43,Staging,RDS restore drill,BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md,Pending 
 CD-50,Prod,Production go-live,PRODUCTION_RELEASE_ACCEPTANCE_REPORT.md,Owner decision,OA-10
 CD-44,Staging defect,6 AWS-only defects found and fixed (SG inline/standalone rule deletion; RDS CA; CA path perms; Free-plan retention; anomaly monitor limit; ECR scan media type),staging-2026-12-04/README.md,Fixed,commits 2be36fc..355b5bb
 CD-45,Owner,AWS Support case: CloudFront account verification,AWS console,Owner action,blocks public entry point + acceptance tests
+CD-46,Staging,Staging PAUSED awaiting AWS Support (CloudFront verification),AWS console,Paused 2026-12-04,ECS api/worker 0/0; autoscaling 0/0; temp EC2 activation attempt (t3.micro ~30 min) did not clear block; instance + SG removed. Resume: restore autoscaling 2-3; terraform apply (worker desired_count is TF-managed)
