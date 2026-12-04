@@ -132,12 +132,17 @@ resource "aws_security_group" "alb" {
 resource "aws_security_group" "app" {
   name   = "${local.name}-app"
   vpc_id = aws_vpc.this.id
-  egress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # Rules live ONLY in standalone aws_security_group_rule resources. Mixing an inline egress block with standalone rules
+  # makes Terraform delete the standalone rules on the next apply (observed on staging: app->db/redis egress removed).
+}
+
+resource "aws_security_group_rule" "app_https_out" {
+  type              = "egress"
+  security_group_id = aws_security_group.app.id
+  from_port         = 443
+  to_port           = 443
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
 }
 
 resource "aws_security_group_rule" "app_from_alb" {

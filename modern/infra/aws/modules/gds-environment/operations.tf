@@ -22,15 +22,17 @@ resource "aws_budgets_budget" "monthly" {
 }
 
 resource "aws_ce_anomaly_monitor" "services" {
+  count             = var.cost_anomaly_monitor_enabled ? 1 : 0
   name              = "${local.name}-services"
   monitor_type      = "DIMENSIONAL"
   monitor_dimension = "SERVICE"
 }
 
 resource "aws_ce_anomaly_subscription" "daily" {
+  count            = var.cost_anomaly_monitor_enabled ? 1 : 0
   name             = "${local.name}-anomalies"
   frequency        = "DAILY"
-  monitor_arn_list = [aws_ce_anomaly_monitor.services.arn]
+  monitor_arn_list = [aws_ce_anomaly_monitor.services[0].arn]
   subscriber {
     type    = "EMAIL"
     address = var.alarm_email

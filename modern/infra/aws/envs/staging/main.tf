@@ -78,7 +78,7 @@ module "gds" {
   worker_tasks             = 1
   db_instance_class        = "db.t4g.micro" # free-tier eligible (750 h/month)
   db_allocated_storage_gb  = 20
-  db_backup_retention_days = 7
+  db_backup_retention_days = 1 # Free plan maximum; AWS Backup plan keeps daily snapshots
   db_pool_size             = 15 # micro max_connections ~87: 4 app tasks x 15 + migrate 5
   redis_node_type          = "cache.t4g.micro"
   monthly_budget_usd       = 100
@@ -86,8 +86,9 @@ module "gds" {
   # Free-plan credit profile ($120 credits): no NAT (tasks get public IPv4, inbound only from the ALB SG; RDS/Redis stay
   # in the isolated data subnets), CloudFront WAF only (it enforces private access; the ALB only accepts CloudFront +
   # origin header). Restore both to true for prod-like staging.
-  nat_gateway_enabled  = false
-  regional_waf_enabled = false
+  nat_gateway_enabled          = false
+  regional_waf_enabled         = false
+  cost_anomaly_monitor_enabled = false # account default "Default-Services-Monitor" already covers anomalies
 }
 
 output "app_url" { value = module.gds.app_url }

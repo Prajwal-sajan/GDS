@@ -86,6 +86,12 @@ variable "github_oidc_provider_arn" {
   description = "From the bootstrap stack (one provider per account)."
 }
 
+variable "cost_anomaly_monitor_enabled" {
+  description = "AWS allows one SERVICE-dimension anomaly monitor per account; disable when the account default monitor already exists."
+  type        = bool
+  default     = true
+}
+
 variable "nat_gateway_enabled" {
   description = "true: tasks in private subnets behind NAT (prod). false: tasks get a public IPv4 in public subnets, inbound still only from the ALB SG (credit-saving staging; saves ~$33/month + data)."
   type        = bool

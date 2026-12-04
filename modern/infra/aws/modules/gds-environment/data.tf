@@ -117,7 +117,7 @@ resource "aws_secretsmanager_secret" "app" {
 }
 
 locals {
-  pg_common = "Host=${aws_db_instance.pg.address};Port=5432;Database=journeyos;SSL Mode=VerifyFull;Timeout=5;Command Timeout=30"
+  pg_common = "Host=${aws_db_instance.pg.address};Port=5432;Database=journeyos;SSL Mode=VerifyFull;Root Certificate=/etc/ssl/rds/global-bundle.pem;Timeout=5;Command Timeout=30"
 }
 
 # API + worker: DML-only role created/updated by the migrate task (Program.cs `migrate`, Database:AppRole).
