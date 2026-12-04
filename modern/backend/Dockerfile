@@ -24,7 +24,7 @@ WORKDIR /app
 COPY --from=build --chown=root:root --chmod=0555 /app .
 # Amazon RDS CA bundle so Npgsql can use SSL Mode=VerifyFull against RDS (Root Certificate=... in the connection string).
 # Public trust anchors, not a secret; harmless when the database is not RDS.
-ADD --chown=root:root --chmod=0444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds/global-bundle.pem
+ADD --chown=root:root --chmod=0444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/certs/rds-global-bundle.pem
 # Non-root (APP_UID=1654 in the aspnet image). Root filesystem is read-only in ECS; only /tmp is writable.
 USER $APP_UID
 ENV ASPNETCORE_URLS=http://+:8080 \
