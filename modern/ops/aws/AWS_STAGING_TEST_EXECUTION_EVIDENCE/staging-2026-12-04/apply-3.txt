@@ -1,0 +1,31 @@
+module.gds.aws_secretsmanager_secret_version.postgres: Destroying... [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-7QsDZu|terraform-20261204105659770000000002]
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Destroying... [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-migrate-o0E20y|terraform-20261204105659771600000003]
+module.gds.aws_ecs_task_definition.migrate: Destroying... [id=journeyos-staging-migrate]
+module.gds.aws_ecs_task_definition.api: Destroying... [id=journeyos-staging-api]
+module.gds.aws_ecs_task_definition.worker: Destroying... [id=journeyos-staging-worker]
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Destruction complete after 0s
+module.gds.aws_secretsmanager_secret_version.postgres: Destruction complete after 0s
+module.gds.aws_db_parameter_group.pg17: Modifying... [id=journeyos-staging-pg17]
+module.gds.aws_ecs_task_definition.worker: Destruction complete after 0s
+module.gds.aws_ecs_task_definition.api: Destruction complete after 0s
+module.gds.aws_ecs_task_definition.api: Creating...
+module.gds.aws_ecs_task_definition.worker: Creating...
+module.gds.aws_ecs_task_definition.migrate: Destruction complete after 0s
+module.gds.aws_ecs_task_definition.migrate: Creating...
+module.gds.aws_ecs_task_definition.worker: Creation complete after 0s [id=journeyos-staging-worker]
+module.gds.aws_ecs_task_definition.api: Creation complete after 0s [id=journeyos-staging-api]
+module.gds.aws_ecs_task_definition.migrate: Creation complete after 1s [id=journeyos-staging-migrate]
+module.gds.aws_cloudfront_distribution.web: Creating...
+module.gds.aws_db_parameter_group.pg17: Modifications complete after 1s [id=journeyos-staging-pg17]
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Creation complete after 0s [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-migrate-o0E20y|terraform-20261204105930946700000001]
+module.gds.aws_secretsmanager_secret_version.postgres: Creation complete after 0s [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-7QsDZu|terraform-20261204105930948800000002]
+
+Error: creating CloudFront Distribution: operation error CloudFront: CreateDistributionWithTags, https response error StatusCode: 403, RequestID: c3d78eb9-d87b-4f83-a192-eb8394ad54ea, AccessDenied: Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support (https://console.aws.amazon.com/support/home#/) and include this error message.
+
+  with module.gds.aws_cloudfront_distribution.web,
+  on ../../modules/gds-environment/frontend.tf line 84, in resource "aws_cloudfront_distribution" "web":
+  84: resource "aws_cloudfront_distribution" "web" {
+
+APPLY_EXIT=1

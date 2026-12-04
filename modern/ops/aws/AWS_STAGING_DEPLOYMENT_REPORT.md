@@ -1,6 +1,6 @@
 # AWS Staging Deployment Report
 
-**Status: NOT DEPLOYED.** No AWS account, credentials or spending approval have been provided, so no resource has been created and no AWS evidence exists.
+**Status: PARTIALLY DEPLOYED (2026-12-04).** Account 134823946334, ap-south-1, Free-plan credit profile. Backend tier is live and healthy; CloudFront is blocked pending AWS account verification. Evidence: `AWS_STAGING_TEST_EXECUTION_EVIDENCE/staging-2026-12-04/`.
 
 ## Ready to execute (once OA-01..OA-04 are done)
 1. `bootstrap`: `terraform init -backend-config=backend.hcl && terraform apply` (owner, with admin SSO); record outputs (role ARNs, ECR URL).

@@ -36,8 +36,10 @@ CD-34,AWS access,CLI connected to 134823946334 as IAM user VynSoft (Administrato
 CD-35,AWS,Bootstrap applied (24 resources: state bucket+KMS; ECR journeyos-api; CloudTrail; GitHub OIDC; release/infra roles),modern/infra/aws/bootstrap,Applied 2026-12-04,evidence/bootstrap-2026-12-04; state migrated to s3://journeyos-tfstate-134823946334; re-plan no drift
 CD-36,Release,Release 2be36fc pushed to ECR: api sha256:f07f00a8bc19; web sha256:7dff1e3071ea,ECR journeyos-api,Verified 2026-12-04,ECR basic scan COMPLETE: 0 critical / 5 high (single CVE-2026-76642 in base-OS util-linux; awaiting Ubuntu fix; not a release blocker per critical gate)
 CD-37,Release defect,Local Docker pushed an OCI index + attestation which ECR basic scan cannot scan,.github/workflows/release.yml,Fixed 2be36fc,--provenance=false --sbom=false (SBOM is produced separately by CycloneDX)
-CD-40,Staging,Staging deployment,AWS_STAGING_DEPLOYMENT_REPORT.md,Pending AWS,OA-01..OA-05
+CD-40,Staging,Staging deployment,AWS_STAGING_TEST_EXECUTION_EVIDENCE/staging-2026-12-04,PARTIAL 2026-12-04,VPC/RDS/Redis/ALB/ECS up; migrate exit 0; verify-integrity 0 violations; API 2/2 healthy; worker 1/1; CloudFront BLOCKED pending AWS account verification (owner support case)
 CD-41,Staging,Staging acceptance + load test,modern/scripts/staging-acceptance.ps1,Pending AWS,script parses
 CD-42,Staging,Rollback drill,DEPLOYMENT_ROLLBACK_CERTIFICATION.md,Pending AWS,
 CD-43,Staging,RDS restore drill,BACKUP_AND_DISASTER_RECOVERY_RUNBOOK.md,Pending AWS,
 CD-50,Prod,Production go-live,PRODUCTION_RELEASE_ACCEPTANCE_REPORT.md,Owner decision,OA-10
+CD-44,Staging defect,6 AWS-only defects found and fixed (SG inline/standalone rule deletion; RDS CA; CA path perms; Free-plan retention; anomaly monitor limit; ECR scan media type),staging-2026-12-04/README.md,Fixed,commits 2be36fc..355b5bb
+CD-45,Owner,AWS Support case: CloudFront account verification,AWS console,Owner action,blocks public entry point + acceptance tests

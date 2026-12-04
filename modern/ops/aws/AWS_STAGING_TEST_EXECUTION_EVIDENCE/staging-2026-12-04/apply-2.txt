@@ -1,0 +1,104 @@
+module.gds.aws_db_parameter_group.pg17: Modifying... [id=journeyos-staging-pg17]
+module.gds.aws_security_group.app: Modifying... [id=sg-09160835660929499]
+module.gds.aws_security_group.app: Modifications complete after 1s [id=sg-09160835660929499]
+module.gds.aws_ecs_service.worker: Modifying... [id=arn:aws:ecs:ap-south-1:134823946334:service/journeyos-staging/worker]
+module.gds.aws_db_parameter_group.pg17: Modifications complete after 1s [id=journeyos-staging-pg17]
+module.gds.aws_db_instance.pg: Creating...
+module.gds.aws_cloudfront_distribution.web: Creating...
+module.gds.aws_ecs_service.worker: Modifications complete after 0s [id=arn:aws:ecs:ap-south-1:134823946334:service/journeyos-staging/worker]
+module.gds.aws_db_instance.pg: Still creating... [10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [1m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [2m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [3m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [4m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [5m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [6m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [7m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [8m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m30s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m40s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [9m50s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [10m0s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [10m10s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [10m20s elapsed]
+module.gds.aws_db_instance.pg: Still creating... [10m30s elapsed]
+module.gds.aws_db_instance.pg: Creation complete after 10m32s [id=db-KZ6XUYZ4YJVVLZK3P5LBFYXQPY]
+module.gds.aws_backup_selection.db: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Creating...
+module.gds.aws_cloudwatch_dashboard.ops: Creating...
+module.gds.aws_cloudwatch_metric_alarm.rds_memory: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-unhealthy"]: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-storage"]: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-p95-latency"]: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["redis-memory"]: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-5xx"]: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres_migrate: Creation complete after 0s [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-migrate-o0E20y|terraform-20261204104724765100000003]
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-cpu"]: Creating...
+module.gds.aws_secretsmanager_secret_version.postgres: Creation complete after 0s [id=arn:aws:secretsmanager:ap-south-1:134823946334:secret:journeyos/staging/postgres-7QsDZu|terraform-20261204104724764600000002]
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-connections"]: Creating...
+module.gds.aws_cloudwatch_metric_alarm.infra["redis-memory"]: Creation complete after 0s [id=journeyos-staging-redis-memory]
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-unhealthy"]: Creation complete after 0s [id=journeyos-staging-alb-unhealthy]
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-storage"]: Creation complete after 0s [id=journeyos-staging-rds-storage]
+module.gds.aws_cloudwatch_metric_alarm.rds_memory: Creation complete after 0s [id=journeyos-staging-rds-freeable-memory]
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-p95-latency"]: Creation complete after 0s [id=journeyos-staging-alb-p95-latency]
+module.gds.aws_cloudwatch_metric_alarm.infra["alb-5xx"]: Creation complete after 0s [id=journeyos-staging-alb-5xx]
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-connections"]: Creation complete after 0s [id=journeyos-staging-rds-connections]
+module.gds.aws_cloudwatch_metric_alarm.infra["rds-cpu"]: Creation complete after 0s [id=journeyos-staging-rds-cpu]
+module.gds.aws_backup_selection.db: Creation complete after 1s [id=82123bf5-56ba-49e8-9460-abce3bbcc635]
+module.gds.aws_cloudwatch_dashboard.ops: Creation complete after 1s [id=journeyos-staging]
+
+Error: creating CloudFront Distribution: operation error CloudFront: CreateDistributionWithTags, https response error StatusCode: 403, RequestID: 86f17446-23f9-483f-a64d-6cf54f013452, AccessDenied: Your account must be verified before you can add new CloudFront resources. To verify your account, please contact AWS Support (https://console.aws.amazon.com/support/home#/) and include this error message.
+
+  with module.gds.aws_cloudfront_distribution.web,
+  on ../../modules/gds-environment/frontend.tf line 84, in resource "aws_cloudfront_distribution" "web":
+  84: resource "aws_cloudfront_distribution" "web" {
+
+APPLY_EXIT=1

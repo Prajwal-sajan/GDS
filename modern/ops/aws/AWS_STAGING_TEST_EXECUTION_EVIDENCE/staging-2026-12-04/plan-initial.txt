@@ -1,0 +1,3238 @@
+module.gds.data.aws_iam_policy_document.deploy_assume: Reading...
+module.gds.data.aws_caller_identity.me: Reading...
+module.gds.data.aws_cloudfront_cache_policy.optimized: Reading...
+module.gds.data.aws_cloudfront_origin_request_policy.all_viewer: Reading...
+module.gds.data.aws_iam_policy_document.deploy_assume: Read complete after 0s [id=3635630015]
+module.gds.data.aws_availability_zones.az: Reading...
+module.gds.data.aws_iam_policy_document.ecs_assume: Reading...
+module.gds.data.aws_cloudfront_cache_policy.disabled: Reading...
+module.gds.data.aws_ec2_managed_prefix_list.cloudfront: Reading...
+module.gds.data.aws_iam_policy_document.ecs_assume: Read complete after 0s [id=1077804475]
+module.gds.data.aws_caller_identity.me: Read complete after 0s [id=134823946334]
+module.gds.data.aws_availability_zones.az: Read complete after 0s [id=ap-south-1]
+module.gds.data.aws_ec2_managed_prefix_list.cloudfront: Read complete after 0s [id=pl-9aa247f3]
+module.gds.data.aws_cloudfront_cache_policy.disabled: Read complete after 1s [id=4135ea2d-6df8-44a3-9df3-4b5a84be39ad]
+module.gds.data.aws_cloudfront_cache_policy.optimized: Read complete after 1s [id=658327ea-f89d-4fab-a63d-7e88639e58f6]
+module.gds.data.aws_cloudfront_origin_request_policy.all_viewer: Read complete after 1s [id=33f36d7e-f396-46d9-90e0-52428a34d9dc]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # module.gds.data.aws_iam_policy_document.web_bucket will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "web_bucket" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "s3:GetObject",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + (known after apply),
+                ]
+              + variable = "AWS:SourceArn"
+            }
+
+          + principals {
+              + identifiers = [
+                  + "cloudfront.amazonaws.com",
+                ]
+              + type        = "Service"
+            }
+        }
+    }
+
+  # module.gds.aws_appautoscaling_policy.cpu will be created
+  + resource "aws_appautoscaling_policy" "cpu" {
+      + alarm_arns         = (known after apply)
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + name               = "journeyos-staging-cpu"
+      + policy_type        = "TargetTrackingScaling"
+      + resource_id        = "service/journeyos-staging/api"
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+
+      + target_tracking_scaling_policy_configuration {
+          + disable_scale_in = false
+          + target_value     = 55
+
+          + predefined_metric_specification {
+              + predefined_metric_type = "ECSServiceAverageCPUUtilization"
+            }
+        }
+    }
+
+  # module.gds.aws_appautoscaling_target.api will be created
+  + resource "aws_appautoscaling_target" "api" {
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + max_capacity       = 3
+      + min_capacity       = 2
+      + resource_id        = "service/journeyos-staging/api"
+      + role_arn           = (known after apply)
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+      + tags_all           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + suspended_state (known after apply)
+    }
+
+  # module.gds.aws_backup_plan.db will be created
+  + resource "aws_backup_plan" "db" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "journeyos-staging-db"
+      + tags_all = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + version  = (known after apply)
+
+      + rule {
+          + completion_window            = 180
+          + enable_continuous_backup     = false
+          + rule_name                    = "daily"
+          + schedule                     = "cron(0 21 * * ? *)"
+          + schedule_expression_timezone = "Etc/UTC"
+          + start_window                 = 60
+          + target_vault_name            = "journeyos-staging-vault"
+
+          + lifecycle {
+              + delete_after                              = 35
+              + opt_in_to_archive_for_supported_resources = (known after apply)
+            }
+        }
+    }
+
+  # module.gds.aws_backup_selection.db will be created
+  + resource "aws_backup_selection" "db" {
+      + iam_role_arn  = (known after apply)
+      + id            = (known after apply)
+      + name          = "journeyos-staging-db"
+      + not_resources = (known after apply)
+      + plan_id       = (known after apply)
+      + resources     = (known after apply)
+
+      + condition (known after apply)
+    }
+
+  # module.gds.aws_backup_vault.main will be created
+  + resource "aws_backup_vault" "main" {
+      + arn             = (known after apply)
+      + force_destroy   = false
+      + id              = (known after apply)
+      + kms_key_arn     = (known after apply)
+      + name            = "journeyos-staging-vault"
+      + recovery_points = (known after apply)
+      + tags_all        = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_budgets_budget.monthly will be created
+  + resource "aws_budgets_budget" "monthly" {
+      + account_id        = (known after apply)
+      + arn               = (known after apply)
+      + budget_type       = "COST"
+      + id                = (known after apply)
+      + limit_amount      = "100"
+      + limit_unit        = "USD"
+      + name              = "journeyos-staging-monthly"
+      + name_prefix       = (known after apply)
+      + tags_all          = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + time_period_end   = "2087-06-15_00:00"
+      + time_period_start = (known after apply)
+      + time_unit         = "MONTHLY"
+
+      + cost_filter {
+          + name   = "TagKeyValue"
+          + values = [
+              + "user:Environment${var.env}",
+            ]
+        }
+
+      + cost_types (known after apply)
+
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "prajwalmoras69@gmail.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 100
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "prajwalmoras69@gmail.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 50
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "prajwalmoras69@gmail.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 80
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "FORECASTED"
+          + subscriber_email_addresses = [
+              + "prajwalmoras69@gmail.com",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 100
+          + threshold_type             = "PERCENTAGE"
+        }
+    }
+
+  # module.gds.aws_ce_anomaly_monitor.services will be created
+  + resource "aws_ce_anomaly_monitor" "services" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + monitor_dimension = "SERVICE"
+      + monitor_type      = "DIMENSIONAL"
+      + name              = "journeyos-staging-services"
+      + tags_all          = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_ce_anomaly_subscription.daily will be created
+  + resource "aws_ce_anomaly_subscription" "daily" {
+      + account_id       = (known after apply)
+      + arn              = (known after apply)
+      + frequency        = "DAILY"
+      + id               = (known after apply)
+      + monitor_arn_list = (known after apply)
+      + name             = "journeyos-staging-anomalies"
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + subscriber {
+          + address = "prajwalmoras69@gmail.com"
+          + type    = "EMAIL"
+        }
+
+      + threshold_expression {
+          + dimension {
+              + key           = "ANOMALY_TOTAL_IMPACT_ABSOLUTE"
+              + match_options = [
+                  + "GREATER_THAN_OR_EQUAL",
+                ]
+              + values        = [
+                  + "25",
+                ]
+            }
+        }
+    }
+
+  # module.gds.aws_cloudfront_distribution.web will be created
+  + resource "aws_cloudfront_distribution" "web" {
+      + arn                             = (known after apply)
+      + caller_reference                = (known after apply)
+      + comment                         = "journeyos-staging web"
+      + continuous_deployment_policy_id = (known after apply)
+      + default_root_object             = "index.html"
+      + domain_name                     = (known after apply)
+      + enabled                         = true
+      + etag                            = (known after apply)
+      + hosted_zone_id                  = (known after apply)
+      + http_version                    = "http2"
+      + id                              = (known after apply)
+      + in_progress_validation_batches  = (known after apply)
+      + is_ipv6_enabled                 = true
+      + last_modified_time              = (known after apply)
+      + price_class                     = "PriceClass_200"
+      + retain_on_delete                = false
+      + staging                         = false
+      + status                          = (known after apply)
+      + tags_all                        = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + trusted_key_groups              = (known after apply)
+      + trusted_signers                 = (known after apply)
+      + wait_for_deployment             = true
+      + web_acl_id                      = (known after apply)
+
+      + custom_error_response {
+          + error_code         = 403
+          + response_code      = 200
+          + response_page_path = "/index.html"
+        }
+
+      + default_cache_behavior {
+          + allowed_methods            = [
+              + "GET",
+              + "HEAD",
+            ]
+          + cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + response_headers_policy_id = (known after apply)
+          + target_origin_id           = "web"
+          + trusted_key_groups         = (known after apply)
+          + trusted_signers            = (known after apply)
+          + viewer_protocol_policy     = "redirect-to-https"
+
+          + grpc_config (known after apply)
+        }
+
+      + ordered_cache_behavior {
+          + allowed_methods            = [
+              + "DELETE",
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+              + "PATCH",
+              + "POST",
+              + "PUT",
+            ]
+          + cache_policy_id            = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + origin_request_policy_id   = "33f36d7e-f396-46d9-90e0-52428a34d9dc"
+          + path_pattern               = "/api/*"
+          + response_headers_policy_id = (known after apply)
+          + target_origin_id           = "api"
+          + viewer_protocol_policy     = "https-only"
+
+          + grpc_config (known after apply)
+        }
+      + ordered_cache_behavior {
+          + allowed_methods            = [
+              + "DELETE",
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+              + "PATCH",
+              + "POST",
+              + "PUT",
+            ]
+          + cache_policy_id            = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + origin_request_policy_id   = "33f36d7e-f396-46d9-90e0-52428a34d9dc"
+          + path_pattern               = "/redbus/*"
+          + response_headers_policy_id = (known after apply)
+          + target_origin_id           = "api"
+          + viewer_protocol_policy     = "https-only"
+
+          + grpc_config (known after apply)
+        }
+      + ordered_cache_behavior {
+          + allowed_methods            = [
+              + "DELETE",
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+              + "PATCH",
+              + "POST",
+              + "PUT",
+            ]
+          + cache_policy_id            = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + origin_request_policy_id   = "33f36d7e-f396-46d9-90e0-52428a34d9dc"
+          + path_pattern               = "/hubs/*"
+          + response_headers_policy_id = (known after apply)
+          + target_origin_id           = "api"
+          + viewer_protocol_policy     = "https-only"
+
+          + grpc_config (known after apply)
+        }
+      + ordered_cache_behavior {
+          + allowed_methods            = [
+              + "DELETE",
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+              + "PATCH",
+              + "POST",
+              + "PUT",
+            ]
+          + cache_policy_id            = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + origin_request_policy_id   = "33f36d7e-f396-46d9-90e0-52428a34d9dc"
+          + path_pattern               = "/health/*"
+          + response_headers_policy_id = (known after apply)
+          + target_origin_id           = "api"
+          + viewer_protocol_policy     = "https-only"
+
+          + grpc_config (known after apply)
+        }
+
+      + origin {
+          # At least one attribute in this block is (or was) sensitive,
+          # so its contents will not be displayed.
+        }
+      + origin {
+          # At least one attribute in this block is (or was) sensitive,
+          # so its contents will not be displayed.
+        }
+
+      + restrictions {
+          + geo_restriction {
+              + locations        = (known after apply)
+              + restriction_type = "none"
+            }
+        }
+
+      + viewer_certificate {
+          + cloudfront_default_certificate = true
+          + minimum_protocol_version       = "TLSv1"
+        }
+    }
+
+  # module.gds.aws_cloudfront_origin_access_control.web will be created
+  + resource "aws_cloudfront_origin_access_control" "web" {
+      + arn                               = (known after apply)
+      + description                       = "Managed by Terraform"
+      + etag                              = (known after apply)
+      + id                                = (known after apply)
+      + name                              = "journeyos-staging-web"
+      + origin_access_control_origin_type = "s3"
+      + signing_behavior                  = "always"
+      + signing_protocol                  = "sigv4"
+    }
+
+  # module.gds.aws_cloudfront_response_headers_policy.security will be created
+  + resource "aws_cloudfront_response_headers_policy" "security" {
+      + arn  = (known after apply)
+      + etag = (known after apply)
+      + id   = (known after apply)
+      + name = "journeyos-staging-security"
+
+      + security_headers_config {
+          + content_security_policy {
+              + content_security_policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+              + override                = true
+            }
+          + content_type_options {
+              + override = true
+            }
+          + frame_options {
+              + frame_option = "DENY"
+              + override     = true
+            }
+          + referrer_policy {
+              + override        = true
+              + referrer_policy = "strict-origin-when-cross-origin"
+            }
+          + strict_transport_security {
+              + access_control_max_age_sec = 63072000
+              + include_subdomains         = true
+              + override                   = true
+              + preload                    = false
+            }
+        }
+    }
+
+  # module.gds.aws_cloudwatch_dashboard.ops will be created
+  + resource "aws_cloudwatch_dashboard" "ops" {
+      + dashboard_arn  = (known after apply)
+      + dashboard_body = (known after apply)
+      + dashboard_name = "journeyos-staging"
+      + id             = (known after apply)
+    }
+
+  # module.gds.aws_cloudwatch_log_group.api will be created
+  + resource "aws_cloudwatch_log_group" "api" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/journeyos/staging/api"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 30
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_group.flow will be created
+  + resource "aws_cloudwatch_log_group" "flow" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/journeyos/staging/vpc-flow"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 90
+      + skip_destroy      = false
+      + tags_all          = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.gds_errors will be created
+  + resource "aws_cloudwatch_log_metric_filter" "gds_errors" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-gds-errors"
+      + pattern        = "{ $.Message = \"gds_error *\" }"
+
+      + metric_transformation {
+          + dimensions = {
+              + "Code" = "$.State.Code"
+            }
+          + name       = "gds-errors"
+          + namespace  = "JourneyOS/staging"
+          + unit       = "Count"
+          + value      = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.route_errors["financial"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "route_errors" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-financial-5xx"
+      + pattern        = "{ $.Message = \"gds_error *\" && ($.State.Route = \"*refund*\" || $.State.Route = \"*payout*\" || $.State.Route = \"*payment*\" || $.State.Route = \"*reconcil*\") && $.State.Status >= 500 }"
+
+      + metric_transformation {
+          + name      = "financial-5xx"
+          + namespace = "JourneyOS/staging"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.route_errors["redbus-inbound"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "route_errors" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-redbus-inbound-5xx"
+      + pattern        = "{ $.Message = \"gds_error *\" && $.State.Route = \"/redbus*\" && $.State.Status >= 500 }"
+
+      + metric_transformation {
+          + name      = "redbus-inbound-5xx"
+          + namespace = "JourneyOS/staging"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.worker_failures["blocked"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "worker_failures" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-blocked"
+      + pattern        = "\"Blocked outbound\""
+
+      + metric_transformation {
+          + name      = "blocked-events"
+          + namespace = "JourneyOS/staging"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.worker_failures["holds"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "worker_failures" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-holds"
+      + pattern        = "\"Hold sweep failed\""
+
+      + metric_transformation {
+          + name      = "holds-events"
+          + namespace = "JourneyOS/staging"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_log_metric_filter.worker_failures["outbox"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "worker_failures" {
+      + id             = (known after apply)
+      + log_group_name = "/journeyos/staging/api"
+      + name           = "journeyos-staging-outbox"
+      + pattern        = "\"Outbox dispatch loop failed\""
+
+      + metric_transformation {
+          + name      = "outbox-events"
+          + namespace = "JourneyOS/staging"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["CONFLICT"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Spike in concurrent-update conflicts (seat inventory / financial row contention)"
+      + alarm_name                            = "journeyos-staging-gds-conflict"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "CONFLICT"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 25
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["HOLD_EXPIRED"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Spike in expired-hold confirmations (OTA confirm latency or hold window too short)"
+      + alarm_name                            = "journeyos-staging-gds-hold-expired"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "HOLD_EXPIRED"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 50
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["HOLD_INCONSISTENT"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Seat-hold invariant violation (held seats no longer allocated) - investigate immediately"
+      + alarm_name                            = "journeyos-staging-gds-hold-inconsistent"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "HOLD_INCONSISTENT"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["INTERNAL"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Unhandled server errors"
+      + alarm_name                            = "journeyos-staging-gds-internal"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "INTERNAL"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 5
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["SEAT_UNAVAILABLE"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Spike in seat-unavailable rejections (stale OTA inventory or contention)"
+      + alarm_name                            = "journeyos-staging-gds-seat-unavailable"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "SEAT_UNAVAILABLE"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 100
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.business["STORE_UNAVAILABLE"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "business" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "PostgreSQL unreachable: bookings are being refused (no data loss: nothing committed)"
+      + alarm_name                            = "journeyos-staging-gds-store-unavailable"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + dimensions                            = {
+          + "Code" = "STORE_UNAVAILABLE"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "gds-errors"
+      + namespace                             = "JourneyOS/staging"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.ecs_memory["api"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "ecs_memory" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-api-memory"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = {
+          + "ClusterName" = "journeyos-staging"
+          + "ServiceName" = "api"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "MemoryUtilization"
+      + namespace                             = "AWS/ECS"
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 85
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.ecs_memory["worker"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "ecs_memory" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-worker-memory"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = {
+          + "ClusterName" = "journeyos-staging"
+          + "ServiceName" = "worker"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "MemoryUtilization"
+      + namespace                             = "AWS/ECS"
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 85
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["alb-5xx"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-alb-5xx"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "HTTPCode_Target_5XX_Count"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 20
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["alb-p95-latency"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-alb-p95-latency"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + extended_statistic                    = "p95"
+      + id                                    = (known after apply)
+      + metric_name                           = "TargetResponseTime"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 2
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["alb-unhealthy"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-alb-unhealthy"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "UnHealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["rds-connections"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-rds-connections"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "journeyos-staging"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "DatabaseConnections"
+      + namespace                             = "AWS/RDS"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 400
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["rds-cpu"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-rds-cpu"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "journeyos-staging"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/RDS"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["rds-storage"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-rds-storage"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "journeyos-staging"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "FreeStorageSpace"
+      + namespace                             = "AWS/RDS"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 10737418240
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.infra["redis-memory"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "infra" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-redis-memory"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 3
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "DatabaseMemoryUsagePercentage"
+      + namespace                             = "AWS/ElastiCache"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.outbound_blocked will be created
+  + resource "aws_cloudwatch_metric_alarm" "outbound_blocked" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Outbound OTA/WhatsApp call blocked by the ExternalDelivery guard (expected in staging; investigate in prod)"
+      + alarm_name                            = "journeyos-staging-outbound-blocked"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "blocked-events"
+      + namespace                             = "JourneyOS/staging"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 100000
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.rds_memory will be created
+  + resource "aws_cloudwatch_metric_alarm" "rds_memory" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-rds-freeable-memory"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "journeyos-staging"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + metric_name                           = "FreeableMemory"
+      + namespace                             = "AWS/RDS"
+      + period                                = 300
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 268435456
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.route_errors["financial"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "route_errors" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-financial-5xx"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "financial-5xx"
+      + namespace                             = "JourneyOS/staging"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.route_errors["redbus-inbound"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "route_errors" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-redbus-inbound-5xx"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "redbus-inbound-5xx"
+      + namespace                             = "JourneyOS/staging"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.worker_down will be created
+  + resource "aws_cloudwatch_metric_alarm" "worker_down" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-worker-not-running"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = {
+          + "ClusterName" = "journeyos-staging"
+          + "ServiceName" = "worker"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "RunningTaskCount"
+      + namespace                             = "ECS/ContainerInsights"
+      + period                                = 60
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "breaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.worker_failures["holds"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "worker_failures" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-holds-worker-failing"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "holds-events"
+      + namespace                             = "JourneyOS/staging"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 3
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_cloudwatch_metric_alarm.worker_failures["outbox"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "worker_failures" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_name                            = "journeyos-staging-outbox-worker-failing"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "outbox-events"
+      + namespace                             = "JourneyOS/staging"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + threshold                             = 3
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.gds.aws_db_instance.pg will be created
+  + resource "aws_db_instance" "pg" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 20
+      + apply_immediately                     = false
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 7
+      + backup_target                         = (known after apply)
+      + backup_window                         = "20:30-21:30"
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "journeyos"
+      + db_subnet_group_name                  = "journeyos-staging"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = true
+      + domain_fqdn                           = (known after apply)
+      + enabled_cloudwatch_logs_exports       = [
+          + "postgresql",
+          + "upgrade",
+        ]
+      + endpoint                              = (known after apply)
+      + engine                                = "postgres"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "17"
+      + engine_version_actual                 = (known after apply)
+      + final_snapshot_identifier             = "journeyos-staging-final"
+      + hosted_zone_id                        = (known after apply)
+      + iam_database_authentication_enabled   = true
+      + id                                    = (known after apply)
+      + identifier                            = "journeyos-staging"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t4g.micro"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = "sun:21:30-sun:22:30"
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + max_allocated_storage                 = 80
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = false
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = "journeyos-staging-pg17"
+      + password                              = (sensitive value)
+      + password_wo                           = (write-only attribute)
+      + performance_insights_enabled          = true
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = 7
+      + port                                  = (known after apply)
+      + publicly_accessible                   = false
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = false
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags_all                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + timezone                              = (known after apply)
+      + username                              = "journeyos"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # module.gds.aws_db_parameter_group.pg17 will be created
+  + resource "aws_db_parameter_group" "pg17" {
+      + arn          = (known after apply)
+      + description  = "Managed by Terraform"
+      + family       = "postgres17"
+      + id           = (known after apply)
+      + name         = "journeyos-staging-pg17"
+      + name_prefix  = (known after apply)
+      + skip_destroy = false
+      + tags_all     = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "idle_in_transaction_session_timeout"
+          + value        = "60000"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_min_duration_statement"
+          + value        = "500"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "rds.force_ssl"
+          + value        = "1"
+        }
+    }
+
+  # module.gds.aws_db_subnet_group.this will be created
+  + resource "aws_db_subnet_group" "this" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "journeyos-staging"
+      + name_prefix             = (known after apply)
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # module.gds.aws_ecs_cluster.this will be created
+  + resource "aws_ecs_cluster" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "journeyos-staging"
+      + tags_all = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + setting {
+          + name  = "containerInsights"
+          + value = "enabled"
+        }
+    }
+
+  # module.gds.aws_ecs_service.api will be created
+  + resource "aws_ecs_service" "api" {
+      + availability_zone_rebalancing      = "DISABLED"
+      + cluster                            = (known after apply)
+      + deployment_maximum_percent         = 200
+      + deployment_minimum_healthy_percent = 100
+      + desired_count                      = 2
+      + enable_ecs_managed_tags            = false
+      + enable_execute_command             = false
+      + health_check_grace_period_seconds  = 60
+      + iam_role                           = (known after apply)
+      + id                                 = (known after apply)
+      + launch_type                        = "FARGATE"
+      + name                               = "api"
+      + platform_version                   = (known after apply)
+      + scheduling_strategy                = "REPLICA"
+      + tags_all                           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + task_definition                    = (known after apply)
+      + triggers                           = (known after apply)
+      + wait_for_steady_state              = false
+
+      + deployment_circuit_breaker {
+          + enable   = true
+          + rollback = true
+        }
+
+      + load_balancer {
+          + container_name   = "api"
+          + container_port   = 8080
+          + target_group_arn = (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      + network_configuration {
+          + assign_public_ip = true
+          + security_groups  = (known after apply)
+          + subnets          = (known after apply)
+        }
+    }
+
+  # module.gds.aws_ecs_service.worker will be created
+  + resource "aws_ecs_service" "worker" {
+      + availability_zone_rebalancing      = "DISABLED"
+      + cluster                            = (known after apply)
+      + deployment_maximum_percent         = 200
+      + deployment_minimum_healthy_percent = 0
+      + desired_count                      = 1
+      + enable_ecs_managed_tags            = false
+      + enable_execute_command             = false
+      + iam_role                           = (known after apply)
+      + id                                 = (known after apply)
+      + launch_type                        = "FARGATE"
+      + name                               = "worker"
+      + platform_version                   = (known after apply)
+      + scheduling_strategy                = "REPLICA"
+      + tags_all                           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + task_definition                    = (known after apply)
+      + triggers                           = (known after apply)
+      + wait_for_steady_state              = false
+
+      + deployment_circuit_breaker {
+          + enable   = true
+          + rollback = true
+        }
+
+      + network_configuration {
+          + assign_public_ip = true
+          + security_groups  = (known after apply)
+          + subnets          = (known after apply)
+        }
+    }
+
+  # module.gds.aws_ecs_task_definition.api will be created
+  + resource "aws_ecs_task_definition" "api" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "512"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "journeyos-staging-api"
+      + id                       = (known after apply)
+      + memory                   = "1024"
+      + network_mode             = "awsvpc"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = false
+      + tags_all                 = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + task_role_arn            = (known after apply)
+      + track_latest             = false
+
+      + runtime_platform {
+          + cpu_architecture        = "X86_64"
+          + operating_system_family = "LINUX"
+        }
+
+      + volume {
+          + configure_at_launch = (known after apply)
+          + name                = "tmp"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.gds.aws_ecs_task_definition.migrate will be created
+  + resource "aws_ecs_task_definition" "migrate" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "512"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "journeyos-staging-migrate"
+      + id                       = (known after apply)
+      + memory                   = "1024"
+      + network_mode             = "awsvpc"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = false
+      + tags_all                 = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + task_role_arn            = (known after apply)
+      + track_latest             = false
+
+      + volume {
+          + configure_at_launch = (known after apply)
+          + name                = "tmp"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.gds.aws_ecs_task_definition.worker will be created
+  + resource "aws_ecs_task_definition" "worker" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "512"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "journeyos-staging-worker"
+      + id                       = (known after apply)
+      + memory                   = "1024"
+      + network_mode             = "awsvpc"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = false
+      + tags_all                 = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + task_role_arn            = (known after apply)
+      + track_latest             = false
+
+      + runtime_platform {
+          + cpu_architecture        = "X86_64"
+          + operating_system_family = "LINUX"
+        }
+
+      + volume {
+          + configure_at_launch = (known after apply)
+          + name                = "tmp"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.gds.aws_elasticache_replication_group.redis will be created
+  + resource "aws_elasticache_replication_group" "redis" {
+      + apply_immediately              = (known after apply)
+      + arn                            = (known after apply)
+      + at_rest_encryption_enabled     = "true"
+      + auth_token                     = (sensitive value)
+      + auth_token_update_strategy     = "ROTATE"
+      + auto_minor_version_upgrade     = (known after apply)
+      + automatic_failover_enabled     = false
+      + cluster_enabled                = (known after apply)
+      + cluster_mode                   = (known after apply)
+      + configuration_endpoint_address = (known after apply)
+      + data_tiering_enabled           = (known after apply)
+      + description                    = "JourneyOS cache / SignalR backplane (non-authoritative: app serves correct data when down)"
+      + engine                         = "redis"
+      + engine_version                 = "7.1"
+      + engine_version_actual          = (known after apply)
+      + global_replication_group_id    = (known after apply)
+      + id                             = (known after apply)
+      + ip_discovery                   = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + maintenance_window             = (known after apply)
+      + member_clusters                = (known after apply)
+      + multi_az_enabled               = false
+      + network_type                   = (known after apply)
+      + node_type                      = "cache.t4g.micro"
+      + num_cache_clusters             = 1
+      + num_node_groups                = (known after apply)
+      + parameter_group_name           = (known after apply)
+      + primary_endpoint_address       = (known after apply)
+      + reader_endpoint_address        = (known after apply)
+      + replicas_per_node_group        = (known after apply)
+      + replication_group_id           = "journeyos-staging"
+      + security_group_ids             = (known after apply)
+      + security_group_names           = (known after apply)
+      + snapshot_retention_limit       = 1
+      + snapshot_window                = (known after apply)
+      + subnet_group_name              = "journeyos-staging"
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + transit_encryption_enabled     = true
+      + transit_encryption_mode        = (known after apply)
+    }
+
+  # module.gds.aws_elasticache_subnet_group.this will be created
+  + resource "aws_elasticache_subnet_group" "this" {
+      + arn         = (known after apply)
+      + description = "Managed by Terraform"
+      + id          = (known after apply)
+      + name        = "journeyos-staging"
+      + subnet_ids  = (known after apply)
+      + tags_all    = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id      = (known after apply)
+    }
+
+  # module.gds.aws_flow_log.vpc will be created
+  + resource "aws_flow_log" "vpc" {
+      + arn                      = (known after apply)
+      + iam_role_arn             = (known after apply)
+      + id                       = (known after apply)
+      + log_destination          = (known after apply)
+      + log_destination_type     = "cloud-watch-logs"
+      + log_format               = (known after apply)
+      + log_group_name           = (known after apply)
+      + max_aggregation_interval = 600
+      + tags_all                 = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + traffic_type             = "REJECT"
+      + vpc_id                   = (known after apply)
+    }
+
+  # module.gds.aws_iam_role.backup will be created
+  + resource "aws_iam_role" "backup" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "backup.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "journeyos-staging-backup"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.gds.aws_iam_role.deploy will be created
+  + resource "aws_iam_role" "deploy" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRoleWithWebIdentity"
+                      + Condition = {
+                          + StringEquals = {
+                              + "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+                              + "token.actions.githubusercontent.com:sub" = "repo:Prajwal-sajan/GDS:environment:staging"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Federated = "arn:aws:iam::134823946334:oidc-provider/token.actions.githubusercontent.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "journeyos-staging-github-deploy"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.gds.aws_iam_role.execution will be created
+  + resource "aws_iam_role" "execution" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "journeyos-staging-exec"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.gds.aws_iam_role.flow will be created
+  + resource "aws_iam_role" "flow" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "vpc-flow-logs.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "journeyos-staging-flow"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.gds.aws_iam_role.task will be created
+  + resource "aws_iam_role" "task" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "journeyos-staging-task"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.gds.aws_iam_role_policy.deploy will be created
+  + resource "aws_iam_role_policy" "deploy" {
+      + id          = (known after apply)
+      + name        = (known after apply)
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.gds.aws_iam_role_policy.execution_secrets will be created
+  + resource "aws_iam_role_policy" "execution_secrets" {
+      + id          = (known after apply)
+      + name        = (known after apply)
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.gds.aws_iam_role_policy.flow will be created
+  + resource "aws_iam_role_policy" "flow" {
+      + id          = (known after apply)
+      + name        = (known after apply)
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.gds.aws_iam_role_policy_attachment.backup will be created
+  + resource "aws_iam_role_policy_attachment" "backup" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+      + role       = "journeyos-staging-backup"
+    }
+
+  # module.gds.aws_iam_role_policy_attachment.execution will be created
+  + resource "aws_iam_role_policy_attachment" "execution" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+      + role       = "journeyos-staging-exec"
+    }
+
+  # module.gds.aws_iam_role_policy_attachment.restore will be created
+  + resource "aws_iam_role_policy_attachment" "restore" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores"
+      + role       = "journeyos-staging-backup"
+    }
+
+  # module.gds.aws_internet_gateway.this will be created
+  + resource "aws_internet_gateway" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + tags_all = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.gds.aws_kms_key.data will be created
+  + resource "aws_kms_key" "data" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + description                        = "journeyos-staging data (RDS, ElastiCache, Secrets, logs)"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::134823946334:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "root"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:Encrypt*",
+                          + "kms:Decrypt*",
+                          + "kms:ReEncrypt*",
+                          + "kms:GenerateDataKey*",
+                          + "kms:Describe*",
+                        ]
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "logs.ap-south-1.amazonaws.com"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "logs"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + rotation_period_in_days            = (known after apply)
+      + tags_all                           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_lb.api will be created
+  + resource "aws_lb" "api" {
+      + arn                                                          = (known after apply)
+      + arn_suffix                                                   = (known after apply)
+      + client_keep_alive                                            = 3600
+      + desync_mitigation_mode                                       = "defensive"
+      + dns_name                                                     = (known after apply)
+      + drop_invalid_header_fields                                   = true
+      + enable_deletion_protection                                   = false
+      + enable_http2                                                 = true
+      + enable_tls_version_and_cipher_suite_headers                  = false
+      + enable_waf_fail_open                                         = false
+      + enable_xff_client_port                                       = false
+      + enable_zonal_shift                                           = false
+      + enforce_security_group_inbound_rules_on_private_link_traffic = (known after apply)
+      + id                                                           = (known after apply)
+      + idle_timeout                                                 = 120
+      + internal                                                     = (known after apply)
+      + ip_address_type                                              = (known after apply)
+      + load_balancer_type                                           = "application"
+      + name                                                         = "journeyos-staging"
+      + name_prefix                                                  = (known after apply)
+      + preserve_host_header                                         = false
+      + security_groups                                              = (known after apply)
+      + subnets                                                      = (known after apply)
+      + tags_all                                                     = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                                       = (known after apply)
+      + xff_header_processing_mode                                   = "append"
+      + zone_id                                                      = (known after apply)
+
+      + subnet_mapping (known after apply)
+    }
+
+  # module.gds.aws_lb_listener.http will be created
+  + resource "aws_lb_listener" "http" {
+      + arn                                                                   = (known after apply)
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 80
+      + protocol                                                              = "HTTP"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = (known after apply)
+      + tags_all                                                              = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order = (known after apply)
+          + type  = "fixed-response"
+
+          + fixed_response {
+              + content_type = "text/plain"
+              + message_body = "Forbidden"
+              + status_code  = "403"
+            }
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # module.gds.aws_lb_listener_rule.from_cloudfront will be created
+  + resource "aws_lb_listener_rule" "from_cloudfront" {
+      + arn          = (known after apply)
+      + id           = (known after apply)
+      + listener_arn = (known after apply)
+      + priority     = 1
+      + tags_all     = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+
+      + condition {
+          # At least one attribute in this block is (or was) sensitive,
+          # so its contents will not be displayed.
+        }
+    }
+
+  # module.gds.aws_lb_target_group.api will be created
+  + resource "aws_lb_target_group" "api" {
+      + arn                                = (known after apply)
+      + arn_suffix                         = (known after apply)
+      + connection_termination             = (known after apply)
+      + deregistration_delay               = "30"
+      + id                                 = (known after apply)
+      + ip_address_type                    = (known after apply)
+      + lambda_multi_value_headers_enabled = false
+      + load_balancer_arns                 = (known after apply)
+      + load_balancing_algorithm_type      = (known after apply)
+      + load_balancing_anomaly_mitigation  = (known after apply)
+      + load_balancing_cross_zone_enabled  = (known after apply)
+      + name                               = "journeyos-staging-api"
+      + name_prefix                        = (known after apply)
+      + port                               = 8080
+      + preserve_client_ip                 = (known after apply)
+      + protocol                           = "HTTP"
+      + protocol_version                   = (known after apply)
+      + proxy_protocol_v2                  = false
+      + slow_start                         = 0
+      + tags_all                           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + target_type                        = "ip"
+      + vpc_id                             = (known after apply)
+
+      + health_check {
+          + enabled             = true
+          + healthy_threshold   = 2
+          + interval            = 15
+          + matcher             = "200"
+          + path                = "/health/ready"
+          + port                = "traffic-port"
+          + protocol            = "HTTP"
+          + timeout             = (known after apply)
+          + unhealthy_threshold = 3
+        }
+
+      + stickiness (known after apply)
+
+      + target_failover (known after apply)
+
+      + target_group_health (known after apply)
+
+      + target_health_state (known after apply)
+    }
+
+  # module.gds.aws_route_table.app[0] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.gds.aws_route_table.app[1] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.gds.aws_route_table.app[2] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.gds.aws_route_table.data will be created
+  + resource "aws_route_table" "data" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = (known after apply)
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.gds.aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags_all         = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.app[0] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.app[1] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.app[2] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.data[0] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.data[1] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.data[2] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_route_table_association.public[2] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.gds.aws_s3_bucket.web will be created
+  + resource "aws_s3_bucket" "web" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "journeyos-staging-web-134823946334"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = true
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # module.gds.aws_s3_bucket_lifecycle_configuration.web will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "web" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "expire-old-releases"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + filter {
+              + prefix = "releases/"
+            }
+
+          + noncurrent_version_expiration {
+              + noncurrent_days = 90
+            }
+        }
+    }
+
+  # module.gds.aws_s3_bucket_ownership_controls.web will be created
+  + resource "aws_s3_bucket_ownership_controls" "web" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + object_ownership = "BucketOwnerEnforced"
+        }
+    }
+
+  # module.gds.aws_s3_bucket_policy.web will be created
+  + resource "aws_s3_bucket_policy" "web" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+    }
+
+  # module.gds.aws_s3_bucket_public_access_block.web will be created
+  + resource "aws_s3_bucket_public_access_block" "web" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # module.gds.aws_s3_bucket_server_side_encryption_configuration.web will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + apply_server_side_encryption_by_default {
+              + sse_algorithm     = "AES256"
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # module.gds.aws_s3_bucket_versioning.web will be created
+  + resource "aws_s3_bucket_versioning" "web" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["admin-keys"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/admin-keys"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["ota-ratings-key"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/ota-ratings-key"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["postgres"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/postgres"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["postgres-app-password"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/postgres-app-password"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["postgres-migrate"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/postgres-migrate"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["redbus-inbound"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/redbus-inbound"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["redis"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/redis"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret.app["wa-encryption-key"] will be created
+  + resource "aws_secretsmanager_secret" "app" {
+      + arn                            = (known after apply)
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "journeyos/staging/wa-encryption-key"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + tags_all                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret_version.postgres will be created
+  + resource "aws_secretsmanager_secret_version" "postgres" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret_version.postgres_app_password will be created
+  + resource "aws_secretsmanager_secret_version" "postgres_app_password" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret_version.postgres_migrate will be created
+  + resource "aws_secretsmanager_secret_version" "postgres_migrate" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # module.gds.aws_secretsmanager_secret_version.redis will be created
+  + resource "aws_secretsmanager_secret_version" "redis" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # module.gds.aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "Managed by Terraform"
+      + egress                 = [
+          + {
+              + cidr_blocks      = []
+              + from_port        = 8080
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 8080
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + from_port        = 80
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = [
+                  + "pl-9aa247f3",
+                ]
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 80
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + name                   = "journeyos-staging-alb"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.gds.aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "Managed by Terraform"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + from_port        = 443
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 443
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "journeyos-staging-app"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.gds.aws_security_group.db will be created
+  + resource "aws_security_group" "db" {
+      + arn                    = (known after apply)
+      + description            = "Managed by Terraform"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + from_port        = 5432
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 5432
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + name                   = "journeyos-staging-db"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.gds.aws_security_group.redis will be created
+  + resource "aws_security_group" "redis" {
+      + arn                    = (known after apply)
+      + description            = "Managed by Terraform"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + from_port        = 6379
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 6379
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + name                   = "journeyos-staging-redis"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.gds.aws_security_group_rule.app_from_alb will be created
+  + resource "aws_security_group_rule" "app_from_alb" {
+      + from_port                = 8080
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8080
+      + type                     = "ingress"
+    }
+
+  # module.gds.aws_security_group_rule.app_to_db will be created
+  + resource "aws_security_group_rule" "app_to_db" {
+      + from_port                = 5432
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 5432
+      + type                     = "egress"
+    }
+
+  # module.gds.aws_security_group_rule.app_to_redis will be created
+  + resource "aws_security_group_rule" "app_to_redis" {
+      + from_port                = 6379
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 6379
+      + type                     = "egress"
+    }
+
+  # module.gds.aws_sns_topic.alarms will be created
+  + resource "aws_sns_topic" "alarms" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + name                        = "journeyos-staging-alarms"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # module.gds.aws_sns_topic_subscription.email will be created
+  + resource "aws_sns_topic_subscription" "email" {
+      + arn                             = (known after apply)
+      + confirmation_timeout_in_minutes = 1
+      + confirmation_was_authenticated  = (known after apply)
+      + endpoint                        = "prajwalmoras69@gmail.com"
+      + endpoint_auto_confirms          = false
+      + filter_policy_scope             = (known after apply)
+      + id                              = (known after apply)
+      + owner_id                        = (known after apply)
+      + pending_confirmation            = (known after apply)
+      + protocol                        = "email"
+      + raw_message_delivery            = false
+      + topic_arn                       = (known after apply)
+    }
+
+  # module.gds.aws_subnet.app[0] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.10.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-app-0"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-app-0"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.app[1] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.11.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-app-1"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-app-1"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.app[2] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1c"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.12.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-app-2"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-app-2"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.data[0] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.20.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-data-0"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-data-0"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.data[1] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.21.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-data-1"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-data-1"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.data[2] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1c"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.22.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-data-2"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-data-2"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.0.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-public-0"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-public-0"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-public-1"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-public-1"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_subnet.public[2] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-south-1c"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.40.2.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "journeyos-staging-public-2"
+        }
+      + tags_all                                       = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging-public-2"
+          + "Project"     = "journeyos-gds"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.gds.aws_vpc.this will be created
+  + resource "aws_vpc" "this" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.40.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + owner_id                             = (known after apply)
+      + tags                                 = {
+          + "Name" = "journeyos-staging"
+        }
+      + tags_all                             = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "journeyos-staging"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_wafv2_ip_set.private_edge[0] will be created
+  + resource "aws_wafv2_ip_set" "private_edge" {
+      + addresses          = [
+          + "103.82.210.234/32",
+        ]
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + ip_address_version = "IPV4"
+      + lock_token         = (known after apply)
+      + name               = "journeyos-staging-allow-edge"
+      + name_prefix        = (known after apply)
+      + scope              = "CLOUDFRONT"
+      + tags_all           = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+    }
+
+  # module.gds.aws_wafv2_web_acl.edge will be created
+  + resource "aws_wafv2_web_acl" "edge" {
+      + application_integration_url = (known after apply)
+      + arn                         = (known after apply)
+      + capacity                    = (known after apply)
+      + id                          = (known after apply)
+      + lock_token                  = (known after apply)
+      + name                        = "journeyos-staging-edge"
+      + name_prefix                 = (known after apply)
+      + scope                       = "CLOUDFRONT"
+      + tags_all                    = {
+          + "Environment" = "staging"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "journeyos-gds"
+        }
+
+      + default_action {
+          + allow {
+            }
+        }
+
+      + rule {
+          + name     = "private-environment"
+          + priority = 0
+
+          + action {
+              + block {
+                }
+            }
+
+          + statement {
+              + not_statement {
+                  + statement {
+                      + ip_set_reference_statement {
+                          + arn = (known after apply)
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "private-environment"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "aws-common"
+          + priority = 1
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesCommonRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "edge-common"
+              + sampled_requests_enabled   = true
+            }
+        }
+
+      + visibility_config {
+          + cloudwatch_metrics_enabled = true
+          + metric_name                = "journeyos-staging-edge"
+          + sampled_requests_enabled   = true
+        }
+    }
+
+  # module.gds.random_password.db will be created
+  + resource "random_password" "db" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 40
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # module.gds.random_password.db_app will be created
+  + resource "random_password" "db_app" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 40
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # module.gds.random_password.origin_verify will be created
+  + resource "random_password" "origin_verify" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 48
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # module.gds.random_password.redis will be created
+  + resource "random_password" "redis" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 48
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+Plan: 129 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + app_security_group         = (known after apply)
+  + app_subnets                = (known after apply)
+  + app_url                    = (known after apply)
+  + cloudfront_distribution_id = (known after apply)
+  + dashboard_url              = "https://ap-south-1.console.aws.amazon.com/cloudwatch/home?region=ap-south-1#dashboards:name=journeyos-staging"
+  + db_endpoint                = (known after apply)
+  + ecs_cluster                = "journeyos-staging"
+  + github_deploy_role_arn     = (known after apply)
+  + web_bucket                 = "journeyos-staging-web-134823946334"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: plan.bin
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "plan.bin"

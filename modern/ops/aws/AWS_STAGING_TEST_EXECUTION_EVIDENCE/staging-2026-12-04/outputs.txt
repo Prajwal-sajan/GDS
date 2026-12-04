@@ -1,0 +1,7 @@
+app_security_group = "sg-09160835660929499"
+app_subnets = "subnet-04de17c0cd7a20945,subnet-01c8284afbd91e051,subnet-0d415916f7f0b615a"
+dashboard_url = "https://ap-south-1.console.aws.amazon.com/cloudwatch/home?region=ap-south-1#dashboards:name=journeyos-staging"
+db_endpoint = "journeyos-staging.cdmac02ai9dd.ap-south-1.rds.amazonaws.com"
+ecs_cluster = "journeyos-staging"
+github_deploy_role_arn = "arn:aws:iam::134823946334:role/journeyos-staging-github-deploy"
+web_bucket = "journeyos-staging-web-134823946334"
