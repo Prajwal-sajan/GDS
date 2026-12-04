@@ -39,10 +39,10 @@ jobs:
 
       - name: Build API image
         run: |
-          docker build --pull --build-arg GDS_BUILD_SHA=${{ steps.meta.outputs.sha }} --build-arg GDS_BUILD_TIME=${{ steps.meta.outputs.time }} \
+          docker build --pull --provenance=false --sbom=false --build-arg GDS_BUILD_SHA=${{ steps.meta.outputs.sha }} --build-arg GDS_BUILD_TIME=${{ steps.meta.outputs.time }} \
             -t api:candidate modern/backend
       - name: Build web bundle
-        run: docker build --pull -f modern/frontend/Dockerfile.web -t web:candidate modern/frontend
+        run: docker build --pull --provenance=false --sbom=false -f modern/frontend/Dockerfile.web -t web:candidate modern/frontend
 
       - name: Image scan (block HIGH/CRITICAL with a fix available)
         run: |
