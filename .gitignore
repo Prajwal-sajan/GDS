@@ -7,3 +7,8 @@ analysis/
 modern/backend/.testout/
 
 modern/qa/baseline/trx/
+
+modern/infra/aws/**/backend_override.tf
+modern/infra/aws/**/*.tfstate*
+modern/infra/aws/**/plan.bin
+modern/infra/aws/**/.terraform/

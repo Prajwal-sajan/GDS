@@ -1,0 +1,10 @@
+ecr_repository_arn = "arn:aws:ecr:ap-south-1:134823946334:repository/journeyos-api"
+ecr_repository_url = "134823946334.dkr.ecr.ap-south-1.amazonaws.com/journeyos-api"
+github_oidc_provider_arn = "arn:aws:iam::134823946334:oidc-provider/token.actions.githubusercontent.com"
+infra_role_arns = {
+  "prod" = "arn:aws:iam::134823946334:role/journeyos-prod-github-infra"
+  "staging" = "arn:aws:iam::134823946334:role/journeyos-staging-github-infra"
+}
+release_role_arn = "arn:aws:iam::134823946334:role/journeyos-github-release"
+state_bucket = "journeyos-tfstate-134823946334"
+state_kms_key_arn = "arn:aws:kms:ap-south-1:134823946334:key/b0a7b78d-ec19-4c8f-b976-c0f426e8f030"

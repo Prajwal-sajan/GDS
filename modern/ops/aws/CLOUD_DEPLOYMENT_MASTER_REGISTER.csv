@@ -33,6 +33,7 @@ CD-31,Resilience,Redis outage never oversells,RedisOutageTests,Verified (local),
 CD-32,Resilience,Multi-instance exactly-once workers + crash recovery,WorkerResilienceTests,Verified (local),in 180/180
 CD-33,Cloud compat,No local filesystem/DataProtection dependency,code inspection,Verified,pre-staging-local.md
 CD-34,AWS access,CLI connected to 134823946334 as IAM user VynSoft (AdministratorAccess; MFA),aws sts get-caller-identity,Verified 2026-12-04,read-only inventory: empty account; default VPC; 3 AZs; Free plan $120 credits to 2027-06-01; zero-spend budget; Fargate vCPU quota 6
+CD-35,AWS,Bootstrap applied (24 resources: state bucket+KMS; ECR journeyos-api; CloudTrail; GitHub OIDC; release/infra roles),modern/infra/aws/bootstrap,Applied 2026-12-04,evidence/bootstrap-2026-12-04; state migrated to s3://journeyos-tfstate-134823946334; re-plan no drift
 CD-40,Staging,Staging deployment,AWS_STAGING_DEPLOYMENT_REPORT.md,Pending AWS,OA-01..OA-05
 CD-41,Staging,Staging acceptance + load test,modern/scripts/staging-acceptance.ps1,Pending AWS,script parses
 CD-42,Staging,Rollback drill,DEPLOYMENT_ROLLBACK_CERTIFICATION.md,Pending AWS,
