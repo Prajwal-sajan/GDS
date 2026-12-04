@@ -94,7 +94,7 @@ jobs:
       - name: Database migrations (one-off task; services are NOT touched unless it exits 0)
         run: |
           task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TD_MIGRATE" --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=DISABLED}" \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=${{ vars.ASSIGN_PUBLIC_IP || 'DISABLED' }}}" \
             --query 'tasks[0].taskArn' --output text)
           echo "migrate task: $task" >> "$GITHUB_STEP_SUMMARY"
           aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
@@ -118,7 +118,7 @@ jobs:
         run: |
           task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TD_MIGRATE" --launch-type FARGATE \
             --overrides '{"containerOverrides":[{"name":"migrate","command":["verify-integrity"]}]}' \
-            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=DISABLED}" \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.APP_SUBNETS }}],securityGroups=[${{ vars.APP_SECURITY_GROUP }}],assignPublicIp=${{ vars.ASSIGN_PUBLIC_IP || 'DISABLED' }}}" \
             --query 'tasks[0].taskArn' --output text)
           aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
           code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)

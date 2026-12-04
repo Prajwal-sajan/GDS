@@ -117,3 +117,22 @@ Not included:
 - Support plans (Business support = 10% of usage, minimum $100).
 - Cross-region backup copy (OA-08).
 - Shield Advanced.
+
+## Free-plan credit profile (staging, account 134823946334  $120 credits, valid to 2027-06-01)
+Configured in `envs/staging/main.tf`: `nat_gateway_enabled=false`, `regional_waf_enabled=false`, `db.t4g.micro`, `cache.t4g.micro`, 2 API + 1 worker task (0.5 vCPU/1 GB), budget alarm $100.
+Approximate on-demand ap-south-1 rates (owner to re-check in the AWS Pricing Calculator):
+
+| Item | USD/month (24x7) |
+|---|---|
+| Fargate 3 x (0.5 vCPU, 1 GB) | ~45 |
+| Public IPv4: 3 tasks + ALB (~2) | ~18 |
+| ALB (hours + low LCU) | ~19 |
+| RDS db.t4g.micro single-AZ + 20 GB gp3 | ~16 |
+| ElastiCache cache.t4g.micro | ~12 |
+| CloudFront WAF (1 ACL + rules) | ~9 |
+| KMS, Secrets Manager (8), CloudWatch, S3, ECR | ~12 |
+| **Total** | **~130/month (~11,000)  $4.3/day** |
+
+Free-tier allowances (RDS micro 750 h, ALB 750 h, CloudFront 1 TB) may lower this; actual drawdown is visible in Billing  Credits.
+**Usage pattern to stay within $120:** bring staging up for a certification cycle (~710 days  $3045), run the full acceptance, then `terraform destroy` the staging stack (data is synthetic). Bootstrap (state bucket, ECR, CloudTrail, OIDC) costs < $2/month and stays.
+NAT-less staging is a cost trade-off: tasks have public IPv4 egress but no inbound path except from the ALB security group; RDS/Redis remain in isolated subnets. Production keeps NAT + regional WAF.

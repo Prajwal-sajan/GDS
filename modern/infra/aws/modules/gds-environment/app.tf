@@ -179,7 +179,7 @@ resource "aws_ecs_service" "worker" {
   network_configuration {
     subnets          = aws_subnet.app[*].id
     security_groups  = [aws_security_group.app.id]
-    assign_public_ip = false
+    assign_public_ip = !var.nat_gateway_enabled
   }
   lifecycle { ignore_changes = [task_definition] } # releases are rolled by deploy.yml (digest); Terraform owns the shape
 }
@@ -201,7 +201,7 @@ resource "aws_ecs_service" "api" {
   network_configuration {
     subnets          = aws_subnet.app[*].id
     security_groups  = [aws_security_group.app.id]
-    assign_public_ip = false
+    assign_public_ip = !var.nat_gateway_enabled
   }
   load_balancer {
     target_group_arn = aws_lb_target_group.api.arn
@@ -313,6 +313,7 @@ resource "aws_lb_listener_rule" "from_cloudfront" {
 }
 
 resource "aws_wafv2_web_acl" "api" {
+  count = var.regional_waf_enabled ? 1 : 0
   name  = local.name
   scope = "REGIONAL"
   default_action {
@@ -393,8 +394,9 @@ resource "aws_wafv2_web_acl" "api" {
 }
 
 resource "aws_wafv2_web_acl_association" "api" {
+  count        = var.regional_waf_enabled ? 1 : 0
   resource_arn = aws_lb.api.arn
-  web_acl_arn  = aws_wafv2_web_acl.api.arn
+  web_acl_arn  = aws_wafv2_web_acl.api[0].arn
 }
 
 # ---------------------------------------------------------------- infrastructure alarms (app-level alerts: modern/ops/alerts)

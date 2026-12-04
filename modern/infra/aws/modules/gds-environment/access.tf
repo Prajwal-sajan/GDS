@@ -6,7 +6,7 @@ locals {
 }
 
 resource "aws_wafv2_ip_set" "private_regional" {
-  count              = local.private ? 1 : 0
+  count              = local.private && var.regional_waf_enabled ? 1 : 0
   name               = "${local.name}-allow"
   scope              = "REGIONAL"
   ip_address_version = "IPV4"

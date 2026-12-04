@@ -86,6 +86,18 @@ variable "github_oidc_provider_arn" {
   description = "From the bootstrap stack (one provider per account)."
 }
 
+variable "nat_gateway_enabled" {
+  description = "true: tasks in private subnets behind NAT (prod). false: tasks get a public IPv4 in public subnets, inbound still only from the ALB SG (credit-saving staging; saves ~$33/month + data)."
+  type        = bool
+  default     = true
+}
+
+variable "regional_waf_enabled" {
+  description = "Regional WAF on the ALB in addition to the CloudFront WAF. The ALB already accepts only CloudFront + the secret origin header."
+  type        = bool
+  default     = true
+}
+
 variable "monthly_budget_usd" {
   type        = number
   description = "AWS Budgets limit for this environment; alerts at 50/80/100% actual and 100% forecast"

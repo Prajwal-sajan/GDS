@@ -33,12 +33,12 @@ resource "aws_subnet" "data" {
 resource "aws_internet_gateway" "this" { vpc_id = aws_vpc.this.id }
 
 resource "aws_eip" "nat" {
-  count  = local.ha ? 3 : 1
+  count  = var.nat_gateway_enabled ? (local.ha ? 3 : 1) : 0
   domain = "vpc"
 }
 
 resource "aws_nat_gateway" "this" {
-  count         = local.ha ? 3 : 1 # one per AZ with HA; single NAT in staging to save cost (~$33/month each + data)
+  count         = var.nat_gateway_enabled ? (local.ha ? 3 : 1) : 0 # one per AZ with HA; single NAT in staging to save cost (~$33/month each + data)
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 }
@@ -60,9 +60,12 @@ resource "aws_route_table_association" "public" {
 resource "aws_route_table" "app" {
   count  = 3
   vpc_id = aws_vpc.this.id
+  # outbound only: RedBus callbacks, Meta/WhatsApp API, ECR/Secrets. Without NAT the app subnets route via the IGW and
+  # tasks get a public IPv4; inbound is still restricted to the ALB security group (no 0.0.0.0/0 ingress exists).
   route {
-    cidr_block     = "0.0.0.0/0" # outbound only: RedBus callbacks, Meta/WhatsApp API, ECR/Secrets (or VPC endpoints)
-    nat_gateway_id = aws_nat_gateway.this[local.ha ? count.index : 0].id
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = var.nat_gateway_enabled ? aws_nat_gateway.this[local.ha ? count.index : 0].id : null
+    gateway_id     = var.nat_gateway_enabled ? null : aws_internet_gateway.this.id
   }
 }
 

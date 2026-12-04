@@ -14,6 +14,7 @@ param(
   [Parameter(Mandatory)][securestring]$RedBusSecret,
   [Parameter(Mandatory)][string[]]$Subnets,
   [Parameter(Mandatory)][string]$SecurityGroup,
+  [ValidateSet('ENABLED','DISABLED')][string]$AssignPublicIp = 'ENABLED', # staging credit profile has no NAT
   [string]$Cluster = 'journeyos-staging',
   [string]$Region = 'ap-south-1',
   [switch]$SkipBrowser
@@ -63,7 +64,7 @@ Check 'load_race_write' {
   if ($LASTEXITCODE -ne 0) { throw "load-test exit $LASTEXITCODE (see load-test.log)" }; 'see load-test.json'
 }
 Check 'data_integrity_after_load' {
-  $net = "awsvpcConfiguration={subnets=[$($Subnets -join ',')],securityGroups=[$SecurityGroup],assignPublicIp=DISABLED}"
+  $net = "awsvpcConfiguration={subnets=[$($Subnets -join ',')],securityGroups=[$SecurityGroup],assignPublicIp=$AssignPublicIp}"
   $task = aws ecs run-task --region $Region --cluster $Cluster --task-definition "$Cluster-migrate" --launch-type FARGATE `
     --overrides '{\"containerOverrides\":[{\"name\":\"migrate\",\"command\":[\"verify-integrity\"]}]}' --network-configuration $net --query 'tasks[0].taskArn' --output text
   aws ecs wait tasks-stopped --region $Region --cluster $Cluster --tasks $task
