@@ -34,6 +34,8 @@ CD-32,Resilience,Multi-instance exactly-once workers + crash recovery,WorkerResi
 CD-33,Cloud compat,No local filesystem/DataProtection dependency,code inspection,Verified,pre-staging-local.md
 CD-34,AWS access,CLI connected to 134823946334 as IAM user VynSoft (AdministratorAccess; MFA),aws sts get-caller-identity,Verified 2026-12-04,read-only inventory: empty account; default VPC; 3 AZs; Free plan $120 credits to 2027-06-01; zero-spend budget; Fargate vCPU quota 6
 CD-35,AWS,Bootstrap applied (24 resources: state bucket+KMS; ECR journeyos-api; CloudTrail; GitHub OIDC; release/infra roles),modern/infra/aws/bootstrap,Applied 2026-12-04,evidence/bootstrap-2026-12-04; state migrated to s3://journeyos-tfstate-134823946334; re-plan no drift
+CD-36,Release,Release 2be36fc pushed to ECR: api sha256:f07f00a8bc19; web sha256:7dff1e3071ea,ECR journeyos-api,Verified 2026-12-04,ECR basic scan COMPLETE: 0 critical / 5 high (single CVE-2026-76642 in base-OS util-linux; awaiting Ubuntu fix; not a release blocker per critical gate)
+CD-37,Release defect,Local Docker pushed an OCI index + attestation which ECR basic scan cannot scan,.github/workflows/release.yml,Fixed 2be36fc,--provenance=false --sbom=false (SBOM is produced separately by CycloneDX)
 CD-40,Staging,Staging deployment,AWS_STAGING_DEPLOYMENT_REPORT.md,Pending AWS,OA-01..OA-05
 CD-41,Staging,Staging acceptance + load test,modern/scripts/staging-acceptance.ps1,Pending AWS,script parses
 CD-42,Staging,Rollback drill,DEPLOYMENT_ROLLBACK_CERTIFICATION.md,Pending AWS,
